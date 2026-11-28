@@ -568,6 +568,26 @@ function pretendFonts() {
     }
     await window.emulateMedia({ colorScheme: null });
 
+    // What is being typed in a box stays there while the answer to another change comes back.
+    await window.focus('#pin-pages');
+    await window.keyboard.type('15');
+    await window.evaluate(() => {
+      const box = document.getElementById('hyphenate');
+      box.checked = false;
+      box.dispatchEvent(new Event('change'));
+    });
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.hyphenate === false);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(await window.inputValue('#pin-pages'), '15', 'the half-typed number is still there');
+    await window.fill('#pin-pages', '');
+    await window.locator('#pin-pages').blur();
+    await window.evaluate(() => {
+      const box = document.getElementById('hyphenate');
+      box.checked = true;
+      box.dispatchEvent(new Event('change'));
+    });
+    await window.waitForFunction(async () => { const { settings } = await window.rtPress.getState(); return settings.hyphenate === true && settings.pin_pages === null; });
+
     // A broken rule is shown on the page it's on: a button for each page, and the page marked in the preview. Page numbers on
     // the pages of this book are broken by an inside margin too narrow for KDP.
     await window.fill('#inside-margin', '0.375');
@@ -586,7 +606,7 @@ function pretendFonts() {
     await window.waitForFunction((n) => ['left', 'right'].some((side) => document.getElementById(`cap-${side}`).textContent === `Page ${n}` && /Inside margin fits the page count/.test(document.getElementById(`flags-${side}`).textContent) && document.getElementById(`page-${side}`).parentElement.classList.contains('flagged')), target);
     // A warning is shown the same way, and stops nothing: 152 pages of a short book leave a great many blank at the end.
     const warned = window.locator('#checks li[data-check="blank-pages"]');
-    assert.equal(await warned.getAttribute('class'), 'advice');
+    assert.equal(await warned.getAttribute('class'), 'advice', JSON.stringify(await window.evaluate(async () => { const { build, settings } = await window.rtPress.getState(); return { pin: settings.pin_pages, inside: settings.inside_in, pages: build.pages, content: build.contentPages, checks: build.checks.filter((c) => !c.ok || c.advice || c.id === 'blank-pages').map((c) => `${c.id}: ${c.summary.slice(0, 160)}`), shown: document.getElementById('build-summary').textContent }; })));
     assert.equal(await warned.locator('[aria-label="to look at"]').count(), 1);
     assert.deepEqual(await unnamed(window), []);
     for (const colorScheme of ['light', 'dark']) {
@@ -653,11 +673,24 @@ function pretendFonts() {
     await window.click('#build');
     await window.waitForSelector('#results-title:has-text("Ready to save")', { timeout: 120000 });
 
+    // Left while a quick preview of it is still being made: the practice book is thrown away with no complaint, and nothing
+    // of its preview reaches the person's own book.
+    await window.evaluate(() => {
+      const mark = document.getElementById('scene-break');
+      mark.value = '~ ~ ~';
+      mark.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await textIs(window, '#preview-note', /^Updating the preview…$/);
+
     // Put aside, and picked up where it was left.
     await window.click('#tour-later');
     await gone(window, '#tour-card');
     await window.waitForFunction(() => document.querySelectorAll('#chapters li').length === 10);
     assert.equal(await window.inputValue('#title'), 'A Made-Up Book', 'the person\'s own book is back, unchanged');
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    // Hidden or not, the note holds no complaint.
+    assert.deepEqual([await window.isVisible('#preview-note'), /ENOENT|Error|no such/i.exec(await window.textContent('#preview-note'))?.input ?? null], [false, null]);
+    assert.equal(fs.existsSync(path.join(profile, 'practice')), false, 'nothing was written back into the thrown-away folder');
     assert.deepEqual((await window.evaluate(() => window.rtPress.appSettings())).tutorial, { state: 'later', step: 3 });
     await command(window, 'tutorial');
     assert.equal(await window.textContent('#tour-start'), 'Pick up where I left off');

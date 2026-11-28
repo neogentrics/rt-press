@@ -268,6 +268,15 @@ async function deleteTheme() {
 let previewTimer = null;
 let previewWanted = false;
 let previewing = false;
+// Moves on when another book takes the window, so that a preview of the book that was there is never shown over it.
+let previewRound = 0;
+function dropPreview() {
+  clearTimeout(previewTimer);
+  previewWanted = false;
+  previewRound += 1;
+  $('preview-note').hidden = true;
+  $('preview-note').textContent = '';
+}
 function schedulePreview() {
   if ($('preview').hidden) return;
   previewWanted = true;
@@ -280,11 +289,13 @@ async function quickPreview() {
   if (!previewWanted || previewing || building) return;
   previewWanted = false;
   previewing = true;
+  const round = previewRound;
   const note = $('preview-note');
   note.hidden = false;
   note.textContent = 'Updating the preview…';
   try {
     const result = await window.rtPress.preview();
+    if (round !== previewRound) return;
     // A build started meanwhile, or a change made this one out of date: its pages are not shown.
     if (building || result.reason === 'out-of-date' || result.reason === 'busy') {
       if (result.reason === 'out-of-date' && !building) previewWanted = true;
@@ -300,7 +311,7 @@ async function quickPreview() {
       note.replaceChildren(...(result.parts ?? [result.messages ?? 'The preview could not be made.']).flatMap((part) => [h('span', null, part), ' ']));
     }
   } catch (error) {
-    note.textContent = error.message;
+    if (round === previewRound) note.textContent = error.message;
   } finally {
     previewing = false;
     // Something changed while this one was being made.
@@ -317,6 +328,13 @@ function fontNotes(fonts = []) {
   });
 }
 
+// Puts a setting in its box, unless it is a box being typed in now: what is typed there hasn't been saved yet.
+const typedIn = new WeakSet();
+function put(id, value) {
+  const box = $(id);
+  if (!(box === document.activeElement && typedIn.has(box))) box.value = value;
+}
+
 function showSettings() {
   const s = state.settings;
   $('format').value = s.format;
@@ -328,11 +346,11 @@ function showSettings() {
   for (const [key, id, kind] of CONTROLS) {
     if (id.endsWith('-font')) continue;
     if (kind === 'checked') $(id).checked = s[key];
-    else $(id).value = s[key];
+    else put(id, s[key]);
   }
   showBookThemes();
-  $('pin-pages').value = s.pin_pages ?? '';
-  $('inside-margin').value = s.inside_in ?? '';
+  put('pin-pages', s.pin_pages ?? '');
+  put('inside-margin', s.inside_in ?? '');
   const l = state.limits;
   const notes = [];
   if (l) notes.push(l.custom ? `Press holds this custom size to ${l.min} to ${l.max} pages: KDP publishes no limits for it, and its previewer has the last word.` : `KDP takes ${l.min} to ${l.max} pages at this trim and paper.`);
@@ -514,6 +532,7 @@ function go(to) {
 
 // ---- actions ----
 function refresh(next) {
+  dropPreview();
   state = next;
   showBook();
   showSettings();
@@ -585,8 +604,13 @@ function showRefresh(change) {
   );
 }
 
+// Counts the changes saved, so that the answer to one that a newer one has overtaken is left alone: showing it would put back
+// what has since been changed.
+let saves = 0;
 async function saveSettings() {
+  const mine = (saves += 1);
   const result = await window.rtPress.setSettings(readSettings());
+  if (mine !== saves) return;
   if (result.error) {
     $('settings-error').hidden = false;
     $('settings-error').replaceChildren(...(result.problems?.map((p) => p.message) ?? [result.error]).flatMap((message) => [h('span', null, message), ' ']));
@@ -657,6 +681,7 @@ function goToPlace(place) {
 const tour = createTour({
   async enter() {
     if (!practising) {
+      dropPreview();
       refresh(await window.rtPress.startPractice());
       practising = true;
       set('step', '');
@@ -665,6 +690,7 @@ const tour = createTour({
   },
   async leave() {
     if (practising) {
+      dropPreview();
       refresh(await window.rtPress.leavePractice());
       practising = false;
       set('step', '');
@@ -735,7 +761,13 @@ function wire() {
       saveSettings();
     });
   }
-  for (const id of ['paper', 'pin-pages', 'inside-margin', ...CONTROLS.map(([, control]) => control)]) $(id).addEventListener('change', saveSettings);
+  for (const id of ['paper', 'pin-pages', 'inside-margin', ...CONTROLS.map(([, control]) => control)]) {
+    if ($(id).matches('input[type="text"], input[type="number"]')) {
+      $(id).addEventListener('input', () => typedIn.add($(id)));
+      $(id).addEventListener('change', () => typedIn.delete($(id)));
+    }
+    $(id).addEventListener('change', saveSettings);
+  }
   $('first').addEventListener('click', () => go(0));
   $('prev').addEventListener('click', () => go(spread - 1));
   $('next').addEventListener('click', () => go(spread + 1));

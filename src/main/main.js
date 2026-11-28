@@ -112,9 +112,12 @@ function startPractice() {
   return session.state();
 }
 
-function leavePractice() {
+async function leavePractice() {
   if (!ownBook) return session.state();
   if (session.building) throw new Error('Wait for the build to finish.');
+  // A preview of the practice book may still be writing into its folder.
+  await session.leave();
+  if (!ownBook) return session.state(); // left already, while this waited
   session.close();
   session = ownBook;
   ownBook = null;

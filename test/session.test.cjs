@@ -255,3 +255,18 @@ test('a quick preview never stands in the way: the book can be changed and built
   assert.deepEqual(await during, { ok: false, reason: 'out-of-date' });
   assert.equal(s.draft, null, 'the build’s own pages are the ones shown');
 });
+
+// Windows found it: leaving the practice book threw its folder away while a preview was still being written into it.
+test('leaving waits for a preview being made, throws its result away, and lets no other start', { skip }, async () => {
+  const s = session();
+  s.importFolder(folderOfChapters(10, 8));
+  let done = false;
+  const making = s.preview().then((result) => {
+    done = true;
+    return result;
+  });
+  await s.leave();
+  assert.equal(done, true, 'nothing is still writing when leaving is done');
+  assert.deepEqual(await making, { ok: false, reason: 'out-of-date' });
+  assert.deepEqual(await s.preview(), { ok: false, reason: 'busy' });
+});

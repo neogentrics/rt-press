@@ -70,6 +70,8 @@ class Session {
     this.draft = null; // a quick preview made since, of the book as it is now
     this.building = false;
     this.previewing = false;
+    this.settled = Promise.resolve(); // done when no preview is being made
+    this.leaving = false; // about to be closed, so no preview may start
     this.changes = 0; // counts everything that makes a preview out of date
     // A project from before pages could be arranged has no title or contents page of its own yet.
     if (this.book) this.book = bookPages.followSwitches(this.book, this.settings);
@@ -411,8 +413,21 @@ class Session {
 
   // The pages as the design stands now, as pictures: set once, with nothing mended or checked, and no file to save. It never
   // stands in the way: the book can be changed or built while it is made, and then what it made is thrown away.
-  async preview() {
-    if (this.building || this.previewing) return { ok: false, reason: 'busy' };
+  preview() {
+    if (this.building || this.previewing || this.leaving) return Promise.resolve({ ok: false, reason: 'busy' });
+    const making = this.makePreview();
+    this.settled = making.catch(() => {});
+    return making;
+  }
+
+  // Waits until no preview is being made, and lets none start after: for before a project and its folders are thrown away.
+  async leave() {
+    this.leaving = true;
+    this.forgetDraft();
+    await this.settled;
+  }
+
+  async makePreview() {
     this.previewing = true;
     const asked = this.changes;
     try {
