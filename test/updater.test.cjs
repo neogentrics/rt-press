@@ -47,7 +47,7 @@ test('the release files describe every version as "latest", which is what the up
 
 // electron-updater's own choosing of a release, with Press's settings, against a made-up list of releases, newest first as GitHub
 // lists them. Nothing goes to the network.
-test('an installed Windows app or AppImage finds the next test build, then the release, and a finished release is never moved to a beta', async () => {
+test('an installed Windows app or AppImage finds the next test build, then the release, and a finished release is never moved to a beta', async (t) => {
   const { GitHubProvider } = require('electron-updater/out/providers/GitHubProvider');
   const { HttpError } = require('builder-util-runtime');
   const found = async (current, tags, platform) => {
@@ -68,6 +68,14 @@ test('an installed Windows app or AppImage finds the next test build, then the r
     const provider = new GitHubProvider({ ...pkg.build.publish[0] }, { channel: null, ...settings, currentVersion: current, fullChangelog: false }, { executor, platform });
     return (await provider.getLatestVersion()).version;
   };
+  // The library names Linux's file after the processor of the machine it is running on, unless told. Press's Linux builds are
+  // for x64, and this test also runs on an Apple silicon Mac.
+  const arch = process.env.TEST_UPDATER_ARCH;
+  process.env.TEST_UPDATER_ARCH = 'x64';
+  t.after(() => {
+    if (arch === undefined) delete process.env.TEST_UPDATER_ARCH;
+    else process.env.TEST_UPDATER_ARCH = arch;
+  });
   for (const platform of ['win32', 'linux']) {
     assert.equal(await found('1.0.0-beta.1', ['v1.0.0-beta.1', 'v0.1.0-alpha.0'], platform), '1.0.0-beta.1');
     assert.equal(await found('1.0.0-beta.1', ['v1.0.0-beta.2', 'v1.0.0-beta.1'], platform), '1.0.0-beta.2');
