@@ -56,7 +56,7 @@ async function withBook(window) {
 }
 
 // Every theme with every look, with and without the colour-safe colours, chosen from the menus. Returns what fell short.
-async function matrix(app, window, offered, { except = [], windows = [] } = {}) {
+async function matrix(app, window, offered, { except = [], windows = [], hinted = false } = {}) {
   const short = [];
   let combinations = 0;
   for (const { id: theme } of offered.themes) {
@@ -79,9 +79,20 @@ async function matrix(app, window, offered, { except = [], windows = [] } = {}) 
         if (!safe) {
           await command(window, 'preferences');
           await visible(window, '#preferences');
-          short.push(...(await measureContrast(app, window)).failures.map((f) => `${where}, Preferences: ${f}`));
+          short.push(...(await measureWholeDialog(app, window)).map((f) => `${where}, Preferences: ${f}`));
+          if (hinted) {
+            const wanted = drawn === 'metallic' && theme !== 'contrast' ? 'soft' : 'muted';
+            // In a theme where the two tokens are one colour, either name fits.
+            for (const colour of await hintColours(window)) if (!colour.split('=').includes(wanted)) short.push(`${where}, Preferences: a hint is ${colour}, not ${wanted}`);
+          }
           await window.click('#prefs-done');
           await gone(window, '#preferences');
+          for (const [name, open, close] of hinted ? HINTED : []) {
+            await open(window);
+            await new Promise((resolve) => setTimeout(resolve, 150));
+            short.push(...(await measureWholeDialog(app, window)).map((f) => `${where}, ${name}: ${f}`));
+            await close(window);
+          }
           await window.click('#btn-theme');
           await visible(window, '#theme-menu');
           short.push(...(await measureContrast(app, window)).failures.map((f) => `${where}, theme pop-up: ${f}`));
@@ -102,6 +113,53 @@ async function matrix(app, window, offered, { except = [], windows = [] } = {}) 
   }
   return { short, combinations };
 }
+
+// The small grey words in Press's dialogs (.hint). A dialog taller than the window is measured at its top and again scrolled
+// to its foot, so that none is passed over for being out of sight.
+async function measureWholeDialog(app, window) {
+  const failures = (await measureContrast(app, window)).failures;
+  const scrolled = await window.evaluate(() => {
+    const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+    dialog.scrollTop = dialog.scrollHeight;
+    return dialog.scrollTop > 0;
+  });
+  return scrolled ? [...new Set([...failures, ...(await measureContrast(app, window)).failures])] : failures;
+}
+
+// The colour a dialog's hints are given. The suite's themes set them one step stronger in Metallic (a rule for the name
+// .hint, from recon-theme v0.2.0); everywhere else they keep Press's own, the quietest.
+const hintColours = (window) => window.evaluate(() => {
+  const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
+  const probe = dialog.appendChild(document.createElement('i'));
+  const token = (name) => {
+    probe.style.color = `var(${name})`;
+    return getComputedStyle(probe).color;
+  };
+  const named = { soft: token('--text-soft'), muted: token('--muted') };
+  probe.remove();
+  return [...new Set([...dialog.querySelectorAll('.hint')].map((hint) => Object.keys(named).filter((key) => named[key] === getComputedStyle(hint).color).join('=') || getComputedStyle(hint).color))];
+});
+
+// Press's other dialogs with hints in them: a page being edited, and a design being saved as a theme.
+const HINTED = [
+  ['the page editor', async (window) => {
+    await command(window, 'book-pages');
+    await window.click('#pages-list li[data-kind="chapter"] .page-edit');
+    await visible(window, '#page-editor');
+  }, async (window) => {
+    await window.click('#edit-cancel');
+    await gone(window, '#page-editor');
+    await window.click('#pages-done');
+    await gone(window, '#pages');
+  }],
+  ['Save as my theme', async (window) => {
+    await window.click('#theme-save');
+    await visible(window, '#theme-saving');
+  }, async (window) => {
+    await window.click('#theme-save-no');
+    await gone(window, '#theme-saving');
+  }],
+];
 
 async function fixtureThemes(chapters) {
   const folder = themesCopy('themes');
@@ -264,7 +322,7 @@ async function suiteThemes(chapters) {
     await withBook(window);
     // The book theme's settings are shown in full, so their words are measured too.
     await window.evaluate(() => { for (const id of ['openers-box', 'rules-box']) document.getElementById(id).open = true; });
-    const all = await matrix(app, window, offered, { windows: ['help-center', 'go-to', 'about', 'book-pages'] });
+    const all = await matrix(app, window, offered, { windows: ['help-center', 'go-to', 'about', 'book-pages'], hinted: true });
     assert.deepEqual(all.short, [], 'every one of the suite\'s themes meets WCAG AA with every look');
     assert.deepEqual(errors, [], 'the window reported no errors');
     console.log(`themes: ${offered.source} ${offered.tag} passed, ${all.combinations} combinations`);

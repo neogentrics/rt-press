@@ -28,7 +28,7 @@ Work toward 1.0.0. Nothing here is a release yet.
 - **An icon of its own**: an unfolded book cover, with a striped spine, crop marks and a barcode.
 - **The window**: an icon toolbar, *Go to*, *About*, *Preferences*, update notices, a Help Center and a first-run tutorial.
 - **Languages**: Spanish, French and German, and right-to-left layouts.
-- **The suite's themes**: Paper, Night, Sepia, Mist, Forest, Dusk, Blue, Red, Yellow and High Contrast, or *Auto*, with the *Solid*, *Metallic* and *Glass* looks and colour-safe colours, from the theme button, *View* and *Preferences → Appearance*. Taken in from the shared theme files, v0.1.0, and measured for contrast in every theme with every look.
+- **The suite's themes**: Paper, Night, Sepia, Mist, Forest, Dusk, Blue, Red, Yellow and High Contrast, or *Auto*, with the *Solid*, *Metallic* and *Glass* looks and colour-safe colours, from the theme button, *View* and *Preferences → Appearance*. Taken in from the shared theme files, v0.2.0, and measured for contrast in every theme with every look, including the hints in Press's dialogs.
 - **Tests for contrast and keyboard reach** in the window, on all three systems.
 - **Fonts**: a body font and a title font to choose. Press ships EB Garamond, TeX Gyre Pagella, Crimson Pro, Libre Baskerville, Source Serif 4, Source Sans 3, Cinzel, Playfair Display, Courier Prime and Noto Sans Symbols 2, and offers the fonts on the computer that allow being put in a PDF.
 - **Stand-ins** for Book Antiqua, Felix Titling and Segoe UI Symbol, used when the computer hasn't the font or it can't be embedded. The build says which, and why.

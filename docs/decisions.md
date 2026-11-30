@@ -267,6 +267,11 @@ hand or no longer matches the lock. The files arrived on 27 November, as `recon-
   behind it, in a picture of the real window, in every theme with every look.
 - Not built: *Customize Theme* (`brand.js` is copied but not used), *Typeface*, and themes kept in the suite's shared folder.
   *Page width* has no use in a print preview.
+- **29 November 2026: `recon-theme` v0.2.0,** which has Press's own fix for hints: in Metallic, a `.hint` in a dialog, pop-up
+  or command box takes `--text-soft`. Press's rule for it is gone, so in Solid and Glass its hints are the quietest text
+  colour again. Press keeps its rule for the other small words in dialogs, whose names RT Markdown Reader shares. The
+  version also puts a faint dark backing on toolbar buttons in Blue with Metallic. The contrast test now measures every
+  dialog with a hint, top and foot, in all 60 combinations, and checks which colour the hints get.
 
 ### The line left before a moved sentence
 
