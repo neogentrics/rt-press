@@ -10,6 +10,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **The window works when it isn't maximised.** At 880 by 590 the first page lay below the whole list of checks, and most of
   the settings were off screen. Now what failed is listed above the pages, and a whole page shows under it.
 - **A stray empty label** no longer shows beside the first page.
+- **A book too short or too long for KDP fails once.** Under 24 pages or over 828, the inside margin check said the same
+  thing as the page count. It is now left out, since KDP gives no margin to check against.
 - **Update checks work on Windows and the Linux AppImage.** In 1.0.0-beta.1 they answered *Couldn't check for updates*,
   with *No published versions on GitHub*. Beta.1 can't be repaired this way: install the next build by hand, once.
 

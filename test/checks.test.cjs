@@ -48,12 +48,24 @@ test('transparency in any of its three forms fails', () => {
 });
 
 test('the page count is held to the trim, the paper and the format', () => {
-  assert.deepEqual(ids(failing(makePdf({ pages: good(10) }))), ['page-count', 'inside-margin'], 'KDP gives no inside margin below 24 pages either');
+  assert.deepEqual(ids(failing(makePdf({ pages: good(10) }))), ['page-count'], 'one fault, said once');
   assert.match(failing(makePdf({ pages: good(10) }))[0].summary, /10 pages; KDP takes 24 to 828/);
   const hard = failing(makePdf({ pages: good(24) }), { ...SPEC, format: 'hardcover' });
   assert.match(hard.find((r) => r.id === 'page-count').summary, /75 to 550/);
   const none = failing(makePdf({ pages: good(30) }), { ...SPEC, format: 'hardcover', paper: 'standard-colour' });
   assert.match(none.find((r) => r.id === 'page-count').summary, /does not offer/);
+});
+
+test('where KDP gives no inside margin, the check is left out: it is neither failed again nor passed', () => {
+  for (const pages of [10, 23, 829]) {
+    const { results } = runChecks(makePdf({ pages: good(pages) }), SPEC);
+    assert.deepEqual(ids(results.filter((r) => !r.ok)), ['page-count'], `${pages} pages`);
+    assert.equal(results.some((r) => r.id === 'inside-margin'), false, `${pages} pages: no margin was checked, so none is reported`);
+  }
+  assert.equal(runChecks(makePdf({ pages: good(24) }), SPEC).results.find((r) => r.id === 'inside-margin').ok, true);
+  // Too few pages for a hardcover, but KDP's table has a margin for 30, and text inside it is a second fault of its own.
+  const close = failing(makePdf({ pages: good(30, (n) => (n === 3 ? { text: [{ x: 10, y: 400, size: 12 }] } : {})) }), { ...SPEC, format: 'hardcover' });
+  assert.deepEqual(ids(close), ['page-count', 'inside-margin']);
 });
 
 test('the inside margin is the binding side: the left on a right-hand page, the right on a left-hand one', () => {

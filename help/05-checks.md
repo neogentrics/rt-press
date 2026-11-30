@@ -8,7 +8,7 @@ After each build, RT Press reads the finished PDF itself and checks it against K
 - **Fonts**: every font is embedded, and none is a kind printers refuse (Type 3).
 - **Nothing is transparent**, and there are no layers or hidden text.
 - **The page count** is within KDP's limits for the trim and paper.
-- **Margins**: the inside margin is wide enough for that page count, and the other margins are wide enough too.
+- **Margins**: the inside margin is wide enough for that page count, and the other margins are wide enough too. Under 24 pages or over 828, KDP gives no inside margin, so there is no inside margin check: the page count says what's wrong.
 - **Size on paper**: no text under 7 points, no line under 0.75 points, and every picture at least 300 dots to the inch. (RT Press doesn't set pictures yet.)
 - **Page numbers** match their pages, even on the left and odd on the right.
 - **Nothing KDP doesn't want in a file**: no crop marks, bookmarks, links, annotations, passwords, details about the document, or text left to be filled in such as "lorem ipsum" or "TODO".

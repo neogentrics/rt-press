@@ -202,7 +202,6 @@
  "KDP does not offer {0} × {1} in {2} on {3} paper": "KDP ne propose pas {0} × {1} po en édition {2} sur papier {3}",
  "inside margin is at least {0} in on every page, as {1} pages need": "la marge intérieure est d’au moins {0} po sur chaque page, comme l’exigent {1} pages",
  "{0} pages need {1} in inside; found {2}": "{0} pages exigent {1} po à l’intérieur ; trouvé : {2}",
- "KDP gives no inside margin for {0} pages (it covers 24 to 828)": "KDP ne donne pas de marge intérieure pour {0} pages (il couvre de 24 à 828)",
  "at least {0} in on every page": "au moins {0} po sur chaque page",
  "at least {0} in is needed; found {1}": "au moins {0} po sont nécessaires ; trouvé : {1}",
  "outside {0} in": "extérieur {0} po",

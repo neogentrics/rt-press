@@ -35,7 +35,7 @@ books.
 <td width="50%"><img src="docs/screenshots/spread.png" alt="A chapter's first page, with its title and a drop cap, beside a blank left-hand page"><br><b>A chapter opens on the right.</b> A title, a drop cap, and a blank page where the book needs one.</td>
 </tr>
 <tr>
-<td><img src="docs/screenshots/checks-fail.png" alt="The checks for a book that is too short: the page count and the inside margin are marked as failed"><br><b>Checked, not hoped.</b> Every check reads the finished file. A book that breaks a rule can't be saved.</td>
+<td><img src="docs/screenshots/checks-fail.png" alt="The result for a book that is too short: the page count is marked as failed, and the whole list of checks is one click away"><br><b>Checked, not hoped.</b> Every check reads the finished file. A book that breaks a rule can't be saved.</td>
 <td><img src="docs/screenshots/settings.png" alt="The Interior tab: edition, trim size, paper and ink, bleed and the book theme, with groups that open for fonts and text, chapter openers, house rules, and pages, page turns and margins"><br><b>Only what KDP offers.</b> Pick a trim, and only the papers that come in it are listed.</td>
 </tr>
 <tr>

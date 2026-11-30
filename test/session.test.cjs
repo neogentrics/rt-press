@@ -138,7 +138,7 @@ test('a book that is too short for KDP is built and shown, but not saved', { ski
   const build = await s.build();
   assert.equal(build.ok, true, build.messages);
   assert.equal(build.ready, false);
-  assert.deepEqual(build.checks.filter((c) => !c.ok).map((c) => c.id).sort(), ['inside-margin', 'page-count']);
+  assert.deepEqual(build.checks.filter((c) => !c.ok).map((c) => c.id), ['page-count']);
   assert.equal(build.previewReady, true, 'the author can still see it');
   const out = path.join(scratch, 'short.pdf');
   assert.match(s.exportTo(out).error, /did not pass/);
