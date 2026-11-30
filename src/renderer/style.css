@@ -181,7 +181,8 @@ input[type='number'],
 select {
   display: block;
   width: 100%;
-  margin-top: 0.2rem;
+  /* Room for the focus ring (2px, 2px out), so that it never reaches up into the words that name the box. */
+  margin-top: 0.45rem;
   padding: 0.35rem 0.45rem;
   font: inherit;
   color: inherit;
@@ -513,14 +514,10 @@ dialog.editor {
 .page-adding label {
   flex: 1;
 }
-/* Room for the focus ring, so that it never reaches up into the list's name. */
-.page-adding select {
-  margin-top: 0.45rem;
-}
 textarea {
   display: block;
   width: 100%;
-  margin-top: 0.2rem;
+  margin-top: 0.45rem;
   padding: 0.5rem;
   font: inherit;
   line-height: 1.45;

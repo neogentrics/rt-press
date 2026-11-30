@@ -60,6 +60,7 @@ Work toward 1.0.0. Nothing here is a release yet.
 - **Hyphenated lines**: a page with a word broken near its foot could not be matched to the book, so its split sentence was never moved.
 - **The count of split sentences** no longer includes the last page of a chapter or other section, or a contents page, where nothing carries on overleaf.
 - **Faint placeholder text** in dark mode now meets the contrast minimum.
+- **A box's focus ring** no longer reaches into the words that name it, which on Windows made one such name too faint to read while its box was in use.
 
 ## [0.1.0-alpha.0] - 2026-11-23
 

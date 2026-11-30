@@ -16,7 +16,7 @@ const { toText } = require('../../src/shared/page-text');
 const { fileIn, prepare } = require('../../src/main/typeset/bundled-fonts');
 const { bundledFamily } = require('../../src/shared/font-catalog');
 const { madeUpFont } = require('../helpers/font.cjs');
-const { base, command, configHome, gone, launch, madeUpChapters, opened, packaged, profile, root, shared, textIs, unnamed, visible } = require('./harness.cjs');
+const { base, command, configHome, crowdedLabels, gone, launch, madeUpChapters, opened, packaged, profile, root, shared, textIs, unnamed, visible } = require('./harness.cjs');
 
 // A book from one file, in a profile of its own: opened, corrected, opened again, replaced by an .rtbook, and refreshed.
 async function bookFiles() {
@@ -467,6 +467,8 @@ function pretendFonts() {
     await textIs(window, '#theme-about', /Changed since you chose it/);
     assert.equal(await window.isVisible('#theme-delete'), false, 'a theme that comes with the app stays');
     await window.click('#theme-save');
+    assert.deepEqual(await crowdedLabels(window, '#theme-saving'), [], 'nor in the question that saves a theme');
+    assert.deepEqual(await crowdedLabels(window, '.side'), [], 'nor beside the book');
     await window.fill('#theme-name', 'Plain');
     await window.click('#theme-save-yes');
     await textIs(window, '#theme-saving .problem', /Choose another/);
@@ -498,6 +500,7 @@ function pretendFonts() {
     await window.click('#page-add');
     await visible(window, '#page-editor');
     assert.deepEqual(await unnamed(window), []);
+    assert.deepEqual(await crowdedLabels(window, '#page-editor'), [], 'no focus ring in the page editor reaches a name');
     await window.fill('#edit-text', 'For *the ferryman*, who waited.');
     assert.equal(await window.isChecked('#edit-folio'), false, 'a dedication has no page number');
     await window.click('#edit-save');

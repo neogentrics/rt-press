@@ -63,4 +63,22 @@ const unnamed = (window) => window.evaluate(() => [...document.querySelectorAll(
   .filter((el) => !(el.getAttribute('aria-label') || el.textContent.trim() || el.labels?.[0]?.textContent.trim() || el.getAttribute('placeholder')))
   .map((el) => el.outerHTML.slice(0, 120)));
 
-module.exports = { base, command, configHome, gone, launch, madeUpChapters, opened, packaged, profile, root, shared, textIs, unnamed, visible };
+// A box's focus ring stays clear of the words that name it. Measured as geometry, so it fails on every system alike: whether
+// a ring that touches its label also spoils the contrast depends on the system's fonts. Gives the boxes that crowd, among
+// those that can be seen under `selector`.
+const crowdedLabels = (window, selector) => window.evaluate((within) => [...document.querySelectorAll(`${within} label`)].flatMap((label) => {
+  const box = label.querySelector('input:not([type="checkbox"], [type="radio"]), select, textarea');
+  const words = [...label.childNodes].find((node) => node.nodeType === 3 && node.textContent.trim());
+  // A label whose box stands beside it, not under it, has no ring above its words to mind.
+  if (!box || !words || box.disabled || !box.offsetParent || getComputedStyle(label).display === 'flex') return [];
+  const range = document.createRange();
+  range.selectNodeContents(words);
+  box.focus({ focusVisible: true });
+  const ring = getComputedStyle(box);
+  const reach = ring.outlineStyle === 'none' ? 0 : (parseFloat(ring.outlineOffset) || 0) + parseFloat(ring.outlineWidth);
+  const room = box.getBoundingClientRect().top - reach - range.getBoundingClientRect().bottom;
+  box.blur();
+  return reach && room < 1 ? [`${words.textContent.trim()}: ${room.toFixed(1)} px`] : [];
+}), selector);
+
+module.exports = { base, command, configHome, crowdedLabels, gone, launch, madeUpChapters, opened, packaged, profile, root, shared, textIs, unnamed, visible };
