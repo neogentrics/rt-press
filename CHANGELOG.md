@@ -6,6 +6,44 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.0.0-beta.2] - 2026-11-30
+
+**The second beta for the owner to test, not 1.0.0.** It fixes what testing 1.0.0-beta.1 on Windows found. A pre-release,
+unsigned, with installers for Windows, Mac and Linux. 1.0.0 follows when the owner says so.
+
+### Install this one by hand
+- **1.0.0-beta.1 can't find updates on Windows or the Linux AppImage**: *Help → Check for Updates…* answers *Couldn't check
+  for updates*. So **beta.2 has to be installed by hand**, from the
+  [Releases](https://github.com/neogentrics/rt-press/releases) page.
+- On a Mac and with the `.deb`, Press never installs an update itself, so beta.2 is installed by hand there too. Beta.1's
+  check on those works another way, which the fault doesn't touch.
+
+### Not verified
+- **No update has been taken from a real release**, on any system: none has been downloaded or installed by Press. With
+  beta.2's settings, the update library's choice of release was tested on a made-up list, and, asked as an older version, it
+  found beta.1 among the real releases. A packaged Linux build, set to update as the AppImage does, checked the real releases
+  and said it was up to date; Windows wasn't tried. The release after this one is the first beta.2 could update to.
+- **The window hasn't been tried on real Windows at 880 by 590**, or any other size. The sizes tested are of the space under
+  the menu bar, on devbox and in CI. A Windows window of 880 by 590 with its title bar and menu has less room than that.
+  Windows' title bar, menu bar and display scaling weren't tried; scaling was forced on Linux.
+- **Reopening on more than one monitor hasn't been tried.** The rules for a second or a missing screen are tested only on
+  made-up screens. CI checks on all three systems that size and place come back on one screen; a maximised window coming
+  back was checked only on Linux.
+- **No installer of this build has been run by hand**, on a clean computer or over beta.1. The code that keeps a project
+  hasn't changed since beta.1, but opening a project after installing over beta.1 wasn't tried. CI builds the installers and
+  runs the app packaged for each system (on a Mac, the Apple silicon one).
+- **KDP's own previewer has seen no file** Press made.
+- **Nobody has reported judging a real book's pages** by eye. The five book themes were judged only on made-up books, and the
+  owner's Book Antiqua and Felix Titling were never on a test computer.
+- **Even page bottoms aren't met on every page.**
+- **Pages weren't compared on an Intel Mac.**
+- **Books from outside the suite have had little trial.** One short Word file came in and built in beta.1. RT Story
+  Tracker's own exports of a made-up book were opened, and it doesn't write `.rtbook` files yet.
+- **No native speaker has read** the Spanish, French or German, old or new. Windows high contrast is only imitated in the tests.
+- **The Windows installer's writing and removing of the installed list** has never been run in a test.
+
+The [roadmap](ROADMAP.md#where-it-stands) goes through 1.0's rows one by one.
+
 ### Fixed
 - **The window works when it isn't maximised.** At 880 by 590 the first page lay below the whole list of checks, and most of
   the settings were off screen. Now what failed is listed above the pages, and a whole page shows under it.
@@ -13,7 +51,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **A book too short or too long for KDP fails once.** Under 24 pages or over 828, the inside margin check said the same
   thing as the page count. It is now left out, since KDP gives no margin to check against.
 - **Update checks work on Windows and the Linux AppImage.** In 1.0.0-beta.1 they answered *Couldn't check for updates*,
-  with *No published versions on GitHub*. Beta.1 can't be repaired this way: install the next build by hand, once.
+  with *No published versions on GitHub*. Beta.1 can't be repaired this way: install beta.2 by hand, once.
 
 ### Changed
 - **The column beside the pages has two tabs**, *Book* and *Interior*. The settings changed less often are in groups that
@@ -122,6 +160,7 @@ pre-release for testing, unsigned, with installers for Windows, Mac and Linux.
 - **The file KDP gets**, with the bleed trimmed from the inside edge and the checks Press can make run on the finished file.
 - **Steering a page**, with limits.
 
-[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.1...HEAD
+[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.2...HEAD
+[1.0.0-beta.2]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.1...v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/neogentrics/rt-press/compare/v0.1.0-alpha.0...v1.0.0-beta.1
 [0.1.0-alpha.0]: https://github.com/neogentrics/rt-press/releases/tag/v0.1.0-alpha.0

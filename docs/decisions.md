@@ -232,6 +232,11 @@ Small choices made while building, each open to change:
 
 ## After the beta
 
+### The second beta, 1.0.0-beta.2
+
+30 November 2026. The planning session asked for the fixes from the owner's testing of beta.1 to be prepared as
+`1.0.0-beta.2`. **The Release workflow is run only after the owner says go,** on the `v1.0` branch as before.
+
 ### Which releases an installed copy hears of
 
 Decided 30 November 2026, on one of the two ways the planning session offered, after the owner's beta.1 on Windows

@@ -165,16 +165,16 @@ page = f'''<!DOCTYPE html>
 <div class="wrap">
 <section class="now" id="now" aria-labelledby="nowh">
 <div class="kicker"><span class="pulse" aria-hidden="true"></span>1.0 is in beta</div>
-<h1 id="nowh">1.0.0-beta.1 is the full 1.0 build, for you to test.</h1>
+<h1 id="nowh">1.0.0-beta.2 fixes what you found in beta.1.</h1>
 <p>RT Press lays out designed print interiors and cover wraps: trim sizes, themes, page frames, art, spine width and cover wraps, checked against your printer's rules before you upload.</p>
 <ul><li><b>Done</b><span>All 8 milestones. Both gates measured: on your test book, in stand-in fonts, Press leaves fewer split sentences and fewer uneven pages than your script's output; and made-up books make the same pages on Windows, Mac and Linux.</span></li>
-<li><b>Not checked</b><span>KDP's previewer has seen no file. Nobody has judged your book's pages from this build by eye, tried an installer by hand, or read the translations as a native speaker. Even page bottoms are not met on every page. RT Story Tracker can't send a book yet.</span></li>
-<li><b>Known fault</b><span>On Windows and the Linux AppImage this beta can\'t find a newer version, so install the next build by hand. It is fixed in the code for that build. 1.0.0 is tagged only when you say so.</span></li></ul>
+<li><b>Not checked</b><span>No update has been taken from a real release. The new window layout hasn't been tried on real Windows, including at 880 by 590, nor reopening on more than one monitor. KDP's previewer has seen no file. Nobody has reported judging your book's pages by eye, or read the translations as a native speaker. Even page bottoms are not met on every page. RT Story Tracker can't send a book yet.</span></li>
+<li><b>By hand</b><span>Beta.1 can\'t find updates on Windows or the Linux AppImage, so install beta.2 by hand. 1.0.0 is tagged only when you say so.</span></li></ul>
 </section>
 <div class="glance">
 <div class="card next"><span class="label">First release</span><b><a href="#r-v10">v1.0: Interiors for KDP</a></b><p>Paperback and hardcover interiors with themes, page-turn repair, even page bottoms, a pinned page count and every check.</p></div>
 <div class="card ok"><span class="label">The goal</span><b><a href="#r-v14">v1.4: The hardcover case wrap</a></b><p>From here Press does everything your build script does, with nothing else installed.</p></div>
-<div class="card you"><span class="label">Waiting on you</span><b>Testing the beta</b><p>Your judgement of the pages, an upload to KDP's previewer, installing it on Windows and Mac, and the page repair rule.</p></div>
+<div class="card you"><span class="label">Waiting on you</span><b>Testing the beta</b><p>Installing beta.2 by hand, the window on Windows, your judgement of the pages, an upload to KDP's previewer, a Mac install, and the page repair rule.</p></div>
 </div>
 {stand_html}
 <section aria-labelledby="railh"><div class="section-head"><h2 id="railh">Every version</h2></div>

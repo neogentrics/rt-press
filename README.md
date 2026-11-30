@@ -24,9 +24,9 @@ Windows, Mac and Linux, with no account, no ads and nothing else to install.
 RT Press is part of the **Recon Towers** suite, built by its Dev Department. It was inspired by the owner writing his own
 books.
 
-> **This is a beta, 1.0.0-beta.1, for the owner to test. It is not 1.0 yet.** It does a book's whole interior for KDP, but
-> **KDP's own previewer hasn't seen a file it made**, nobody has judged a real book's pages from this build by eye, and
-> pictures aren't set yet. On Windows and the Linux AppImage it **can't find newer versions by itself**. See
+> **This is a beta, 1.0.0-beta.2, for the owner to test. It is not 1.0 yet.** It does a book's whole interior for KDP, but
+> **KDP's own previewer hasn't seen a file it made**, nobody has reported judging a real book's pages by eye, and
+> pictures aren't set yet. **If you have beta.1, [install this one by hand](#if-you-have-100-beta1).** See
 > [what isn't verified](#what-this-beta-hasnt-been-checked-for).
 
 <table>
@@ -58,9 +58,9 @@ books.
 
 | Windows | macOS | Linux |
 |---|---|---|
-| [`.exe` installer](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.1) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.1) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.1) |
+| [`.exe` installer](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.2) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.2) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.2) |
 
-[Version 1.0.0-beta.1](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.1) is a pre-release on the
+[Version 1.0.0-beta.2](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.2) is a pre-release on the
 [Releases](https://github.com/neogentrics/rt-press/releases) page. Every build is made and tested on all three systems by
 [the Release workflow](https://github.com/neogentrics/rt-press/actions/workflows/release.yml), which opens each built app,
 imports a book, sets it, checks it and saves it before anything is published.
@@ -68,23 +68,29 @@ imports a book, sets it, checks it and saves it before anything is published.
 The builds aren't code-signed yet, so Windows may show a SmartScreen warning the first time (choose *More info*, then *Run
 anyway*), and macOS will ask you to open the app from *System Settings → Privacy & Security*.
 
+### If you have 1.0.0-beta.1
+
+**Install beta.2 by hand**, from the [Releases](https://github.com/neogentrics/rt-press/releases) page. On Windows and the
+Linux AppImage, beta.1 can't find updates: *Help → Check for Updates…* answers *Couldn't check for updates*. On a Mac and
+with the `.deb`, Press never installs an update itself, so there too you download it and install it.
+
 ### What this beta hasn't been checked for
 
 It's for the owner to test. What the testing finds is fixed next, and 1.0.0 comes when the owner says so.
 
-- **Updates on Windows and the Linux AppImage don't work in this beta.** *Help → Check for Updates…* answers *Couldn't check
-  for updates*, even with a working connection. Get the next build from the
-  [Releases](https://github.com/neogentrics/rt-press/releases) page and install it by hand. The Mac and `.deb` builds ask
-  another way, which this fault doesn't touch. No system has yet taken an update from a real release. The fault is fixed in
-  the code for the next test build, but beta.1 keeps it, so that build has to be installed by hand.
+- **No update has been taken from a real release**, on any system. Beta.2 asks for releases correctly in the tests, and
+  the release after it is the first to try that against.
+- **The window hasn't been tried on real Windows**, including at 880 by 590. The tested sizes are of the space under the
+  menu bar, so a Windows window of that size has less room. Windows' own scaling wasn't tried.
+- **Reopening on more than one monitor hasn't been tried**, and a maximised window coming back was checked only on Linux.
+- **No installer of this build has been run by hand**, on a clean computer or over beta.1. The tests run the app as packaged
+  for each system (on a Mac, the Apple silicon one).
 - **KDP's own previewer has seen no file** Press made.
-- **Nobody has judged a real book's pages** from this build by eye. The book themes were judged only on made-up books, and the
+- **Nobody has reported judging a real book's pages** by eye. The book themes were judged only on made-up books, and the
   owner's Book Antiqua and Felix Titling were never on a test computer.
-- **No installer has been run by hand**, on a clean computer or over an older install. The tests run the app as packaged for
-  each system (on a Mac, the Apple silicon one).
 - **Even page bottoms aren't met on every page**, and pages weren't compared on an Intel Mac.
-- **No book from another program has been tried** beyond RT Story Tracker's own exports of a made-up book, and RT Story
-  Tracker doesn't write `.rtbook` files yet.
+- **Books from outside the suite have had little trial.** One short Word file came in and built in beta.1. RT Story Tracker
+  doesn't write `.rtbook` files yet.
 - **No native speaker has read** the Spanish, French or German.
 
 The [roadmap](ROADMAP.md#where-it-stands) goes through 1.0's rows one by one.
@@ -119,7 +125,7 @@ npm run dist:linux
 | **Menus, and every command by name** | File, Edit, View and Help, kept short, with an icon toolbar. `Ctrl+K` jumps to a chapter, and `>` there runs any command |
 | **Help and a tutorial** | A Help Center of searchable guides, and a hands-on tour on a practice book that can be put aside, picked up again, or refused |
 | **Your language** | The app's own words in English, Spanish, French or German, following your system or as you choose in Preferences. The guides are in English. The other three haven't been checked by a native speaker yet |
-| **Looks for updates** | On a Mac and the `.deb` it tells you where to get a new version. On Windows and the Linux AppImage it's meant to download one and offer *Restart to update*, which [doesn't work in this beta](#what-this-beta-hasnt-been-checked-for). You can turn the check off |
+| **Looks for updates** | On a Mac and the `.deb` it tells you where to get a new version. On Windows and the Linux AppImage it downloads one and offers *Restart to update*, which [hasn't been tried against a real release](#what-this-beta-hasnt-been-checked-for). You can turn the check off |
 | **The suite's themes** | Ten themes from the theme button, or *Auto* to follow your system, each with a *Solid*, *Metallic* or *Glass* look, and colour-safe colours. The page preview stays plain white paper |
 | **For everyone** | Every button is named, the text meets WCAG AA contrast in every theme with every look, and everything can be reached from the keyboard, all checked by the tests |
 | **Private by default** | Your book is kept in an encrypted project on your own computer |

@@ -29,7 +29,7 @@ body:
     attributes:
       label: App version
       description: The version in the name of the file you installed, or in Help, About.
-      placeholder: "1.0.0-beta.1"
+      placeholder: "1.0.0-beta.2"
   - type: dropdown
     id: os
     attributes:
