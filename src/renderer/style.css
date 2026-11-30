@@ -143,18 +143,67 @@ body {
 }
 
 /* ---- the book beside, and the pages ---- */
+/* The column gives way to the pages in a narrow window, down to a width its boxes can still be read at. */
 .layout {
   display: grid;
-  grid-template-columns: 22rem 1fr;
+  grid-template-columns: clamp(16.5rem, 30vw, 22rem) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   min-height: 0;
 }
 .side {
-  overflow-y: auto;
-  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   border-inline-end: 1px solid var(--rule);
   background: var(--sidebar-fill);
 }
-.side h2,
+/* Two tabs, Book and Interior. "tabstrip" and "tab" are the suite's names, so its looks finish them. */
+.side-tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.35rem 0.75rem 0;
+  border-bottom: 1px solid var(--chrome-border);
+  background: var(--tabstrip-fill);
+  color: var(--text);
+}
+.side-tabs .tab {
+  flex: 1;
+  padding: 0.3rem 0.5rem;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  background: transparent;
+  color: var(--text-soft);
+  font-size: 0.85rem;
+}
+.side-tabs .tab.active {
+  position: relative;
+  border-color: var(--chrome-border);
+  background: var(--page);
+  color: var(--heading);
+  font-weight: 600;
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+.side-tabs .tab:focus-visible {
+  outline-offset: -3px;
+}
+.side-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0.5rem 1rem 0.75rem;
+}
+/* On the Book tab the chapters take whatever height is left. */
+#book {
+  display: flex;
+  flex-direction: column;
+}
+#book > * {
+  flex: none;
+}
+#book > .chapters {
+  flex: 1 0 7rem;
+}
 .main h2 {
   margin: 1.2rem 0 0.5rem;
   font-size: 0.8rem;
@@ -162,13 +211,13 @@ body {
   letter-spacing: 0.07em;
   color: var(--muted);
 }
-.side section:first-child h2 {
-  margin-top: 0;
-}
 label {
   display: block;
   margin: 0.55rem 0 0;
   font-size: 0.85rem;
+}
+.side-panel label {
+  margin-top: 0.4rem;
 }
 label.check {
   display: flex;
@@ -190,9 +239,11 @@ select {
   border: 1px solid var(--rule);
   border-radius: 4px;
 }
+/* Boxes side by side. Each pair's boxes sit level, even when one name takes two lines and the other one. */
 .pair {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: end;
   gap: 0.6rem;
 }
 /* The system's own grey for an empty box is too faint on a dark one. */
@@ -243,10 +294,9 @@ a {
   color: var(--del-text);
 }
 .chapters {
-  margin: 0.8rem 0 0;
+  margin: 0.5rem 0 0;
   padding-inline-start: 1.6rem;
   font-size: 0.85rem;
-  max-height: 14rem;
   overflow-y: auto;
 }
 .words {
@@ -259,8 +309,11 @@ details {
   font-size: 0.8rem;
 }
 .main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   overflow-y: auto;
-  padding: 0.75rem 1.5rem 2rem;
+  padding: 0.5rem clamp(0.75rem, 2vw, 1.5rem) 0.75rem;
   /* The desk the pages lie on has the theme's faint grain, where it has one. */
   background-image: radial-gradient(var(--desk-grain) 1px, transparent 1px);
   background-size: 18px 18px;
@@ -276,8 +329,49 @@ details {
 .card > h2:first-child {
   margin-top: 0;
 }
+.main > * {
+  flex: none;
+}
+/* The result of a build: a heading, a few lines, what failed, and the lists that open. It is kept short, so that the pages are
+   under it without scrolling. */
+#results {
+  padding-block: 0.45rem;
+}
+#results-title {
+  margin: 0 0 0.15rem;
+}
+#build-summary {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+/* Many failures scroll in their own box rather than push the pages out of sight. */
+#check-failures {
+  max-height: max(4.5rem, 18vh);
+  margin-top: 0.3rem;
+  overflow-y: auto;
+  line-height: 1.3;
+}
+/* Open, the whole list has the same rows, so they aren't shown twice. */
+#results:has(#checks-box[open]) #check-failures {
+  display: none;
+}
+.result-more {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+.result-more details {
+  margin-top: 0.3rem;
+}
+.result-more summary {
+  cursor: pointer;
+}
+.result-more details[open] {
+  flex-basis: 100%;
+}
 .step {
-  min-height: 1.3em;
+  min-height: 0.5rem;
   margin: 0;
   font-size: 0.85rem;
   color: var(--muted);
@@ -345,18 +439,31 @@ details {
   outline: 3px solid var(--del-text);
   outline-offset: -3px;
 }
+/* The preview takes the height that is left, and no less than a page can be made out at. */
+.main > #preview {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 20rem;
+}
+/* In a window too short to show everything, the page is given its size and the rest is a scroll away. */
+@media (max-height: 540px) {
+  .main > #preview {
+    flex-basis: 23rem;
+  }
+}
 .pager {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  margin-top: 1.2rem;
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+  padding-block: 0.3rem;
   flex-wrap: wrap;
 }
 .pager button {
-  padding: 0.25rem 0.7rem;
+  padding: 0.2rem 0.6rem;
 }
 #spread-label {
-  min-width: 10rem;
+  min-width: 7.5rem;
   text-align: center;
   font-size: 0.85rem;
 }
@@ -368,29 +475,44 @@ details {
   margin-inline-start: auto;
 }
 .goto input {
-  width: 5rem;
+  width: 4.5rem;
   margin: 0;
+  padding-block: 0.15rem;
 }
 /* The two pages are a picture of the printed book, bound on the left, so they keep their sides in any language. */
+/* Each page is as large as the width and the height both allow, in its own shape (--page-ratio, from the picture itself). The
+   two meet at the spine in the middle. */
 .spread {
   direction: ltr;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 2px;
-  max-width: 56rem;
-  margin: 1rem auto 0;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  column-gap: 2px;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 0.5rem auto 0;
+  container-type: size;
 }
 .sheet {
   margin: 0;
+  min-height: 0;
   text-align: center;
 }
 .sheet img {
   display: block;
-  width: 100%;
+  width: min(100%, (100cqh - 1.7rem) * var(--page-ratio, 0.66));
   height: auto;
+  margin-inline: auto;
   /* The printed page is paper, white in every theme: the preview stays plain. */
   background: #fff;
   box-shadow: 0 1px 6px var(--page-shadow);
+}
+.sheet.left img {
+  margin-inline: auto 0;
+}
+.sheet.right img {
+  margin-inline: 0 auto;
 }
 .sheet.blank figcaption {
   display: none;
@@ -400,7 +522,7 @@ details {
 }
 .sheet figcaption {
   width: fit-content;
-  margin: 0.3rem auto 0;
+  margin: 0.2rem auto 0;
   padding: 0.05rem 0.5rem;
   border-radius: 6px;
   background: var(--page);
@@ -465,6 +587,29 @@ details {
 .side summary {
   cursor: pointer;
   font-size: 0.85rem;
+}
+/* A group of settings is a row that opens: ruled off, so the groups read as a list. */
+.side details.group {
+  margin-top: 0;
+  border-top: 1px solid var(--rule);
+}
+.side details.group > summary {
+  padding-block: 0.3rem;
+  font-weight: 600;
+}
+.side details.group[open] {
+  padding-bottom: 0.4rem;
+}
+.side .row {
+  margin-block: 0.3rem 0.4rem;
+}
+.side .row button {
+  padding: 0.25rem 0.7rem;
+  font-size: 0.85rem;
+}
+.side-panel .hint {
+  margin-top: 0.3rem;
+  line-height: 1.3;
 }
 dialog.pages {
   width: min(44rem, 94vw);
@@ -652,9 +797,33 @@ dialog h3 {
 :is(dialog, .popover) :is(.about-version, .about-links span, .about-tech, .about-legal, .pi-detail, .palette-hint) {
   color: var(--text-soft);
 }
+/* Preferences is as wide as the window allows, up to a point, and puts its sections in two columns when there is room for two, so
+   that it needs less height. */
+dialog.prefs {
+  width: min(46rem, 90vw);
+  max-height: calc(100vh - 1rem);
+  padding-block: 0.9rem;
+}
+#prefs-sections {
+  columns: 2 17rem;
+  column-gap: 1.75rem;
+}
 .prefs section {
-  padding-bottom: 0.4rem;
+  break-inside: avoid;
+  padding-bottom: 0.2rem;
   border-bottom: 1px solid var(--rule);
+}
+.prefs h2 {
+  margin-bottom: 0.2rem;
+}
+.prefs h3 {
+  margin-top: 0.7rem;
+}
+.prefs .actions {
+  margin-top: 0.7rem;
+}
+.prefs section p {
+  margin-block: 0.45rem;
 }
 .help-dialog {
   width: min(62rem, calc(100vw - 2rem));

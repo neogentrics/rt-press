@@ -31,12 +31,12 @@ books.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/screenshots/build.png" alt="The window after a build: the toolbar, the chapters and interior settings beside, and the book's pages as a spread"><br><b>Build.</b> Bring in your chapters, choose the edition, and see the book as facing pages.</td>
+<td width="50%"><img src="docs/screenshots/build.png" alt="The window after a build: the toolbar, the Book and Interior tabs beside, and above the book's two facing pages a short summary of the checks"><br><b>Build.</b> Bring in your chapters, choose the edition, and see the book as facing pages.</td>
 <td width="50%"><img src="docs/screenshots/spread.png" alt="A chapter's first page, with its title and a drop cap, beside a blank left-hand page"><br><b>A chapter opens on the right.</b> A title, a drop cap, and a blank page where the book needs one.</td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/checks-fail.png" alt="The checks for a book that is too short: the page count and the inside margin are marked as failed"><br><b>Checked, not hoped.</b> Every check reads the finished file. A book that breaks a rule can't be saved.</td>
-<td><img src="docs/screenshots/settings.png" alt="The interior settings: edition, trim size, paper and ink, bleed, the book theme, and the body, title and subtitle fonts"><br><b>Only what KDP offers.</b> Pick a trim, and only the papers that come in it are listed.</td>
+<td><img src="docs/screenshots/settings.png" alt="The Interior tab: edition, trim size, paper and ink, bleed and the book theme, with groups that open for fonts and text, chapter openers, house rules, and pages, page turns and margins"><br><b>Only what KDP offers.</b> Pick a trim, and only the papers that come in it are listed.</td>
 </tr>
 <tr>
 <td><img src="docs/screenshots/go-to.png" alt="The command box, listing every command with its menu and shortcut"><br><b>Go to anything.</b> <code>Ctrl+K</code> jumps to a chapter. Start with <code>&gt;</code> to run any command by name.</td>

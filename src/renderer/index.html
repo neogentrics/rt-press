@@ -19,8 +19,11 @@
 
     <div class="layout">
       <aside class="side sidebar" aria-label="Book and settings">
-        <section id="book">
-          <h2>Book</h2>
+        <div class="side-tabs tabstrip" role="tablist" aria-label="Book and settings">
+          <button type="button" class="tab active" role="tab" id="tab-book" aria-controls="book" aria-selected="true">Book</button>
+          <button type="button" class="tab" role="tab" id="tab-interior" aria-controls="settings" aria-selected="false" tabindex="-1">Interior</button>
+        </div>
+        <section id="book" class="side-panel" role="tabpanel" aria-labelledby="tab-book">
           <p id="import-summary" class="hint">Choose a folder of Word (.docx) chapters, one file for each chapter, or open a whole book: an .rtbook, Word, Markdown or EPUB file.</p>
           <label>Title <input id="title" type="text" maxlength="200" autocomplete="off" /></label>
           <label>Subtitle <input id="subtitle" type="text" maxlength="200" autocomplete="off" /></label>
@@ -35,20 +38,23 @@
           <ol id="chapters" class="chapters" aria-label="Chapters"></ol>
         </section>
 
-        <section id="settings">
-          <h2>Interior</h2>
-          <label>Edition
-            <select id="format">
-              <option value="paperback">Paperback</option>
-              <option value="hardcover">Hardcover</option>
-            </select>
-          </label>
-          <label>Trim size <select id="trim"></select></label>
+        <section id="settings" class="side-panel" role="tabpanel" aria-labelledby="tab-interior" hidden>
+          <div class="pair">
+            <label>Edition
+              <select id="format">
+                <option value="paperback">Paperback</option>
+                <option value="hardcover">Hardcover</option>
+              </select>
+            </label>
+            <label>Trim size <select id="trim"></select></label>
+          </div>
           <div id="custom-trim" class="pair" hidden>
             <label>Width (in) <input id="trim-width" type="number" min="4" max="8.5" step="0.01" /></label>
             <label>Height (in) <input id="trim-height" type="number" min="6" max="11.69" step="0.01" /></label>
           </div>
           <label>Paper and ink <select id="paper"></select></label>
+          <p id="limits" class="hint"></p>
+          <p id="settings-error" class="problem" role="alert" hidden></p>
           <label class="check"><input id="bleed" type="checkbox" /> Bleed (0.125 in on the top, bottom and outside edges)</label>
           <label>Book theme <select id="book-theme"></select></label>
           <p id="theme-about" class="hint"></p>
@@ -56,23 +62,27 @@
             <button type="button" id="theme-save">Save as my theme…</button>
             <button type="button" id="theme-delete" hidden>Delete this theme</button>
           </p>
-          <label>Body font <select id="body-font"></select></label>
-          <label>Title font <select id="title-font"></select></label>
-          <label>Subtitle font <select id="subtitle-font"></select></label>
-          <div class="pair">
-            <label>Body text (pt) <input id="body-pt" type="number" min="8" max="18" step="0.5" /></label>
-            <label>Line spacing <input id="line-height" type="number" min="1" max="2.2" step="0.05" /></label>
-          </div>
-          <label>Page numbers
-            <select id="folio">
-              <option value="outside">Outside edge</option>
-              <option value="center">Centred</option>
-            </select>
-          </label>
-          <label class="check"><input id="folio-dashes" type="checkbox" /> Dashes round the page number</label>
-          <label>Scene break <input id="scene-break" type="text" maxlength="20" autocomplete="off" /></label>
-          <label class="check"><input id="drop-cap" type="checkbox" /> Drop cap at the start of each chapter</label>
-          <details id="openers-box">
+          <details id="fonts-box" class="group">
+            <summary>Fonts and text</summary>
+            <label>Body font <select id="body-font"></select></label>
+            <label>Title font <select id="title-font"></select></label>
+            <label>Subtitle font <select id="subtitle-font"></select></label>
+            <div class="pair">
+              <label>Body text (pt) <input id="body-pt" type="number" min="8" max="18" step="0.5" /></label>
+              <label>Line spacing <input id="line-height" type="number" min="1" max="2.2" step="0.05" /></label>
+            </div>
+            <label>Page numbers
+              <select id="folio">
+                <option value="outside">Outside edge</option>
+                <option value="center">Centred</option>
+              </select>
+            </label>
+            <label class="check"><input id="folio-dashes" type="checkbox" /> Dashes round the page number</label>
+            <label>Scene break <input id="scene-break" type="text" maxlength="20" autocomplete="off" /></label>
+            <label class="check"><input id="drop-cap" type="checkbox" /> Drop cap at the start of each chapter</label>
+            <p class="hint">Ornaments are set in Noto Sans Symbols 2. A font on this computer is used only if it allows being put in a PDF.</p>
+          </details>
+          <details id="openers-box" class="group">
             <summary>Chapter openers and running heads</summary>
             <label>Above a chapter’s title
               <select id="chapter-label">
@@ -114,7 +124,7 @@
               </select>
             </label>
           </details>
-          <details id="rules-box">
+          <details id="rules-box" class="group">
             <summary>House rules</summary>
             <label class="check"><input id="titles-on-right" type="checkbox" /> Every title starts on a right-hand page</label>
             <label class="check"><input id="end-blank-even" type="checkbox" /> End on a blank page, with an even page count</label>
@@ -122,39 +132,42 @@
             <label class="check"><input id="dash-stays" type="checkbox" /> A dash never starts a line</label>
             <label class="check"><input id="hyphenate" type="checkbox" /> Break words at line ends (hyphenation)</label>
           </details>
-          <label class="check"><input id="title-page" type="checkbox" /> Title page</label>
-          <label class="check"><input id="contents" type="checkbox" /> Contents page</label>
-          <label>Page turns that split a sentence
-            <select id="page-turns">
-              <option value="keep">Mend, adding no pages</option>
-              <option value="grow">Mend, pages may be added</option>
-              <option value="off">Leave as set</option>
-            </select>
-          </label>
-          <label class="check"><input id="even-bottoms" type="checkbox" /> Even page bottoms</label>
-          <label>Inside margin (in) <input id="inside-margin" type="number" min="0.375" max="2" step="0.001" placeholder="From the page count" /></label>
-          <label>Pin the page count <input id="pin-pages" type="number" min="24" max="900" step="1" placeholder="Not pinned" /></label>
-          <p id="limits" class="hint"></p>
-          <p id="settings-error" class="problem" role="alert" hidden></p>
-          <p class="hint">Ornaments are set in Noto Sans Symbols 2. A font on this computer is used only if it allows being put in a PDF.</p>
+          <details id="turns-settings" class="group">
+            <summary>Pages, page turns and margins</summary>
+            <label class="check"><input id="title-page" type="checkbox" /> Title page</label>
+            <label class="check"><input id="contents" type="checkbox" /> Contents page</label>
+            <label>Page turns that split a sentence
+              <select id="page-turns">
+                <option value="keep">Mend, adding no pages</option>
+                <option value="grow">Mend, pages may be added</option>
+                <option value="off">Leave as set</option>
+              </select>
+            </label>
+            <label class="check"><input id="even-bottoms" type="checkbox" /> Even page bottoms</label>
+            <label>Inside margin (in) <input id="inside-margin" type="number" min="0.375" max="2" step="0.001" placeholder="From the page count" /></label>
+            <label>Pin the page count <input id="pin-pages" type="number" min="24" max="900" step="1" placeholder="Not pinned" /></label>
+          </details>
         </section>
       </aside>
 
-      <main class="main">
+      <main id="main" class="main">
         <p id="step" class="step" role="status" aria-live="polite"></p>
 
         <section id="results" class="page card" hidden>
           <h2 id="results-title">Checks</h2>
           <p id="build-summary"></p>
           <div id="refresh-note" hidden></div>
-          <details id="checks-box">
-            <summary>The checks</summary>
-            <ul id="checks" class="checks"></ul>
-          </details>
-          <details id="turns-box" hidden>
-            <summary>Page turn report</summary>
-            <div id="turns-report"></div>
-          </details>
+          <ul id="check-failures" class="checks" aria-label="Failed checks" hidden></ul>
+          <div class="result-more">
+            <details id="checks-box">
+              <summary>The checks</summary>
+              <ul id="checks" class="checks"></ul>
+            </details>
+            <details id="turns-box" hidden>
+              <summary>Page turn report</summary>
+              <div id="turns-report"></div>
+            </details>
+          </div>
         </section>
 
         <section id="preview" hidden>

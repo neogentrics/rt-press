@@ -242,6 +242,18 @@ answered *No published versions on GitHub*.
 - **The cause wasn't which list Press asked for.** Press already looked at pre-releases. It also named a channel,
   `latest`, which made electron-updater accept only versions called after the channel. No channel is named now.
 
+### The window when it isn't maximised
+
+30 November 2026. The owner found the window awkward unless maximised: the settings were off screen, and no page showed
+without scrolling past every check. The planning session listed ideas and left the choice to the build.
+
+- **Two tabs beside the pages, *Book* and *Interior***, named by the two headings that were there, with the suite's class
+  names so its looks finish them. Settings changed less often are in groups that open. With this, the settings fit, so there
+  is **no handle to resize the column and no button to hide it**. Either can be added if the column is still in the way.
+- **What failed shows above the pages; the whole list is closed**, failures first when opened.
+- **The pages are fitted to the height as well as the width**, with a smallest size below which the window scrolls instead.
+- **The window starts at a size that fits its screen and is then remembered.** The smallest size is 760 by 480.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind

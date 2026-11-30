@@ -72,11 +72,10 @@ const built = (window, ready) => window.waitForSelector(`#results-title:has-text
     await window.waitForFunction(() => document.getElementById('page-right').naturalWidth > 0 && document.getElementById('page-left').naturalWidth > 0);
     await settle();
     await shot(window, 'build');
-    await window.evaluate(() => document.getElementById('settings').scrollIntoView());
+    await window.click('#tab-interior');
     await settle();
-    await window.locator('.side').screenshot({ path: path.join(out, 'settings.png') });
-    await window.evaluate(() => document.querySelector('.side').scrollTo(0, 0));
-    await window.locator('.spread').scrollIntoViewIfNeeded();
+    await shot(window.locator('.side'), 'settings');
+    await window.click('#tab-book');
     await shot(window.locator('.spread'), 'spread');
     await run(window, 'book-pages');
     await window.waitForSelector('#pages-list li');

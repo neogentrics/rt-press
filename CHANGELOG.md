@@ -7,10 +7,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Fixed
+- **The window works when it isn't maximised.** At 880 by 590 the first page lay below the whole list of checks, and most of
+  the settings were off screen. Now what failed is listed above the pages, and a whole page shows under it.
+- **A stray empty label** no longer shows beside the first page.
 - **Update checks work on Windows and the Linux AppImage.** In 1.0.0-beta.1 they answered *Couldn't check for updates*,
   with *No published versions on GitHub*. Beta.1 can't be repaired this way: install the next build by hand, once.
 
 ### Changed
+- **The column beside the pages has two tabs**, *Book* and *Interior*. The settings changed less often are in groups that
+  open: *Fonts and text*, *Chapter openers and running heads*, *House rules* and *Pages, page turns and margins*. The groups
+  left open stay open.
+- **After a build, what failed shows at once and the whole list stays closed.** *The checks* opens it, failures first. A page
+  button in it closes it and shows the page.
+- **The pages are sized to the window**, by its height as much as its width.
+- **The window opens at a size that fits the screen**, then where and how it was left, maximised or not. It can be made as
+  small as 760 by 480, where it was 900 by 600: too tall for a 1080p screen at 200% scaling.
+- **Preferences is as wide as the window allows**, up to a point, with two columns when there is room.
 - **Only a test build is offered a test build.** An alpha or a beta hears of newer test builds and releases. A finished
   release will hear only of finished releases, on every system.
 

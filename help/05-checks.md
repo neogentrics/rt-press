@@ -25,7 +25,7 @@ Some findings are marked ⚠. They don't stop you saving.
 
 ## When a check fails
 
-Open **The checks**. Each finding lists its pages: choose one to see it. The preview marks what was found under each page, and draws a line round a page that fails.
+What failed is listed above the pages as soon as the build ends. **The checks** opens the whole list, with the failures first. Each finding lists its pages: choose one to see it. The preview marks what was found under each page, and draws a line round a page that fails.
 
 The book is still shown, but it can't be saved until every check passes. A common failure is the page count: KDP takes at least 24 pages for a paperback and 75 for a hardcover.
 

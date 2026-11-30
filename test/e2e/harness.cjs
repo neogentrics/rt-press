@@ -58,6 +58,16 @@ const command = (window, name) => window.evaluate((key) => window.rtPress.runCom
 const visible = (window, selector) => window.waitForSelector(selector, { state: 'visible' });
 const gone = (window, selector) => window.waitForSelector(selector, { state: 'detached' });
 const textIs = (window, selector, pattern) => window.waitForFunction(([s, p]) => new RegExp(p).test(document.querySelector(s)?.textContent ?? ''), [selector, pattern.source]);
+// What a person does to get at something beside the pages: chooses its tab and, for a setting in a group, opens the group.
+const bookTab = (window) => window.click('#tab-book');
+async function interiorTab(window, ...groups) {
+  await window.click('#tab-interior');
+  for (const id of groups) {
+    if (!(await window.$eval(`#${id}`, (group) => group.open))) await window.click(`#${id} > summary`);
+  }
+}
+const GROUPS = ['fonts-box', 'openers-box', 'rules-box', 'turns-settings'];
+
 // Every button a person can reach has a name a screen reader can say.
 const unnamed = (window) => window.evaluate(() => [...document.querySelectorAll('button, input, select')].filter((el) => !el.closest('[hidden]'))
   .filter((el) => !(el.getAttribute('aria-label') || el.textContent.trim() || el.labels?.[0]?.textContent.trim() || el.getAttribute('placeholder')))
@@ -81,4 +91,4 @@ const crowdedLabels = (window, selector) => window.evaluate((within) => [...docu
   return reach && room < 1 ? [`${words.textContent.trim()}: ${room.toFixed(1)} px`] : [];
 }), selector);
 
-module.exports = { base, command, configHome, crowdedLabels, gone, launch, madeUpChapters, opened, packaged, profile, root, shared, textIs, unnamed, visible };
+module.exports = { GROUPS, base, bookTab, command, configHome, crowdedLabels, gone, interiorTab, launch, madeUpChapters, opened, packaged, profile, root, shared, textIs, unnamed, visible };
