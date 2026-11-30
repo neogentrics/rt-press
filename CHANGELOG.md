@@ -6,6 +6,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+- **Update checks work on Windows and the Linux AppImage.** In 1.0.0-beta.1 they answered *Couldn't check for updates*,
+  with *No published versions on GitHub*. Beta.1 can't be repaired this way: install the next build by hand, once.
+
+### Changed
+- **Only a test build is offered a test build.** An alpha or a beta hears of newer test builds and releases. A finished
+  release will hear only of finished releases, on every system.
+
 ## [1.0.0-beta.1] - 2026-11-29
 
 **A beta for the owner to test, not 1.0.0.** It is the full 1.0 build: a book's whole interior for KDP. A pre-release,

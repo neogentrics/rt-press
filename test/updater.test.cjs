@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { Updater, compareVersions, isNewer } = require('../src/main/updater');
+const { Updater, compareVersions, configure, isNewer, newestRelease } = require('../src/main/updater');
 const pkg = require('../package.json');
 
 test('versions compare numerically, not as text', () => {
@@ -43,4 +43,49 @@ test('turning off "look for new versions by itself" stops the checks the app mak
 
 test('the release files describe every version as "latest", which is what the updater reads', () => {
   assert.equal(pkg.build.publish[0].channel, 'latest');
+});
+
+// electron-updater's own choosing of a release, with Press's settings, against a made-up list of releases, newest first as GitHub
+// lists them. Nothing goes to the network.
+test('an installed Windows app or AppImage finds the next test build, then the release, and a finished release is never moved to a beta', async () => {
+  const { GitHubProvider } = require('electron-updater/out/providers/GitHubProvider');
+  const { HttpError } = require('builder-util-runtime');
+  const found = async (current, tags, platform) => {
+    const settings = {};
+    configure(settings, current);
+    const entries = tags.map((tag) => `<entry><link href="https://github.com/neogentrics/rt-press/releases/tag/${tag}"/><title>${tag}</title><content>x</content></entry>`);
+    const executor = {
+      request: async ({ path }) => {
+        if (path.endsWith('.atom')) return `<feed xmlns="http://www.w3.org/2005/Atom">${entries.join('')}</feed>`;
+        // GitHub's "latest" is the newest release that isn't a pre-release.
+        if (path.endsWith('/releases/latest')) return JSON.stringify({ tag_name: tags.find((tag) => !tag.includes('-')) });
+        // Press's releases carry only the latest*.yml files.
+        const file = /\/download\/([^/]+)\/(latest(?:-linux)?\.yml)$/.exec(path);
+        if (!file) throw new HttpError(404);
+        return `version: ${file[1].slice(1)}\nfiles:\n  - url: a\n    sha512: x\n    size: 1\npath: a\nsha512: x\n`;
+      },
+    };
+    const provider = new GitHubProvider({ ...pkg.build.publish[0] }, { channel: null, ...settings, currentVersion: current, fullChangelog: false }, { executor, platform });
+    return (await provider.getLatestVersion()).version;
+  };
+  for (const platform of ['win32', 'linux']) {
+    assert.equal(await found('1.0.0-beta.1', ['v1.0.0-beta.1', 'v0.1.0-alpha.0'], platform), '1.0.0-beta.1');
+    assert.equal(await found('1.0.0-beta.1', ['v1.0.0-beta.2', 'v1.0.0-beta.1'], platform), '1.0.0-beta.2');
+    assert.equal(await found('1.0.0-beta.2', ['v1.0.0', 'v1.0.0-beta.2'], platform), '1.0.0');
+    assert.equal(await found('1.0.0', ['v1.1.0-beta.1', 'v1.0.1', 'v1.0.0'], platform), '1.0.1');
+    assert.equal(await found('1.0.0', ['v1.1.0-beta.1', 'v1.0.0'], platform), '1.0.0');
+  }
+});
+
+// The Mac and the .deb read GitHub's list themselves.
+test('the builds that only say a new version exists follow the same rule', () => {
+  const list = (...tags) => tags.map((tag) => ({ tag_name: tag, draft: false, prerelease: tag.includes('-') }));
+  const newest = (releases, current) => newestRelease(releases, current)?.tag_name;
+  assert.equal(newest(list('v1.0.0-beta.2', 'v1.0.0-beta.1', 'v0.1.0-alpha.0'), '1.0.0-beta.1'), 'v1.0.0-beta.2');
+  assert.equal(newest(list('v1.0.0', 'v1.0.0-beta.2'), '1.0.0-beta.2'), 'v1.0.0');
+  assert.equal(newest(list('v1.1.0-beta.1', 'v1.0.1', 'v1.0.0'), '1.0.0'), 'v1.0.1');
+  // A full release marked as a pre-release on GitHub counts as one, and a draft counts for nothing.
+  assert.equal(newest([{ tag_name: 'v1.2.0', draft: false, prerelease: true }, ...list('v1.0.0')], '1.0.0'), 'v1.0.0');
+  assert.equal(newest([{ tag_name: 'v9.0.0', draft: true, prerelease: false }, ...list('v1.0.0')], '1.0.0'), 'v1.0.0');
+  assert.equal(newest(list('v1.1.0-beta.1'), '1.0.0'), undefined);
 });

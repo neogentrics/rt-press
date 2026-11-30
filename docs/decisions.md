@@ -230,6 +230,18 @@ Small choices made while building, each open to change:
   to each book.
 - **Updates are looked for by itself** every six hours unless turned off in Preferences, as the other apps do.
 
+## After the beta
+
+### Which releases an installed copy hears of
+
+Decided 30 November 2026, on one of the two ways the planning session offered, after the owner's beta.1 on Windows
+answered *No published versions on GitHub*.
+
+- **A test build hears of test builds and releases. A finished release hears only of finished releases.** Otherwise
+  someone on 1.0.0 would be moved to the next beta without choosing it.
+- **The cause wasn't which list Press asked for.** Press already looked at pre-releases. It also named a channel,
+  `latest`, which made electron-updater accept only versions called after the channel. No channel is named now.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind

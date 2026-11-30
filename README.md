@@ -75,7 +75,8 @@ It's for the owner to test. What the testing finds is fixed next, and 1.0.0 come
 - **Updates on Windows and the Linux AppImage don't work in this beta.** *Help → Check for Updates…* answers *Couldn't check
   for updates*, even with a working connection. Get the next build from the
   [Releases](https://github.com/neogentrics/rt-press/releases) page and install it by hand. The Mac and `.deb` builds ask
-  another way, which this fault doesn't touch. No system has yet taken an update from a real release.
+  another way, which this fault doesn't touch. No system has yet taken an update from a real release. The fault is fixed in
+  the code for the next test build, but beta.1 keeps it, so that build has to be installed by hand.
 - **KDP's own previewer has seen no file** Press made.
 - **Nobody has judged a real book's pages** from this build by eye. The book themes were judged only on made-up books, and the
   owner's Book Antiqua and Felix Titling were never on a test computer.

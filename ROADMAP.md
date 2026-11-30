@@ -91,7 +91,7 @@ it, before the 1.0 work below.
 | Menus and Help | Built | The guides are in English |
 | About and Preferences | Built | |
 | App themes and the toolbar | Built | *Customize Theme* is 1.1 |
-| Updates, access and languages | **Built, with a known fault** | **In 1.0.0-beta.1, Windows and the Linux AppImage can't find a newer version**, so *Restart to update* is never offered; the next build is installed by hand. No system has taken an update from a real release. Windows high contrast is imitated in the tests, not tried on Windows' own. The tests tab to the main controls, not to every action. Spanish, French and German haven't been read by a native speaker |
+| Updates, access and languages | **Built, with a known fault** | **In 1.0.0-beta.1, Windows and the Linux AppImage can't find a newer version**, so *Restart to update* is never offered; the next build is installed by hand. Fixed in the code since: the update library, with Press's settings, finds beta.1 among the real releases. No system has downloaded and installed an update from a real release. Windows high contrast is imitated in the tests, not tried on Windows' own. The tests tab to the main controls, not to every action. Spanish, French and German haven't been read by a native speaker |
 
 **1.0's own test, and what every release must do:**
 

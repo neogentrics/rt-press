@@ -169,7 +169,7 @@ page = f'''<!DOCTYPE html>
 <p>RT Press lays out designed print interiors and cover wraps: trim sizes, themes, page frames, art, spine width and cover wraps, checked against your printer's rules before you upload.</p>
 <ul><li><b>Done</b><span>All 8 milestones. Both gates measured: on your test book, in stand-in fonts, Press leaves fewer split sentences and fewer uneven pages than your script's output; and made-up books make the same pages on Windows, Mac and Linux.</span></li>
 <li><b>Not checked</b><span>KDP's previewer has seen no file. Nobody has judged your book's pages from this build by eye, tried an installer by hand, or read the translations as a native speaker. Even page bottoms are not met on every page. RT Story Tracker can't send a book yet.</span></li>
-<li><b>Known fault</b><span>On Windows and the Linux AppImage this beta can\'t find a newer version, so install the next build by hand. 1.0.0 is tagged only when you say so.</span></li></ul>
+<li><b>Known fault</b><span>On Windows and the Linux AppImage this beta can\'t find a newer version, so install the next build by hand. It is fixed in the code for that build. 1.0.0 is tagged only when you say so.</span></li></ul>
 </section>
 <div class="glance">
 <div class="card next"><span class="label">First release</span><b><a href="#r-v10">v1.0: Interiors for KDP</a></b><p>Paperback and hardcover interiors with themes, page-turn repair, even page bottoms, a pinned page count and every check.</p></div>
