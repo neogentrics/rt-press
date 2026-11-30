@@ -38,17 +38,18 @@ function shortStory() {
 }
 
 // Nothing runs off sideways: no box scrolls across, and nothing to be used lies past either edge.
-const sideways = (window) => window.evaluate(() => {
+const sideways = (window, only = null) => window.evaluate((within) => {
   const found = [];
-  const boxes = [document.documentElement, document.body, ...document.querySelectorAll('#toolbar, .side, .side-tabs, .side-panel, #main, #results, .pager, dialog[open], #prefs-sections')];
+  const boxes = within ? [...document.querySelectorAll(`${within}, ${within} #prefs-sections`)]
+    : [document.documentElement, document.body, ...document.querySelectorAll('#toolbar, .side, .side-tabs, .side-panel, #main, #results, .pager, dialog[open], #prefs-sections')];
   for (const box of boxes) if (box.offsetParent !== null || box.matches('html, body, dialog')) if (box.scrollWidth > box.clientWidth + 1) found.push(`${box.id || box.className || box.tagName} is ${box.scrollWidth - box.clientWidth} px too wide`);
-  for (const el of document.querySelectorAll('button, input, select, summary, .sheet img')) {
+  for (const el of document.querySelectorAll(`${within ?? ''} :is(button, input, select, summary, .sheet img)`)) {
     if (!el.checkVisibility()) continue;
     const r = el.getBoundingClientRect();
     if (r.left < -0.5 || r.right > innerWidth + 0.5) found.push(`${el.id || el.textContent.trim().slice(0, 30)} runs from ${Math.round(r.left)} to ${Math.round(r.right)} of ${innerWidth}`);
   }
   return found;
-});
+}, only);
 
 // What can't be seen whole as things stand: outside the window, or cut off by a box that clips it.
 const unseen = (window, selectors) => window.evaluate((wanted) => wanted.flatMap((selector) => {
@@ -127,12 +128,13 @@ async function pages(window, where, { failed, fits }) {
 }
 
 const PREFS = ['#pref-language', '#pref-theme', '#pref-surface', '#pref-colorsafe', '#pref-updates', '#prefs-check', '#prefs-tour', '#prefs-done'];
-async function preferences(window, size, { columns, scrolls = false }) {
+// `alone` is for a size the window itself can't be made, where only Preferences is asked to fit.
+async function preferences(window, size, { columns, scrolls = false, alone = false }) {
   const where = `Preferences at ${size.join(' by ')}`;
   await command(window, 'preferences');
   await visible(window, '#preferences[open]');
   await settle();
-  assert.deepEqual(await sideways(window), [], where);
+  assert.deepEqual(await sideways(window, alone ? '#preferences' : null), [], where);
   const found = await window.evaluate(() => {
     const dialog = document.getElementById('preferences');
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
@@ -188,7 +190,7 @@ async function book(chapters, { failed }) {
       }
       // Too narrow for two columns, as only a much enlarged window is: one column, and it may scroll.
       await sized(window, [560, 700]);
-      await preferences(window, [560, 700], { columns: 1, scrolls: true });
+      await preferences(window, [560, 700], { columns: 1, scrolls: true, alone: true });
       // The longest of the app's own words still leave the toolbar whole at the smallest size.
       await window.evaluate(() => window.rtPress.saveAppSettings({ language: 'de' }));
       await sized(window, SMALLEST);

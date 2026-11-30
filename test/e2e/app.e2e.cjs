@@ -421,13 +421,13 @@ function pretendFonts() {
     assert.equal(await window.locator('#body-font option[value="TeX Gyre Pagella"]').textContent(), 'TeX Gyre Pagella (stands in for Book Antiqua)');
     assert.equal(await window.locator('#body-font option[value="Noto Sans Symbols 2"]').count(), 0, 'the symbol font sets ornaments, not a book\'s text');
     // A font that may not go in a PDF is listed, can't be chosen, and says why. One that may is put in the PDF.
+    await interiorTab(window, 'fonts-box');
     if (!packaged) {
       for (const [family, , , why] of PRETEND) {
         const found = await window.$eval(`#body-font option[value="${family}"]`, (o) => [o.textContent, o.disabled, o.title]);
         assert.deepEqual(found, why ? [`${family} (can’t be put in a PDF)`, true, why] : [family, false, ''], family);
       }
-      await interiorTab(window, 'fonts-box');
-    await window.selectOption('#body-font', 'Zz Open Face');
+      await window.selectOption('#body-font', 'Zz Open Face');
       await window.waitForFunction(async () => (await window.rtPress.getState()).settings.body_font === 'Zz Open Face');
       await rebuild();
       assert.match(await window.textContent('#build-summary'), /Zz Open Face is set from the copy on this computer\./);
