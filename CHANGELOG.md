@@ -2,11 +2,37 @@
 
 All notable changes to RT Press are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Semantic Versioning](https://semver.org/). Test builds before 1.0.0 are numbered `0.1.0-alpha.0` and so on.
+[Semantic Versioning](https://semver.org/). Test builds before 1.0.0 are alphas (`0.1.0-alpha.0`) and betas (`1.0.0-beta.1`).
 
 ## [Unreleased]
 
-Work toward 1.0.0. Nothing here is a release yet.
+## [1.0.0-beta.1] - 2026-11-29
+
+**A beta for the owner to test, not 1.0.0.** It is the full 1.0 build: a book's whole interior for KDP. A pre-release,
+unsigned, with installers for Windows, Mac and Linux. What the testing finds is fixed next, and 1.0.0 follows when the owner
+says so. What follows is what changed since 0.1.0-alpha.0.
+
+### Known problem
+- **On Windows and the Linux AppImage, this beta can't find a newer version**, so *Restart to update* is never offered.
+  *Help → Check for Updates…* answers *Couldn't check for updates*, even with a working connection. Get the next build from
+  the [Releases](https://github.com/neogentrics/rt-press/releases) page and install it by hand. The fault is in how Press asks
+  for releases. The Mac and `.deb` builds ask another way, which this fault doesn't touch.
+
+### Not verified
+- **KDP's own previewer has seen no file** Press made.
+- **Nobody has judged a real book's pages** from this build by eye. The five book themes were judged only on made-up books,
+  and the owner's Book Antiqua and Felix Titling were never on a test computer.
+- **No installer has been run by hand**, on a clean computer or over an older install. CI builds the installers and runs the
+  app packaged for each system (on a Mac, the Apple silicon one).
+- **No update has been taken from a real release**, on any system.
+- **Even page bottoms aren't met on every page.**
+- **Pages weren't compared on an Intel Mac.**
+- **No book from another program has been tried** beyond RT Story Tracker's own exports of a made-up book, and RT Story
+  Tracker doesn't write `.rtbook` files yet.
+- **No native speaker has read** the Spanish, French or German. Windows high contrast is only imitated in the tests.
+- **The Windows installer's writing and removing of the installed list** has never been run in a test.
+
+The [roadmap](ROADMAP.md#where-it-stands) goes through 1.0's rows one by one.
 
 ### Added
 - **Every interior rule on KDP's pages is checked** on the finished file: picture resolution, line width, crop marks, hidden text and layers, page numbers, placeholder text and document details join the checks there were. Rules KDP only recommends, and blank pages, for which it gives no number, are pointed out without stopping the file.
@@ -74,5 +100,6 @@ pre-release for testing, unsigned, with installers for Windows, Mac and Linux.
 - **The file KDP gets**, with the bleed trimmed from the inside edge and the checks Press can make run on the finished file.
 - **Steering a page**, with limits.
 
-[Unreleased]: https://github.com/neogentrics/rt-press/compare/v0.1.0-alpha.0...HEAD
+[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.1...HEAD
+[1.0.0-beta.1]: https://github.com/neogentrics/rt-press/compare/v0.1.0-alpha.0...v1.0.0-beta.1
 [0.1.0-alpha.0]: https://github.com/neogentrics/rt-press/releases/tag/v0.1.0-alpha.0

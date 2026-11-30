@@ -126,6 +126,7 @@ decided = [
     ('What 1.0 does', 'Interiors for KDP first. Frames in 1.1, art in 1.2, covers in 1.3 and 1.4, where Press replaces your build script.'),
     ('The plan', 'Approved on 17 November 2026.'),
     ('From alpha to 1.0', 'Through a beta. A version tag, which publishes a build, is pushed only when you say so.'),
+    ('The beta', 'Yes to releasing the full build as 1.0.0-beta.1, a pre-release for you to test. What you find is fixed next, and 1.0.0 is tagged only when you say so. Chosen 29 November.'),
     ('One major version per platform', 'KDP is version 1 and everything added for it is a 1.x release. Each new platform makes the next major version: Lulu 2.x, IngramSpark 3.x, Barnes & Noble Press 4.x, Google Play Books 5.x. Inside one, x.0 is its rules and interiors, x.1 its paperback cover, x.2 its hardcover, x.3 what only it has. Chosen 27 November.'),
     ('Audiobooks', 'Press does not make them: RT Audio Studio does the audio. Press supplies the square audiobook cover and the narration text, one file per chapter, from 1.6, for an author who records their own narration. Chosen 27 November.'),
     ('The shared themes', 'In 1.0: their files were tagged before 1.0 was, which was the condition. All ten themes and the three looks pass the contrast test in the app. Customize Theme stays in 1.1.'),
@@ -163,17 +164,17 @@ page = f'''<!DOCTYPE html>
 <nav aria-label="Sections"><a class="lead" href="#now">Now</a><a href="#ideas">Our way</a><a href="#coming">Releases</a><a href="#owns">Who keeps what</a><a href="#later">Later</a><a href="#decisions">Decisions</a></nav></div></div>
 <div class="wrap">
 <section class="now" id="now" aria-labelledby="nowh">
-<div class="kicker"><span class="pulse" aria-hidden="true"></span>1.0 is built, not released</div>
-<h1 id="nowh">The full 1.0 build is ready. The release is next, with you.</h1>
+<div class="kicker"><span class="pulse" aria-hidden="true"></span>1.0 is in beta</div>
+<h1 id="nowh">1.0.0-beta.1 is the full 1.0 build, for you to test.</h1>
 <p>RT Press lays out designed print interiors and cover wraps: trim sizes, themes, page frames, art, spine width and cover wraps, checked against your printer's rules before you upload.</p>
 <ul><li><b>Done</b><span>All 8 milestones. Both gates measured: on your test book, in stand-in fonts, Press leaves fewer split sentences and fewer uneven pages than your script's output; and made-up books make the same pages on Windows, Mac and Linux.</span></li>
 <li><b>Not checked</b><span>KDP's previewer has seen no file. Nobody has judged your book's pages from this build by eye, tried an installer by hand, or read the translations as a native speaker. Even page bottoms are not met on every page. RT Story Tracker can't send a book yet.</span></li>
-<li><b>An alpha is out</b><span>0.1.0-alpha.0, from before V1. No new build is published until you ask for one. Not yet opened by hand on Windows or Mac.</span></li></ul>
+<li><b>Known fault</b><span>On Windows and the Linux AppImage this beta can\'t find a newer version, so install the next build by hand. 1.0.0 is tagged only when you say so.</span></li></ul>
 </section>
 <div class="glance">
 <div class="card next"><span class="label">First release</span><b><a href="#r-v10">v1.0: Interiors for KDP</a></b><p>Paperback and hardcover interiors with themes, page-turn repair, even page bottoms, a pinned page count and every check.</p></div>
 <div class="card ok"><span class="label">The goal</span><b><a href="#r-v14">v1.4: The hardcover case wrap</a></b><p>From here Press does everything your build script does, with nothing else installed.</p></div>
-<div class="card you"><span class="label">Waiting on you</span><b>The release</b><p>Then your judgement of the pages, an upload to KDP's previewer, opening it on Windows and Mac, and the page repair rule.</p></div>
+<div class="card you"><span class="label">Waiting on you</span><b>Testing the beta</b><p>Your judgement of the pages, an upload to KDP's previewer, installing it on Windows and Mac, and the page repair rule.</p></div>
 </div>
 {stand_html}
 <section aria-labelledby="railh"><div class="section-head"><h2 id="railh">Every version</h2></div>

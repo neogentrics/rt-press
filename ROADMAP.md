@@ -9,13 +9,13 @@ tags: [roadmap, planning]
 # Roadmap
 
 RT Press lays out a finished book for print. This page lists the releases, each one something that can be tested on its
-own. **The owner approved this plan on 17 November 2026. Step zero is done, and 1.0 is being built.** The choices behind it are in
+own. **The owner approved this plan on 17 November 2026. Step zero is done, and 1.0 is in beta.** The choices behind it are in
 [decisions](docs/decisions.md).
 
 > [!TIP]
 > This file is written in Markdown, so it looks best opened in RT Markdown Reader.
 
-**Legend:** ✅ built (on the branch being built, not yet released) · 🙋 requested by the owner · 🛡️ needs a permission step · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
+**Legend:** ✅ built (a 1.0 feature so marked is in the 1.0.0-beta.1 pre-release, not yet in a 1.0.0) · 🙋 requested by the owner · 🛡️ needs a permission step · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
 
 **Version numbers:** each platform Press prints for is a major version. **KDP is version 1**, and every feature added for it
 is a 1.x release (1.9 is followed by 1.10, 1.11…). **Adding a new platform makes the next major version:** Lulu is 2.x,
@@ -33,7 +33,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-typesetter) | Prove the typesetter | ✅ Done: the owner went on to 1.0 |
-| [v1.0](#v10--interiors-for-kdp) | Interiors for KDP | 🔨 Built, not yet released: all 8 milestones. The owner judges it on the full build |
+| [v1.0](#v10--interiors-for-kdp) | Interiors for KDP | 🔨 In beta: 1.0.0-beta.1 has all 8 milestones. The owner is to test it |
 | [v1.1](#v11--page-frames-and-ornaments) | Page frames and ornaments | Planned |
 | [v1.2](#v12--art-on-the-page) | Art on the page | Planned |
 | [v1.3](#v13--the-paperback-cover-wrap) | The paperback cover wrap | Planned |
@@ -51,9 +51,9 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 ## Where it stands
 
-As of 28 November 2026. **The full 1.0 build is finished on the `v1.0` branch and not released.** It was built milestone by
-milestone ([the build brief](docs/design/v1-build.md)). The owner can't check it until it is released, so there is no alpha
-first. What was and wasn't verified is below, row by row.
+As of 29 November 2026. **The full 1.0 build is released as a beta, 1.0.0-beta.1, a pre-release for the owner to test.** It
+is not 1.0.0, which is tagged only when the owner says so. It was built milestone by milestone
+([the build brief](docs/design/v1-build.md)) on the `v1.0` branch. What was and wasn't verified is below, row by row.
 Step zero is on the `step-zero` branch ([pull request 8](https://github.com/neogentrics/rt-press/pull/8)), and the published
 pre-release [0.1.0-alpha.0](https://github.com/neogentrics/rt-press/releases/tag/v0.1.0-alpha.0) (23 November) was built from
 it, before the 1.0 work below.
@@ -67,7 +67,7 @@ it, before the 1.0 work below.
 | V5 Book themes, matter and fonts | ✅ Five starter themes and the author's own; chapter openers, subtitles, running heads and house rules; front and back matter added, edited and ordered; the book's language; ten fonts with open stand-ins for the owner's three. **The themes' pages were judged only on made-up books**, and KDP's previewer has seen none of them. The Spanish, French and German words, in the window and printed, haven't been checked by a native speaker. |
 | V6 Bringing a book in | ✅ A folder of Word chapters, one Word, Markdown or EPUB file, or an [.rtbook](docs/design/rtbook.md). A Story Tracker book is read-only, a book from files can be corrected, and a newer copy keeps the design and the author's pages and says what moved. In the tests, one word changed in an .rtbook changed one page. Beyond the tests' own files, RT Story Tracker's EPUB, Word and Markdown exports of a made-up book were opened: parts, chapters, italics and bold came through. In its Word export, the unheaded front pages (title, copyright, dedication) are left out with a notice. **No book from any other program has been tried, and RT Story Tracker doesn't write .rtbook files yet.** |
 | V7 The checks, complete | ✅ Every interior rule on KDP's pages is checked, each finding shown on its page, and the file isn't saved until the failures are fixed; the preview is spreads. KDP's recommendations, and blank pages, for which it gives no number, warn only. **The second gate passed:** 7 made-up books of 524 pages came out the same on Linux, Windows and an Apple silicon Mac, line for line, and the files identical to the byte. An Intel Mac wasn't measured. |
-| V8 The full build | ✅ The rows below were checked one by one, and the pictures remade from made-up books. The brief's step of asking for a beta is replaced by the owner's word of 28 November: no alpha. |
+| V8 The full build | ✅ The rows below were checked one by one, and the pictures remade from made-up books. On 28 November the owner said there would be no alpha first, and on 29 November said yes to 1.0.0-beta.1. |
 
 ### 1.0's rows, one by one
 
@@ -91,7 +91,7 @@ it, before the 1.0 work below.
 | Menus and Help | Built | The guides are in English |
 | About and Preferences | Built | |
 | App themes and the toolbar | Built | *Customize Theme* is 1.1 |
-| Updates, access and languages | Built | *Restart to update* has never run from a real release. Windows high contrast is imitated in the tests, not tried on Windows' own. The tests tab to the main controls, not to every action. Spanish, French and German haven't been read by a native speaker |
+| Updates, access and languages | **Built, with a known fault** | **In 1.0.0-beta.1, Windows and the Linux AppImage can't find a newer version**, so *Restart to update* is never offered; the next build is installed by hand. No system has taken an update from a real release. Windows high contrast is imitated in the tests, not tried on Windows' own. The tests tab to the main controls, not to every action. Spanish, French and German haven't been read by a native speaker |
 
 **1.0's own test, and what every release must do:**
 

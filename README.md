@@ -4,7 +4,7 @@
 
 <br>
 
-[![Status](https://img.shields.io/badge/status-alpha-9b1c31?style=for-the-badge&labelColor=150e22)](#download)
+[![Status](https://img.shields.io/badge/status-beta-9b1c31?style=for-the-badge&labelColor=150e22)](#download)
 [![Tests](https://img.shields.io/github/actions/workflow/status/neogentrics/rt-press/ci.yml?branch=main&style=for-the-badge&label=tests&labelColor=150e22)](https://github.com/neogentrics/rt-press/actions/workflows/ci.yml)
 [![Platforms](https://img.shields.io/badge/windows%20%7C%20macOS%20%7C%20linux-b79cff?style=for-the-badge&labelColor=150e22)](#what-it-runs-on)
 [![Offline](https://img.shields.io/badge/works-offline-2e8fe0?style=for-the-badge&labelColor=150e22)](#how-your-book-is-kept)
@@ -18,16 +18,16 @@
 
 Designed print interiors and cover wraps, on your own computer. Bring in a finished book and lay it out for print, then check
 it against your printer's rules before you upload. Today that means the interior: your chapters, set in a clean book
-layout, checked against KDP's rules, and saved only when it passes. Themes, art, page frames and cover wraps come next. For
+layout, checked against KDP's rules, and saved only when it passes. Art, page frames and cover wraps come next. For
 Windows, Mac and Linux, with no account, no ads and nothing else to install.
 
 RT Press is part of the **Recon Towers** suite, built by its Dev Department. It was inspired by the owner writing his own
 books.
 
-> **1.0 is built and not yet released.** It's on the `v1.0` branch. It does a book's whole interior for KDP, but **KDP's own
-> previewer hasn't seen a file it made**, nobody has judged a real book's pages from this build by eye, and pictures aren't
-> set yet. What was checked and what wasn't is on the [roadmap](ROADMAP.md#where-it-stands). The download below is the
-> early alpha, from before this work.
+> **This is a beta, 1.0.0-beta.1, for the owner to test. It is not 1.0 yet.** It does a book's whole interior for KDP, but
+> **KDP's own previewer hasn't seen a file it made**, nobody has judged a real book's pages from this build by eye, and
+> pictures aren't set yet. On Windows and the Linux AppImage it **can't find newer versions by itself**. See
+> [what isn't verified](#what-this-beta-hasnt-been-checked-for).
 
 <table>
 <tr>
@@ -58,9 +58,9 @@ books.
 
 | Windows | macOS | Linux |
 |---|---|---|
-| [`.exe` installer](https://github.com/neogentrics/rt-press/releases/tag/v0.1.0-alpha.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v0.1.0-alpha.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v0.1.0-alpha.0) |
+| [`.exe` installer](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.1) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.1) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.1) |
 
-[Version 0.1.0-alpha.0](https://github.com/neogentrics/rt-press/releases/tag/v0.1.0-alpha.0) is a pre-release on the
+[Version 1.0.0-beta.1](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.1) is a pre-release on the
 [Releases](https://github.com/neogentrics/rt-press/releases) page. Every build is made and tested on all three systems by
 [the Release workflow](https://github.com/neogentrics/rt-press/actions/workflows/release.yml), which opens each built app,
 imports a book, sets it, checks it and saves it before anything is published.
@@ -68,10 +68,25 @@ imports a book, sets it, checks it and saves it before anything is published.
 The builds aren't code-signed yet, so Windows may show a SmartScreen warning the first time (choose *More info*, then *Run
 anyway*), and macOS will ask you to open the app from *System Settings → Privacy & Security*.
 
-**The published 0.1.0-alpha.0 is much older than this page.** It was built from step zero, before the new icon, the menus,
-Help, the languages, the book themes, the front and back matter, book files and most of the checks. It doesn't look for
-updates, and its page-turn repair can leave a short line stretched across the page. All of that is changed on the `v1.0`
-branch. No new build has been published.
+### What this beta hasn't been checked for
+
+It's for the owner to test. What the testing finds is fixed next, and 1.0.0 comes when the owner says so.
+
+- **Updates on Windows and the Linux AppImage don't work in this beta.** *Help → Check for Updates…* answers *Couldn't check
+  for updates*, even with a working connection. Get the next build from the
+  [Releases](https://github.com/neogentrics/rt-press/releases) page and install it by hand. The Mac and `.deb` builds ask
+  another way, which this fault doesn't touch. No system has yet taken an update from a real release.
+- **KDP's own previewer has seen no file** Press made.
+- **Nobody has judged a real book's pages** from this build by eye. The book themes were judged only on made-up books, and the
+  owner's Book Antiqua and Felix Titling were never on a test computer.
+- **No installer has been run by hand**, on a clean computer or over an older install. The tests run the app as packaged for
+  each system (on a Mac, the Apple silicon one).
+- **Even page bottoms aren't met on every page**, and pages weren't compared on an Intel Mac.
+- **No book from another program has been tried** beyond RT Story Tracker's own exports of a made-up book, and RT Story
+  Tracker doesn't write `.rtbook` files yet.
+- **No native speaker has read** the Spanish, French or German.
+
+The [roadmap](ROADMAP.md#where-it-stands) goes through 1.0's rows one by one.
 
 To build it yourself, on Linux:
 
@@ -103,13 +118,13 @@ npm run dist:linux
 | **Menus, and every command by name** | File, Edit, View and Help, kept short, with an icon toolbar. `Ctrl+K` jumps to a chapter, and `>` there runs any command |
 | **Help and a tutorial** | A Help Center of searchable guides, and a hands-on tour on a practice book that can be put aside, picked up again, or refused |
 | **Your language** | The app's own words in English, Spanish, French or German, following your system or as you choose in Preferences. The guides are in English. The other three haven't been checked by a native speaker yet |
-| **Updates itself** | On Windows and the Linux AppImage it downloads a new version and offers *Restart to update*; on a Mac and the `.deb` it tells you where to get it. You can turn the check off |
+| **Looks for updates** | On a Mac and the `.deb` it tells you where to get a new version. On Windows and the Linux AppImage it's meant to download one and offer *Restart to update*, which [doesn't work in this beta](#what-this-beta-hasnt-been-checked-for). You can turn the check off |
 | **The suite's themes** | Ten themes from the theme button, or *Auto* to follow your system, each with a *Solid*, *Metallic* or *Glass* look, and colour-safe colours. The page preview stays plain white paper |
 | **For everyone** | Every button is named, the text meets WCAG AA contrast in every theme with every look, and everything can be reached from the keyboard, all checked by the tests |
 | **Private by default** | Your book is kept in an encrypted project on your own computer |
 | **Works offline** | No account, no server, and your writing never leaves your computer. The one thing it asks the internet is whether there's a newer version, and you can turn that off |
 
-**Next for 1.0:** a last pass over the roadmap's list. See the [roadmap](ROADMAP.md).
+**Next for 1.0:** fixing what the beta's testing finds. See the [roadmap](ROADMAP.md).
 
 ## What it won't do
 

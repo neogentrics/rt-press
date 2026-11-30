@@ -194,6 +194,13 @@ still `0.1.0-alpha.0`, and the Release workflow, run by hand, tags whatever that
 version has to be set first (1.0.0, or a beta, is his and the planning session's to say), and the changelog's *Unreleased*
 given its name.
 
+### The beta, 1.0.0-beta.1
+
+✅ **Said by the owner, 29 November 2026,** through the planning session: yes to releasing the full build as
+`1.0.0-beta.1`, a pre-release, so he can test it. He runs the Release workflow himself. What he finds drives the next fixes,
+and `1.0.0` is tagged only when he says so. **The workflow has to be run on the `v1.0` branch:** `main` still says
+`0.1.0-alpha.0`, and a run there would take the alpha's version and tag.
+
 ### The icon
 
 ✅ **Chosen 27 November 2026.** The first draft (a book on a rounded square) looked like the other apps' icons, so it was
