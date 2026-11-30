@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, clipboard, dialog, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } = require('electron');
 const os = require('node:os');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -13,11 +13,14 @@ const typesetter = require('./typesetter');
 const { FOLDER: THEME_FOLDER, readSharedTheme } = require('./theme/loader');
 const { RELEASES_URL, Updater } = require('./updater');
 const { Session } = require('./press/session');
+const { ThemeShelf } = require('./press/theme-shelf');
 const { openStore } = require('./press/store');
 const practice = require('./press/practice');
-const { bundledFolder } = require('./typeset/stand-in-fonts');
+const { bundledFolder } = require('./typeset/bundled-fonts');
+const { fontFolders } = require('./typeset/computer-fonts');
 const { detailsText, osName } = require('../shared/about');
 const { createTranslator, pickLanguage, translateMenu } = require('../shared/i18n');
+const { orderThemes } = require('../shared/themes');
 
 // A test gets its own profile, so it can never touch an author's files.
 if (process.env.RTPRESS_USER_DATA) app.setPath('userData', process.env.RTPRESS_USER_DATA);
@@ -30,6 +33,17 @@ let sessionError = null;
 let commands = new Map();
 let sharedTheme = { state: 'absent' };
 
+// Without the suite's themes there are still two to choose between, under the suite's names for its light and dark: the
+// system's own colours, light or dark. Their ids are the suite's, so a choice carries over when its themes arrive.
+const SYSTEM_LIGHT_AND_DARK = orderThemes(['light', 'dark']);
+
+// With no shared themes, a choice of light or dark is the system's own, asked of Electron. With them, the theme's stylesheet
+// does the colouring, and the system is left as it is so that Auto can follow it.
+function applySystemColours() {
+  const chosen = appSettings.values.theme;
+  nativeTheme.themeSource = sharedTheme.state !== 'ready' && ['light', 'dark'].includes(chosen) ? chosen : 'system';
+}
+
 // The window's themes and looks: what the suite's shared file offers (if this build carries it), and what is chosen.
 function appearance() {
   const { theme, surface, colorSafe } = appSettings.values;
@@ -38,7 +52,7 @@ function appearance() {
     state: sharedTheme.state,
     reason: sharedTheme.reason ?? null,
     tag: sharedTheme.tag ?? null,
-    themes: ready ? sharedTheme.themes : [],
+    themes: ready ? sharedTheme.themes : SYSTEM_LIGHT_AND_DARK,
     looks: ready ? sharedTheme.looks : [],
     colorSafe: ready ? sharedTheme.colorSafe : false,
     settings: { theme, surface, colorSafe },
@@ -47,6 +61,7 @@ function appearance() {
 
 function changeAppearance(changes) {
   appSettings.save(changes);
+  applySystemColours();
   send('press:appearance', appearance());
   rebuildMenu();
 }
@@ -66,8 +81,10 @@ const updater = new Updater((status) => {
 }, { autoCheck: () => appSettings?.values.autoUpdate !== false });
 
 // The author's book lives in the app's own folder, in an encrypted project; the fonts and the typesetter come with the app.
-function openBook(folder, workDir) {
-  return new Session({ store: openStore(folder), workDir, fontFolder: bundledFolder({ resourcesPath: resourcesPath() }), resourcesPath: resourcesPath() });
+function openBook(folder, workDir, themes = new ThemeShelf(app.getPath('userData'))) {
+  // A test may add a folder of made-up fonts to the computer's own, in an app run from the source only.
+  const extra = !app.isPackaged && process.env.RTPRESS_EXTRA_FONT_FOLDER;
+  return new Session({ store: openStore(folder), workDir, fontFolder: bundledFolder({ resourcesPath: resourcesPath() }), computerFontFolders: extra ? [...fontFolders(), extra] : null, resourcesPath: resourcesPath(), themes });
 }
 
 function startSession() {
@@ -87,16 +104,20 @@ function startPractice() {
   if (ownBook) return session.state();
   if (session.building) throw new Error('Wait for the build to finish.');
   clearPractice();
-  const sample = openBook(path.join(practiceFolder(), 'project'), path.join(practiceFolder(), 'work'));
+  // The practice book's themes are kept in memory, so the tutorial can't change the person's own.
+  const sample = openBook(path.join(practiceFolder(), 'project'), path.join(practiceFolder(), 'work'), new ThemeShelf());
   sample.loadBook(practice.practiceBook(), practice.DETAILS);
   ownBook = session;
   session = sample;
   return session.state();
 }
 
-function leavePractice() {
+async function leavePractice() {
   if (!ownBook) return session.state();
   if (session.building) throw new Error('Wait for the build to finish.');
+  // A preview of the practice book may still be writing into its folder.
+  await session.leave();
+  if (!ownBook) return session.state(); // left already, while this waited
   session.close();
   session = ownBook;
   ownBook = null;
@@ -151,6 +172,30 @@ const pickFolder = async () => {
   const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, { title: words('Choose the folder of chapters'), properties: ['openDirectory'] });
   return canceled ? null : filePaths[0];
 };
+const pickFile = async () => {
+  // A test names, in this file, the book file to be chosen next.
+  if (process.env.RTPRESS_TEST_PICK_FILE) return fs.readFileSync(process.env.RTPRESS_TEST_PICK_FILE, 'utf8').trim() || null;
+  const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+    title: words('Open a book file'),
+    properties: ['openFile'],
+    filters: [{ name: words('Books'), extensions: ['rtbook', 'docx', 'md', 'markdown', 'epub'] }],
+  });
+  return canceled ? null : filePaths[0];
+};
+
+// A book that is brought in. When Press asks first, what was chosen waits here for the answer: the window never names a file.
+let waiting = null;
+async function bringIn(kind, confirmed) {
+  const chosen = confirmed && waiting?.kind === kind ? waiting.chosen : await (kind === 'folder' ? pickFolder() : pickFile());
+  waiting = null;
+  if (!chosen) return { cancelled: true, state: session.state() };
+  const result = kind === 'folder' ? session.importFolder(chosen, { confirmed }) : session.openFile(chosen, { confirmed });
+  if (result.confirm) waiting = { kind, chosen };
+  if (result.error) return { error: result.error, state: session.state() };
+  if (result.confirm) return { confirm: result.confirm };
+  const { refreshed, removed, removeError, ...state } = result;
+  return { state, refreshed, removed, removeError };
+}
 const pickSave = async (suggested) => {
   if (process.env.RTPRESS_TEST_SAVE_PATH) return process.env.RTPRESS_TEST_SAVE_PATH;
   const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, { title: words('Save the interior'), defaultPath: suggested, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
@@ -159,19 +204,26 @@ const pickSave = async (suggested) => {
 
 function registerBook() {
   handleBook('press:state', () => session.state());
-  handleBook('press:import', async () => {
-    const folder = await pickFolder();
-    if (!folder) return { cancelled: true, state: session.state() };
-    const result = session.importFolder(folder);
-    return result.error ? { error: result.error, state: session.state() } : { state: result };
-  });
+  handleBook('press:import', (confirmed) => bringIn('folder', confirmed === true));
+  handleBook('press:open-file', (confirmed) => bringIn('file', confirmed === true));
   handleBook('press:details', (details) => session.setDetails(details ?? {}));
   handleBook('press:settings', (settings) => session.setSettings(settings ?? {}));
+  handle('press:fonts', () => session?.fontChoices() ?? { bundled: [], computer: [] });
+  handleBook('press:keep', (sentence, keep) => session.setKept(sentence, keep));
+  handleBook('press:page-add', (kind) => session.addPage(String(kind)));
+  handleBook('press:page-read', (id) => session.readPage(String(id)));
+  handleBook('press:page-edit', (id, changes) => session.editPage(String(id), changes));
+  handleBook('press:page-move', (id, by) => session.movePage(String(id), Number(by)));
+  handleBook('press:page-remove', (id) => session.removePage(String(id)));
+  handleBook('press:theme-apply', (id) => session.applyBookTheme(String(id)));
+  handleBook('press:theme-save', (name) => session.saveBookTheme(String(name)));
+  handleBook('press:theme-delete', (id) => session.deleteBookTheme(String(id)));
   handleBook('press:build', () => {
     const building = session.build((text) => send('press:step', text));
     rebuildMenu(); // Build is off while one is running
     return building;
   });
+  handle('press:preview', () => session?.preview() ?? { ok: false, reason: 'busy' });
   handle('press:page', (number) => session?.page(number) ?? null);
   handle('press:in-practice', () => Boolean(ownBook));
   handleBook('press:practice-start', () => startPractice());
@@ -224,6 +276,7 @@ function registerFrame() {
   handle('press:app-settings', () => settingsForWindow(appSettings.values));
   handle('press:save-app-settings', (changes) => {
     const values = settingsForWindow(appSettings.save(changes));
+    applySystemColours();
     rebuildMenu(); // the menus are in the chosen language
     return values;
   });
@@ -294,6 +347,7 @@ if (!app.requestSingleInstanceLock()) {
     appSettings = new AppSettings(app.getPath('userData'));
     // A test may point an app run from the source at themes of its own; a packaged app reads only what it was built with.
     sharedTheme = readSharedTheme((!app.isPackaged && process.env.RTPRESS_THEME_DIR) || THEME_FOLDER);
+    applySystemColours(); // before the window, so it opens in the chosen one
     clearPractice(); // one left behind by a tutorial that was never closed
     startSession();
     registerFrame();

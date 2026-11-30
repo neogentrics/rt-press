@@ -1,6 +1,6 @@
 // The toolbar: icon buttons for what is done most, each with a name that shows on hover and is read out by a screen reader.
 // Everything else is in the menus, and every command can be found by name from Go to. The layout is RT Markdown Reader's. The
-// theme button is there when this build carries the suite's themes; the Apps status joins when it is built.
+// theme button shows once the themes on offer are known; the Apps status joins when it is built.
 import { prettyShortcut } from '../shared/palette.js';
 import { $, h } from './dom.js';
 import { icon } from './icons.js';
@@ -8,7 +8,7 @@ import { icon } from './icons.js';
 function tool({ id, name, accelerator, drawing, onClick, text, primary, platform }) {
   const shortcut = accelerator ? ` (${prettyShortcut(accelerator, platform)})` : '';
   // "tb-btn" is Reader's name for a toolbar button, so the suite's looks can find these too.
-  return h('button', { type: 'button', id, class: `tool tb-btn${primary ? ' primary' : ''}`, title: `${name}${shortcut}`, 'aria-label': text ? null : name, onclick: onClick },
+  return h('button', { type: 'button', id, class: `tool tb-btn${primary ? ' primary tb-primary' : ''}`, title: `${name}${shortcut}`, 'aria-label': text ? null : name, onclick: onClick },
     icon(drawing), text ? h('span', null, text) : null);
 }
 

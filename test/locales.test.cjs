@@ -78,6 +78,16 @@ test('every check\'s name and every result it can give is translated, passing an
     [makePdf({ pages: pages(24), outlines: true, encrypt: true }), SPEC],
     [makePdf({ pages: on(11, { annots: true }) }), SPEC],
     [makePdf({ pages: on(2, { trim: [9, 9, 423, 639] }) }), SPEC],
+    [makePdf({ pages: on(5, { picture: { pixels: [100, 100], at: [60, 200, 200, 200] } }) }), SPEC],
+    [makePdf({ pages: on(5, { picture: { pixels: [900, 900], at: [60, 200, 60, 60] } }) }), SPEC],
+    [makePdf({ pages: on(4, { graphics: '0.4 w 60 100 m 300 100 l S 0.95 g 60 100 200 20 re f' }) }), SPEC],
+    [makePdf({ pages: on(3, { graphics: '1 w 436 600 m 436 640 l S' }) }), SPEC],
+    [makePdf({ pages: on(8, { graphics: 'BT 3 Tr /F1 12 Tf 1 0 0 1 60 300 Tm <0001> Tj ET' }), layers: true, info: { Title: 'A' }, metadata: true }), SPEC],
+    [makePdf({ pages: pages(24, (n) => ({ text: [body, { x: 60, y: 40, size: 10, string: String(n === 9 ? 11 : n) }] })) }), SPEC],
+    [makePdf({ pages: pages(24, (n) => (n === 1 ? { text: [] } : {})) }), SPEC],
+    [makePdf({ pages: pages(24, (n) => (n === 8 || n === 9 ? { text: [] } : {})) }), SPEC],
+    [makePdf({ pages: pages(40, (n) => (n >= 30 ? { text: [] } : {})) }), SPEC],
+    [makePdf({ pages: on(3, { text: [{ x: 60, y: 400, size: 12, string: 'Lorem ipsum' }] }) }), SPEC],
   ];
   const strings = new Set();
   let failures = 0;
@@ -89,7 +99,16 @@ test('every check\'s name and every result it can give is translated, passing an
       if (!result.ok) failures += 1;
     }
   }
-  assert.ok(failures >= 15, 'the broken files fail in many ways');
+  // The house rules' two, which need the book.
+  const { houseChecks } = require('../src/main/press/pipeline');
+  const unpaired = { sections: [{ id: 'c', title: 'One', document: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: '"Open' }] }] } }] };
+  for (const [book, splitWords] of [[unpaired, [3, 7]], [{ sections: [] }, []]]) {
+    for (const result of houseChecks({ book, units: [{ id: 'c', page: 5 }], splitWords })) {
+      strings.add(result.title);
+      strings.add(result.summary);
+    }
+  }
+  assert.ok(failures >= 22, `the broken files fail in many ways: ${failures}`);
   covered([...strings], 'checks');
 });
 
@@ -104,6 +123,37 @@ test('every complaint about a setting is translated', () => {
   covered([...new Set(messages)], 'settings');
 });
 
+test('every complaint about a book’s design, and every refusal about its pages and themes, is translated', () => {
+  const { DESIGN_KEYS } = require('../src/shared/book-themes');
+  const bad = { ...Object.fromEntries(DESIGN_KEYS.map((key) => [key, {}])), book_theme: 5, language: 'xx', hyphenate: 'x', titles_on_right: 'x', end_blank_even: 'x', blank_folios: 'x', dash_stays: 'x' };
+  const complaints = validateSettings(withDefaultSettings(bad)).map((p) => p.message);
+  assert.ok(complaints.length >= DESIGN_KEYS.length, complaints.join(' | '));
+  covered([...new Set(complaints)], 'design settings');
+  const thrown = new Set();
+  for (const file of ['src/main/press/book-pages.js', 'src/main/press/theme-shelf.js']) {
+    for (const m of fs.readFileSync(path.join(root, file), 'utf8').matchAll(/throw new Error\('([^'\n]{12,})'\)/g)) thrown.add(m[1]);
+  }
+  assert.ok(thrown.size >= 10, [...thrown].join(' | '));
+  covered([...thrown], 'pages and themes');
+});
+
+test('everything bringing a book in can say is translated', () => {
+  const said = new Set();
+  const files = ['open', 'outline', 'markdown', 'epub', 'word-book', 'rtbook', 'zip'].map((name) => `src/main/import/${name}.js`);
+  for (const file of files) {
+    const source = fs.readFileSync(path.join(root, file), 'utf8');
+    for (const m of source.matchAll(/(?:new Error|warn|warnings\.push)\(\s*('(?:\\'|[^'\n]){12,}'|`[^`\n]{12,}`)/g)) said.add(m[1].slice(1, -1).replace(/\\'/g, '’').replace(/\$\{[^}]+\}/g, 'X'));
+    // The rtbook's table of what is left out.
+    for (const m of source.matchAll(/^ {2}(?:strike|underline|highlight|textColor): '([^'\n]+)'/gm)) said.add(m[1]);
+  }
+  // What is made from parts is checked as it comes out.
+  const made = [...said].filter((s) => !/X|^The book is not valid/.test(s));
+  for (const what of ['EPUB file', 'Word (.docx) file', '.rtbook file']) made.push(`That ${what} is too large to read.`, `That ${what} is not there.`);
+  made.push('That is not an EPUB file.', 'That is not a Word (.docx) file.', 'That is not an .rtbook file.', 'The words on the page of “Spring” were left out: a part’s page holds its title.', 'The book’s language, ja, is not one RT Press sets yet. Choose the nearest under Book language.', 'The .rtbook file could not be deleted, and it holds your book unencrypted: delete it yourself (denied).', 'Since the book was brought in again, 3 of 120 pages changed: 4–6.', 'Pages before and now: 120 and 122.', 'Page 4 is now page 5.');
+  assert.ok(made.length >= 30, `${made.length}: ${made.join(' | ')}`);
+  covered([...new Set(made)], 'bringing a book in');
+});
+
 test('every message the build and the session can give is translated', () => {
   const found = new Set();
   for (const file of ['src/main/press/pipeline.js', 'src/main/press/session.js']) {
@@ -114,7 +164,7 @@ test('every message the build and the session can give is translated', () => {
   }
   assert.ok(found.size >= 8, [...found].join(' | '));
   // The build's steps are shown with an ellipsis after them.
-  const strings = [...found].map((s) => (/^(Setting|Evening|Finishing|Checking|Making|Repairing)/.test(s) ? `${s.replace('round X: X', 'round 1: 2')}…` : s));
+  const strings = [...found].map((s) => (/^(Counting|Setting|Evening|Finishing|Checking|Making|Repairing)/.test(s) ? `${s.replace('round X: X', 'round 1: 2')}…` : s));
   covered(strings, 'build and session');
 });
 

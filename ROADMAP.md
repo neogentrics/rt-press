@@ -9,13 +9,13 @@ tags: [roadmap, planning]
 # Roadmap
 
 RT Press lays out a finished book for print. This page lists the releases, each one something that can be tested on its
-own. **The owner approved this plan on 17 November 2026. Step zero is done, and 1.0 is being built.** The choices behind it are in
+own. **The owner approved this plan on 17 November 2026. Step zero is done, and 1.0 is in beta.** The choices behind it are in
 [decisions](docs/decisions.md).
 
 > [!TIP]
 > This file is written in Markdown, so it looks best opened in RT Markdown Reader.
 
-**Legend:** ✅ built (on the branch being built, not yet released) · 🙋 requested by the owner · 🛡️ needs a permission step · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
+**Legend:** ✅ built (a 1.0 feature so marked is in the 1.0.0-beta.1 pre-release, not yet in a 1.0.0) · 🙋 requested by the owner · 🛡️ needs a permission step · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
 
 **Version numbers:** each platform Press prints for is a major version. **KDP is version 1**, and every feature added for it
 is a 1.x release (1.9 is followed by 1.10, 1.11…). **Adding a new platform makes the next major version:** Lulu is 2.x,
@@ -33,7 +33,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-typesetter) | Prove the typesetter | ✅ Done: the owner went on to 1.0 |
-| [v1.0](#v10--interiors-for-kdp) | Interiors for KDP | 🔨 Building: 2 of 8 milestones done |
+| [v1.0](#v10--interiors-for-kdp) | Interiors for KDP | 🔨 In beta: 1.0.0-beta.1 has all 8 milestones. The owner is to test it |
 | [v1.1](#v11--page-frames-and-ornaments) | Page frames and ornaments | Planned |
 | [v1.2](#v12--art-on-the-page) | Art on the page | Planned |
 | [v1.3](#v13--the-paperback-cover-wrap) | The paperback cover wrap | Planned |
@@ -51,7 +51,9 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 ## Where it stands
 
-As of 27 November 2026. 1.0 is being built on the `v1.0` branch, milestone by milestone ([the build brief](docs/design/v1-build.md)).
+As of 29 November 2026. **The full 1.0 build is released as a beta, 1.0.0-beta.1, a pre-release for the owner to test.** It
+is not 1.0.0, which is tagged only when the owner says so. It was built milestone by milestone
+([the build brief](docs/design/v1-build.md)) on the `v1.0` branch. What was and wasn't verified is below, row by row.
 Step zero is on the `step-zero` branch ([pull request 8](https://github.com/neogentrics/rt-press/pull/8)), and the published
 pre-release [0.1.0-alpha.0](https://github.com/neogentrics/rt-press/releases/tag/v0.1.0-alpha.0) (23 November) was built from
 it, before the 1.0 work below.
@@ -59,13 +61,48 @@ it, before the 1.0 work below.
 | 1.0 milestone | State |
 |---|---|
 | V1 An icon, and the installers wear it | ✅ The redrawn icon (an unfolded cover with a colour-bar spine), with clear space round it on a Mac. Not yet seen installed on a real desktop. |
-| V2 The suite's frame | ✅ All of it but the themes and looks: menus, Go to, Help Center and tutorial, About, Preferences, the icon toolbar, self-update, the installed list, and Spanish, French and German with right-to-left layouts. For themes and looks, the picker with *Auto*, the menus, *Preferences → Appearance*, the `theme.lock` check, the token wiring and the contrast tests are built and tried with made-up themes. **The suite's colours and looks are not in:** their repo holds no theme files yet, so the theme button stays hidden and nothing has been measured on the real ones. |
-| V3 Page quality to the owner's standard | 🔨 Building. Done: the stretched line left behind by a moved sentence is fixed, the repair finds many more moves, and pages are evened at the foot. On the test book with no page added, 66 split sentences become 26, and 54 of 84 pages that carry on end on the bottom line; the owner's script's own output has 30 and 54 of 74, counted the same way. (The fonts differ, so the pages are not the same pages.) The page count can be pinned, and the book ends on a blank even page. **Still to build:** the keep list and the report of what moved and what couldn't. **Still worse than the script:** more uneven pages away from chapter openings. |
-| V4 Every trim size | Not started. The alpha already offers every KDP list size; custom sizes and the margin from the page count are not built. |
-| V5 Book themes, matter and fonts | Not started |
-| V6 Bringing a book in | Not started. Word chapters already come in. |
-| V7 The checks, complete | Not started. Eleven checks and a spread preview exist. |
-| V8 The beta | Not started |
+| V2 The suite's frame | ✅ Menus, Go to, Help Center and tutorial, About, Preferences, the icon toolbar, self-update, the installed list, Spanish, French and German with right-to-left layouts, and the suite's themes: the ten with *Auto*, the three looks and colour-safe, from `recon-theme` v0.2.0. Every theme with every look passes the contrast test in the app. |
+| V3 Page quality to the owner's standard | 🔨 Built, and not yet judged. The repair, the keep list, the report, even page bottoms, the pinned count and the blank even last page are in. On the test book with no page added, set in the bundled stand-ins at its own sizes, and with one rule applied to both PDFs, Press leaves 24 pages splitting a sentence and the owner's script's output 26 (Press had 60 before repair). 17 pages that carry on don't end on the bottom line, against the script's 20. The fonts differ, so the pages are not the same pages, and the owner hasn't looked at them. A choice about moving sentences is the owner's ([decisions](docs/decisions.md#how-the-repair-finds-its-moves-and-evens-the-pages)). |
+| V4 Every trim size | ✅ All 16 paperback and 5 hardcover sizes, custom paperback sizes, and the inside margin from the real page count. Every listed size and the corners of the custom range pass every check in the tests, with and without bleed. **KDP's own previewer has seen none of them.** KDP publishes no page limits for a custom size, so Press's are its own ([print rules](docs/design/print-rules.md#kdp-trim-and-page-count)). |
+| V5 Book themes, matter and fonts | ✅ Five starter themes and the author's own; chapter openers, subtitles, running heads and house rules; front and back matter added, edited and ordered; the book's language; ten fonts with open stand-ins for the owner's three. **The themes' pages were judged only on made-up books**, and KDP's previewer has seen none of them. The Spanish, French and German words, in the window and printed, haven't been checked by a native speaker. |
+| V6 Bringing a book in | ✅ A folder of Word chapters, one Word, Markdown or EPUB file, or an [.rtbook](docs/design/rtbook.md). A Story Tracker book is read-only, a book from files can be corrected, and a newer copy keeps the design and the author's pages and says what moved. In the tests, one word changed in an .rtbook changed one page. Beyond the tests' own files, RT Story Tracker's EPUB, Word and Markdown exports of a made-up book were opened: parts, chapters, italics and bold came through. In its Word export, the unheaded front pages (title, copyright, dedication) are left out with a notice. **No book from any other program has been tried, and RT Story Tracker doesn't write .rtbook files yet.** |
+| V7 The checks, complete | ✅ Every interior rule on KDP's pages is checked, each finding shown on its page, and the file isn't saved until the failures are fixed; the preview is spreads. KDP's recommendations, and blank pages, for which it gives no number, warn only. **The second gate passed:** 7 made-up books of 524 pages came out the same on Linux, Windows and an Apple silicon Mac, line for line, and the files identical to the byte. An Intel Mac wasn't measured. |
+| V8 The full build | ✅ The rows below were checked one by one, and the pictures remade from made-up books. On 28 November the owner said there would be no alpha first, and on 29 November said yes to 1.0.0-beta.1. |
+
+### 1.0's rows, one by one
+
+| Row | State | What isn't there, or isn't verified |
+|---|---|---|
+| Bring in a book | Built | From RT Story Tracker it takes a file it **doesn't write yet**; sending in one step is 1.7. No whole-book Word, Markdown or EPUB file from outside the suite has been tried |
+| Every KDP trim size | Built | **KDP's previewer has seen none of them** |
+| Margins from the page count | Built | |
+| Book themes | Built | The five designs were judged only on made-up books |
+| Front and back matter | Built | |
+| Titles on the right | Built | |
+| Running heads | Built | |
+| Page turns | Built | Not every split can be mended. On the test book, adding no pages, 23 pages still split a sentence, each listed with its reason |
+| Even page bottoms | **Built, not met in full** | Full pages end on the same line. On the test book 17 of the 79 pages that carry on don't reach it or run below it (the owner's script: 20 of 74). The text area is 31.3 lines of the default type, so full pages end on the 31st |
+| Pin the page count | Built | |
+| Fonts you can trust | Built | The owner's Book Antiqua and Felix Titling were never on a test computer |
+| Language and hyphenation | Built | A word is left split across a page turn where holding it would move a chapter or split another sentence, and the build says where. Chapter numbers in words are English only. The other languages' quotation marks and printed words aren't checked by a native speaker |
+| Checks before upload | Built | KDP also lists "PDF creation logos or watermarks", which no check reads for (Press adds none) |
+| Preview | Built | The quick preview after a change mends and checks nothing; a build does |
+| Installed list | Built | The Windows installer's own writing and removing of the file has never been run in a test |
+| Menus and Help | Built | The guides are in English |
+| About and Preferences | Built | |
+| App themes and the toolbar | Built | *Customize Theme* is 1.1 |
+| Updates, access and languages | **Built, with a known fault** | **In 1.0.0-beta.1, Windows and the Linux AppImage can't find a newer version**, so *Restart to update* is never offered; the next build is installed by hand. No system has taken an update from a real release. Windows high contrast is imitated in the tests, not tried on Windows' own. The tests tab to the main controls, not to every action. Spanish, French and German haven't been read by a native speaker |
+
+**1.0's own test, and what every release must do:**
+
+| It asks | Where it stands |
+|---|---|
+| A book in each trim size passes KDP's previewer | **Not done.** It needs the owner's KDP account |
+| One word changed in RT Story Tracker moves only its page | Passed in the tests with an `.rtbook` made by the test. Story Tracker can't send one yet |
+| Menus, Help and About in RT Markdown Reader's words, and every theme with every look passing contrast | Passes in CI on all three systems |
+| Installs on a clean computer with nothing else | **Not tried by hand.** CI builds the Windows, Mac and Linux installers and runs the app as built for each (on a Mac, the Apple silicon one). It doesn't run an installer |
+| Updates from the release before without losing anything | A project made by 0.1.0-alpha.0's own code opened with every chapter, word and setting. Installing over an old install wasn't tried |
+| Tests pass on Windows, Mac and Linux | They run in CI on every push |
 
 | Step zero | State |
 |---|---|
@@ -93,29 +130,29 @@ minutes, and makes the same pages on all three systems. If it can't, this is whe
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🙋 Bring in a book | M | From RT Story Tracker in one step, or from Word, Markdown or EPUB files. A Story Tracker book stays read-only here; a book that came from files can have its words corrected here. |
-| 🙋 Every KDP trim size | S | All 16 paperback sizes, custom paperback sizes inside KDP's limits, and the 5 hardcover sizes, with or without bleed. |
-| 🙋 Margins from the page count | S | Mirrored margins, the inside margin set from the real page count, and the outside, top and bottom never under KDP's minimum. |
-| 🙋 Book themes | L | A starter set of book themes (the design of the printed pages, not the window's colours), each with fonts for titles, subtitles and body, sizes, spacing, drop caps, scene breaks, chapter openers and folios. Change anything and save it as your own. |
-| 🙋 Front and back matter | M | Title, copyright, dedication, acknowledgements, contents, a note to the reader, Parts, prologue, epilogue, appendices, a preview of the next book, also by, and stay connected, in the order you choose. |
-| 🙋 Titles on the right | S | Every title in the contents starts on a right-hand page, with a blank before it when needed. |
-| 🙋 Running heads | S | The author's name on left-hand pages and the book's title on right-hand pages, or the chapter's title instead, on or off in each book theme. None on chapter openers, Part pages or blank pages. |
-| 🙋 Page turns | L | No sentence split across a page turn, unless it's on your list of turns kept for suspense. A report lists what moved and anything that couldn't. |
+| 🙋 ✅ Bring in a book | M | From RT Story Tracker in one step, or from Word, Markdown or EPUB files. A Story Tracker book stays read-only here; a book that came from files can have its words corrected here. |
+| 🙋 ✅ Every KDP trim size | S | All 16 paperback sizes, custom paperback sizes inside KDP's limits, and the 5 hardcover sizes, with or without bleed. |
+| 🙋 ✅ Margins from the page count | S | Mirrored margins, the inside margin set from the real page count, and the outside, top and bottom never under KDP's minimum. |
+| 🙋 ✅ Book themes | L | A starter set of book themes (the design of the printed pages, not the window's colours), each with fonts for titles, subtitles and body, sizes, spacing, drop caps, scene breaks, chapter openers and folios. Change anything and save it as your own. |
+| 🙋 ✅ Front and back matter | M | Title, copyright, dedication, acknowledgements, contents, a note to the reader, Parts, prologue, epilogue, appendices, a preview of the next book, also by, and stay connected, in the order you choose. |
+| 🙋 ✅ Titles on the right | S | Every title in the contents starts on a right-hand page, with a blank before it when needed. |
+| 🙋 ✅ Running heads | S | The author's name on left-hand pages and the book's title on right-hand pages, or the chapter's title instead, on or off in each book theme. None on chapter openers, Part pages or blank pages. |
+| 🙋 ✅ Page turns | L | No sentence split across a page turn, unless it's on your list of turns kept for suspense. A report lists what moved and anything that couldn't. |
 | 🙋 Even page bottoms | M | The text block holds a whole number of lines, and every full page ends on the same bottom line. |
-| 🙋 Pin the page count | S | Keep the published page count so an existing cover still fits, and end on a blank page with an even total. |
-| 🙋 Fonts you can trust | S | Bundled fonts plus any on the computer that allow embedding. A character missing from its font stops the build, so nothing falls back to another font. |
-| 🙋 Language and hyphenation | S | The book's language sets hyphenation and the quotation style, and hyphenation can be turned off. No hyphenated word is split across a page turn. |
-| 🙋 Checks before upload | M | KDP's rules for trim, page count, margins, bleed, fonts, picture resolution, links and blank pages. A broken rule is shown on the page it's on, and the file isn't written until it's fixed. |
-| Preview | M | The pages as they'll print, side by side as spreads, updating as you change the theme. |
+| 🙋 ✅ Pin the page count | S | Keep the published page count so an existing cover still fits, and end on a blank page with an even total. |
+| 🙋 ✅ Fonts you can trust | S | Bundled fonts plus any on the computer that allow embedding. A character missing from its font stops the build, so nothing falls back to another font. |
+| 🙋 ✅ Language and hyphenation | S | The book's language sets hyphenation and the quotation style, and hyphenation can be turned off. No hyphenated word is split across a page turn. |
+| 🙋 ✅ Checks before upload | M | KDP's rules for trim, page count, margins, bleed, fonts, picture resolution, links and blank pages. A broken rule is shown on the page it's on, and the file isn't written until it's fixed. |
+| ✅ Preview | M | The pages as they'll print, side by side as spreads, updating as you change the theme. |
 | ✅ Installed list | S | On first run and after each update, writes `installed/rt-press.json` (id, name, version, launch path, protocol) in the App Link folder, and removes it on uninstall, so the other apps can find Press. |
 | 🙋 ✅ Menus and Help | M | File, Edit, View and Help, each kept short, with less-used commands in submenus and every command runnable by name from the command palette (`Ctrl+K`). The Help menu in the suite's order: *Help Center* (`F1`), *Tutorial*, *Check for Updates…*, *About RT Press*. Guides are plain Markdown files in a `help` folder, and the tutorial offers a practice book. |
 | 🙋 ✅ About and Preferences | S | The suite's About window: icon, version, *Website*, *What's new in this version*, *Report a problem or suggest a feature*, *Source code*, the Electron, Chromium, Node and system versions with *Copy details*, and links to the licence and the open-source notices. One Preferences window (`Ctrl+,`) holds every setting. |
-| 🙋 App theme and the toolbar | M | The window follows the system, light or dark, with *Auto* and a choice of either, built to the suite's [theming file](https://github.com/neogentrics/rt-markdown-reader/blob/main/docs/app-theming.md) and ready for the suite's shared themes file: the loader, the shared colour tokens and the `theme.lock` check are in, so the ten themes and the looks arrive in 1.1 without changing the app. One theme button on the main screen, also under *Preferences → Appearance*. Contrast of light and dark is measured in the tests on all three systems. The page preview stays plain. An icon toolbar with a name on hover for each button. |
-| 🙋 Updates, access and languages | M | *Restart to update* where the system allows it, and a download link where it doesn't. Every button named, light and dark at WCAG AA contrast, Windows high contrast, and everything doable from the keyboard, all checked by the tests. Spanish, French and German, and right-to-left layouts. |
+| 🙋 ✅ App themes and the toolbar | M | The window is built to the suite's [theming file](https://github.com/neogentrics/rt-markdown-reader/blob/main/docs/app-theming.md) with the suite's shared themes, from the private repo `neogentrics/recon-theme`: the ten themes (Paper, Night, Sepia, Mist, Forest, Dusk, Blue, Red, Yellow, High Contrast) plus *Auto*, the *Solid*, *Metallic* and *Glass* looks, and *Colour-safe*. A script takes the files in at a pinned tag and writes a `theme.lock`; Press commits both, so building never needs access, and a copy that differs from its lock is refused. One theme button on the main screen, also under *Preferences → Appearance*, *View → Theme* and *View → Look*. Contrast of every theme with every look is measured in the tests on all three systems. The page preview stays plain. An icon toolbar with a name on hover for each button. |
+| 🙋 ✅ Updates, access and languages | M | *Restart to update* where the system allows it, and a download link where it doesn't. Every button named, every theme at WCAG AA contrast, Windows high contrast, and everything doable from the keyboard, all checked by the tests. Spanish, French and German, and right-to-left layouts. |
 
 **Test:** lay out a book in each trim size, upload it to KDP's previewer, and it reports nothing. Change one word in RT
 Story Tracker, refresh, and only that page moves. The menus, Help, About and Preferences use RT Markdown
-Reader's wording, and light and dark pass the contrast test. The print preview and the layout screens have their own design, inside that frame.
+Reader's wording, and every theme with every look passes the contrast test. The print preview and the layout screens have their own design, inside that frame.
 
 ## v1.1 — Page frames and ornaments
 
@@ -126,7 +163,7 @@ Reader's wording, and light and dark pass the contrast test. The print preview a
 | 🙋 Page frames | L | A frame on every page, mirrored for left and right pages and kept clear of the spine, drawn from shapes or from your own artwork. |
 | 🙋 Part-page frames | S | A different frame, or extra artwork, on the Part title pages. |
 | Ornaments | S | Scene-break and heading ornaments from a font or your own artwork. |
-| 🙋 The suite's themes and looks | M | Moved here from 1.0 on 27 November 2026 (the owner left the timing to the planning session), because the shared themes file in the private repo `neogentrics/recon-theme` wasn't ready: it holds only a README until RT Markdown Reader's 3.13.x look update merges. Press takes the files in by script at a pinned tag and writes a `theme.lock`, committed, so building never needs access, and a test fails if the copy differs from the lock. They give the ten shared themes (Paper, Night, Sepia, Mist, Forest, Dusk, Blue, Red, Yellow, High Contrast) plus *Auto*, the shared colour tokens, the *Solid*, *Metallic* and *Glass* looks, *Colour-safe* and *Customize Theme*. A theme made in *Customize Theme* or loaded from a file is kept once in the suite's shared folder, so every app offers it, and a theme that fails contrast is refused. Also under *View → Look*. Contrast of every theme with every look is measured in the tests on all three systems. If the shared file is ready before 1.0 is tagged, it goes into 1.0 instead. |
+| 🙋 Customize Theme, and themes shared between apps | M | A person's own colours and fonts for the window, which work with every look, using the suite's `brand.js` (already in Press's copy of the shared files). A theme made this way or loaded from a file is kept once in the suite's shared folder, so every app offers it, and a theme that fails contrast is refused. The ten shared themes and the looks, once planned for 1.1, are in 1.0: their files were ready before 1.0 was tagged. |
 | Blank pages | S | Choose whether blank pages carry the frame and a page number. |
 
 **Test:** a framed book passes KDP's previewer with no warning about content near the edge.

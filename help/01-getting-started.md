@@ -6,20 +6,21 @@ RT Press lays out a finished book for print, checks it against your printer's ru
 
 ## From chapters to a PDF
 
-1. [Import your chapters](#do=import-chapters): a folder of Word files, one for each chapter.
+1. [Import your chapters](#do=import-chapters), a folder of Word files with one for each chapter, or [open a book file](#do=open-book): an .rtbook, Word, Markdown or EPUB file.
 2. Give the book its title and author, and choose the interior: the edition, trim size, paper and type.
 3. **Build the Interior**. RT Press sets the pages, repairs page turns, and checks the file.
 4. Look through the pages, then **Save PDF…**.
 
 ## Finding your way around
 
-- **The toolbar** has the things you use most: import, build, save, Go to, Preferences and help.
+- **The toolbar** has the things you use most: import, build, save, Go to, the theme button, Preferences and help. The theme button sets the window's theme and look; *Auto* follows your system's light or dark. These colour the app around your book, not the book: the page preview stays white.
 - **Go to** (`Ctrl+K`, or `Cmd+K` on a Mac) jumps to a chapter. Type `>` there to run any command by name.
 - **The menus** hold commands. Every setting for the app is in [Preferences](#do=preferences).
 
 ## Where to go next
 
-- [Bringing in your chapters](#help=chapters)
+- [Bringing in your book](#help=chapters)
 - [Setting the interior](#help=interior)
+- [The book's pages](#help=pages)
 - [Page turns](#help=page-turns)
 - [The checks](#help=checks)

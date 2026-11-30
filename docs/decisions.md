@@ -103,6 +103,9 @@ Audio Studio. Press never records, edits or checks audio.
 
 ✅ **Decided 27 November 2026, by the planning session at the owner's invitation: 1.0 ships with light and dark, and the ten shared themes and the looks come in 1.1.** The shared themes file isn't ready (the repo holds only a README until RT Markdown Reader's look update merges), and a 1.0 shouldn't wait on another app. The loader, tokens and lock check are built in 1.0, so 1.1 adds the files, not a new design. If the shared file is ready before 1.0 is tagged, it goes into 1.0.
 
+✅ **It was, the same day: `recon-theme` was tagged v0.1.0, so the ten themes and the looks are in 1.0.** *Customize Theme* and
+keeping themes in the shared folder are not built, and stay in 1.1.
+
 ### The icon
 
 ✅ **Approved 27 November 2026: the unfolded book cover on a dark tile.** The owner rejected the first draft because it looked
@@ -114,13 +117,89 @@ and a barcode. It is the app's icon for 1.0.
 ✅ **Chosen 20 November 2026: open stand-in fonts for now.** The test book's own fonts (Book Antiqua, Felix Titling and
 Segoe UI Symbol) aren't on the build machine, and their licences generally tie them to Windows or Office. Step zero sets
 the book in open fonts, so its page count won't match the owner's build script's PDF exactly; what doesn't depend on the font
-is compared instead. If an exact comparison turns out to matter, it's revisited once M4's results are in: either the
-licensed fonts go on the build machine, or the comparison runs on the owner's own Windows computer.
+is compared instead. *The fonts for V5, below, took this further on 28 November.*
+
+### Fonts for V5
+
+✅ **Chosen by the owner, 28 November 2026: every font he uses for his books, plus other open fonts good enough for V5 now;
+more can be added later.** With two rules.
+
+**1. His own fonts are never shipped or committed.** His books use Book Antiqua (the text and in-story documents), Felix
+Titling (titles and large first letters) and Segoe UI Symbol (ornaments), which belong to Windows and Office. His build
+script also names Courier Prime, for lettering in page frames; that one is open, so it ships as itself. Each of the other
+three has an open stand-in that ships with Press:
+
+| His font | Stand-in | Licence | Why this one |
+|---|---|---|---|
+| Book Antiqua | TeX Gyre Pagella | GUST Font License | A Palatino-style serif, as Book Antiqua is. On the test book at its own 13.5 pt, a full line holds the same 52 characters |
+| Felix Titling | Cinzel | SIL OFL 1.1 | Inscriptional capitals, in regular and bold |
+| Segoe UI Symbol | Noto Sans Symbols 2 | SIL OFL 1.1 | It has ◆ and ◇, which his books use, and plain characters for a scene break. The first Noto Sans Symbols lacks both diamonds |
+
+The build session picked what a book's font name is set in, in this order (✅ its reading of the owner's rule, open to him):
+
+1. A font that comes with Press is that font, on every computer.
+2. Otherwise the computer's own copy, if the embedding flag of every style used allows it in a PDF.
+3. Otherwise, for his three, the stand-in. The build says so, and why: it isn't on this computer, or its flag forbids it. A
+   font whose flag forbids it is never put in a PDF.
+4. Otherwise the build stops and gives the reason (decision 10).
+
+A flag refuses a font if it forbids embedding, allows only pictures of the letters, or forbids embedding only some of them,
+which is how a PDF holds a font. A font with no flag at all is refused too. A variable font on the computer isn't used,
+because the typesetter doesn't set one reliably.
+
+**Nothing is borrowed from another font.** Before setting a book, Press checks that each font has every style and character
+asked of it, and stops, naming them and where they are, if one doesn't. The typesetter is told never to fall back, and its
+own built-in fonts are left out. Until this change, a missing character quietly came from another font; and the EB Garamond
+that shipped was cut down to Latin letters, so Polish, Hungarian, Greek and Cyrillic letters were missing from it.
+
+**The large first letter** of a chapter is set in the title font, as in the owner's books, and sized from both fonts' own
+capital heights so that its top meets the first line's. EB Garamond's capitals are 0.65 of the size, which Press had assumed
+of every font; the others run from 0.57 to 0.77.
+
+**2. The other open fonts.** Each licence was read, in the file that ships and in the font itself:
+
+| Font | Kind | Licence |
+|---|---|---|
+| EB Garamond (the default, approved before) | serif | SIL OFL 1.1 |
+| Crimson Pro | serif | SIL OFL 1.1 |
+| Libre Baskerville | serif | SIL OFL 1.1 |
+| Source Serif 4 | serif | SIL OFL 1.1 |
+| Source Sans 3 | sans | SIL OFL 1.1 |
+| Playfair Display | display | SIL OFL 1.1 |
+
+All six have regular, italic, bold and bold italic, as do Courier Prime and TeX Gyre Pagella. Cinzel has no italic and Noto
+Sans Symbols 2 has one style: a book that asks either for more is stopped, not faked.
+
+**Size:** the fonts are 8.4 million bytes unpacked. On Linux they made the AppImage 3.5 MiB bigger, to 151.9 MiB, and the
+`.deb` 2.4 MiB bigger, to 120.2 MiB (an earlier version of this entry said MB; a MiB is 1,048,576 bytes). CI measures all
+three systems' installers on every push. With all of 1.0, on 28 November: Windows 136.5 MiB; Mac 141.7 MiB (Apple
+silicon) and 150.1 MiB (Intel); Linux 152.0 MiB (AppImage) and 121.1 MiB (`.deb`).
+
+**Where they come from:** the OFL fonts from the `@expo-google-fonts` packages on npm, which carry Google Fonts' files whole,
+each pinned to an exact version. TeX Gyre Pagella isn't on npm and CTAN's mirrors aren't dependable, so its four files are in
+the repository, from CTAN, each pinned by its hash, with the licences its terms ask for. A new version of a font moves lines
+and pages, so taking one is a deliberate change.
 
 ### From alpha to 1.0
 
 ✅ **Chosen 27 November 2026.** The owner wants to move from the alpha to an official 1.0, through a beta
 ([the build brief](design/v1-build.md)). A version tag, which publishes a build, is pushed only when he says so.
+
+### No alpha before the full 1.0
+
+✅ **Said by the owner, 28 November 2026,** through the planning session: he can't verify anything until the full 1.0 build is
+finished and released, so there is no alpha for now. V5 to V8 were built without stopping for his sign-off between them.
+The planning session arranges the release with him. **Before it, for whoever releases:** the version in `package.json` is
+still `0.1.0-alpha.0`, and the Release workflow, run by hand, tags whatever that says, which is the alpha's existing tag. The
+version has to be set first (1.0.0, or a beta, is his and the planning session's to say), and the changelog's *Unreleased*
+given its name.
+
+### The beta, 1.0.0-beta.1
+
+✅ **Said by the owner, 29 November 2026,** through the planning session: yes to releasing the full build as
+`1.0.0-beta.1`, a pre-release, so he can test it. He runs the Release workflow himself. What he finds drives the next fixes,
+and `1.0.0` is tagged only when he says so. **The workflow has to be run on the `v1.0` branch:** `main` still says
+`0.1.0-alpha.0`, and a run there would take the alpha's version and tag.
 
 ### The icon
 
@@ -167,29 +246,39 @@ all of them. So Press takes in the suite's one shared themes file (tokens, theme
 keeping its own copy, and keeps themes it adds or loads in the shared folder for every app. The file lives in the private
 repo `neogentrics/recon-theme`. A script copies it into Press at a pinned tag and writes a `theme.lock` (a hash of the copied
 files); Press commits both, so building never needs access to the private repo, and a test fails if the copy was edited by
-hand or no longer matches the lock. The files move in after RT Markdown Reader's 3.13.x look update merges. Until then
-RT Markdown Reader's files are the source, and Press does no theme work until the planning session says go.
+hand or no longer matches the lock. The files arrived on 27 November, as `recon-theme` v0.1.0.
 
-### How Press takes the themes in, until the shared repo says otherwise
+### How Press takes the themes in
 
-✅ Built by the build session, 27 November 2026, on the planning session's go for everything that doesn't depend on the colours.
-The shared repo has no files yet and names no file or lock format, so these are Press's choices, to be checked against the
-files when they arrive:
+✅ The build session, 27 November 2026, first built without the files and then matched to `recon-theme` v0.1.0 and its guide.
 
-- `npm run theme:sync -- --tag <version>` copies the repo at that tag (all but documents and dot files, with LF line endings)
-  into `src/theme/` and writes `theme.lock`: the source, the tag, a SHA-256 for each file, and one hash over that list. The old
-  copy is replaced only once the new one passes the app's own check.
+- `npm run theme:sync -- --tag <version>` copies the files the repo's `modules.json` lists (`theme.css`, `glass.css`,
+  `metallic.css` and `brand.js`), byte for byte but for line endings, into `src/theme/`, and writes `theme.lock`: the source,
+  the tag, a SHA-256 for each file, and one hash over that list. The lock's shape is Press's own, since the repo names none.
+  The old copy is replaced only once the new one passes the app's own check.
 - The app, the build and the tests read the copy the same way. A changed, added, missing or linked file, or a stylesheet that
-  imports or fetches anything, refuses the whole copy. The window then keeps the system's colours and says why.
-- Which themes, looks and colour-safe choices exist is read from the selectors the theming file prescribes on the root element
-  (`data-theme`, `data-surface`, `data-colors`). `theme.css` is applied first, then the other stylesheets by name.
-- With no themes in the build there is no theme button and no Theme menu, and Preferences offers only *Follow System*.
-- Press has no colours of its own for a theme to fall back on. The stand-in colours apply only while no theme is on the window,
-  so a theme that leaves a token out fails the tests instead of being quietly filled in.
+  imports or fetches anything, refuses the whole copy. The window then keeps the system's colours, light or dark, and says why.
+- On the root element Press sets what the guide asks: `data-theme`, `data-tone`, `data-surface` and `data-colors`. It uses the
+  class names the looks style.
+- The shared files are not edited. Where Press's window met them badly, Press's own styles changed: the toolbar and sidebar
+  take their text colour from their own tokens; text in the main area sits on sheets of the page colour, never on the desk;
+  the Help Center's list isn't painted as a bar; and a few faint labels use a stronger text token.
+- **One setting of the Glass look is changed.** Press's page preview is white in every theme, and showed through glass dialogs
+  as a pale patch behind their words. Press dims more behind a dialog, and in dark themes sets `--g-pane`, the share of a
+  pane that is its own colour, to 94% (the look's own is 74%).
+- With no usable themes in a build, the theme button, *View → Theme* and Preferences offer *Auto*, *Paper* and *Night* as the
+  system's own light and dark.
+- The stand-in colours apply only while no theme is on the window, so a theme that leaves a token out fails the tests instead
+  of being quietly filled in.
 - Contrast is measured as RT Markdown Reader measures its looks: each piece of text and each icon against the worst pixel
-  behind it, in a picture of the real window.
-- Not built: Reader's *Typeface* and *Customize colours & fonts…*, and themes kept in the suite's shared folder. *Page width*
-  has no use in a print preview.
+  behind it, in a picture of the real window, in every theme with every look.
+- Not built: *Customize Theme* (`brand.js` is copied but not used), *Typeface*, and themes kept in the suite's shared folder.
+  *Page width* has no use in a print preview.
+- **29 November 2026: `recon-theme` v0.2.0,** which has Press's own fix for hints: in Metallic, a `.hint` in a dialog, pop-up
+  or command box takes `--text-soft`. Press's rule for it is gone, so in Solid and Glass its hints are the quietest text
+  colour again. Press keeps its rule for the other small words in dialogs, whose names RT Markdown Reader shares. The
+  version also puts a faint dark backing on toolbar buttons in Blue with Metallic. The contrast test now measures every
+  dialog with a hint, top and foot, in all 60 combinations, and checks which colour the hints get.
 
 ### The line left before a moved sentence
 
@@ -210,17 +299,99 @@ was far too cautious: it overlooked the blank page that follows many chapters. K
 page two lines short at most, the owner's script's own limit. Pages are then evened as the script does it, by sharing the spare
 space among the lines of whole paragraphs and before the paragraphs on the page, with at most 0.085 of the line pitch to a share.
 
-**A choice for the owner.** Fewer split sentences and more even pages pull against each other. Measured on the test book,
-adding no pages:
+**A choice for the owner.** Fewer split sentences and more even pages pull against each other. Measured on the test book on
+28 November, after headings and scene breaks were made to take whole lines (below), adding no pages, with the bundled
+stand-ins at the book's own sizes (TeX Gyre Pagella for Book Antiqua, whose lines come out the same length):
 
-| Rule | Split sentences left | Pages that carry on, on the bottom line |
-|---|---|---|
-| A move may leave a page 2 lines short (**what Press does**) | 26 | 54 of 84 |
-| 3 lines | 16 | 52 of 85 |
-| 3 lines, and only if the page can still be evened | 37 | 56 of 79 |
-| The owner's script's own output | 30 | 54 of 74 |
+| Rule | Pages splitting a sentence | Pages that carry on, on the bottom line | Pages not on it |
+|---|---|---|---|
+| A move may leave a page 2 lines short (**what Press does**) | 23 | 62 of 79 | 17 |
+| 3 lines | 17 | 57 of 80 | 23 |
+| 3 lines, and only if the page can still be evened | 33 | 64 of 76 | 12 |
+| The owner's script's own output | 26 | 54 of 74 | 20 |
 
-The last of Press's three rules is the script's way of thinking, and leaves the fewest uneven pages.
+The first row went through the app's own steps; the next two through a trial script with the same repair. The script's splits
+come from its PDF by a rule that gives 24 for the first row's PDF, against Press's own count of 23. With the rule Press has,
+Press is now ahead of the script's output on both counts. The pages aren't the same pages, since the fonts differ.
+
+**The build session recommends keeping the rule Press has.** On 27 November it recommended the third, on figures measured
+with EB Garamond set at 16 pt as the stand-in. With the closer fonts, the third rule would leave 7 more pages split than the
+script does.
+
+### A heading, a scene break and a document take whole lines
+
+✅ The build session's choice, 28 November 2026, for *the text block holds a whole number of lines*. A chapter's or a page's
+heading takes whole lines, and so does a scene break, with its mark in the middle of them. The space round a document inside
+the story is made a whole number of lines. The owner's script snaps to its body lines too. On the test book, the pages that
+carry on and miss the bottom line went from 27 to 17 with the rule above.
+
+### Book themes, the pages and the book's language
+
+✅ The build session's choices, 28 November 2026, open to the owner.
+
+- **A book keeps its design as settings, not as a link to a theme.** Changing or deleting a theme never changes a book. A
+  saved theme is kept by the app, for every book, in a file beside the settings.
+- **The five starter themes** are Press's own designs, with plain names. None is the owner's own theme. His was converted
+  for the test-book measurements, privately; making it a saved theme in the app is a small step if he wants it.
+- **Running heads** stand only on pages that carry on: the story, a prologue, an epilogue, and the matter that reads as prose.
+  Never on a section's first page, a part's page, a blank page, the title page, copyright, dedication, contents, *also by* or
+  *stay connected*.
+- **Page numbers stay on blank pages unless turned off**, as in the owner's script's output.
+- **Numbers in words** ("Chapter One") are English only. In other languages that choice prints the word for chapter and the
+  figure.
+- **Words are edited as plain text** with a small part of Markdown's marks. A page that isn't changed in the editor is left
+  exactly as it was.
+- **A copyright page's starting words** are a common wording, not legal advice, and the guide says so.
+- **Straight quotes are curled when the pages are set**, not when the book comes in, so the book's language can be changed.
+  Quotes the writer curled are never changed.
+
+### Bringing a book in
+
+✅ The build session's choices, 28 November 2026, open to the owner.
+
+- **What Press reads from an .rtbook** is written down in [the .rtbook file](design/rtbook.md), from RT Story Tracker's own
+  export model. Story Tracker doesn't write the file yet.
+- **Deleting the .rtbook** is the plan's own rule. Press deletes it only after the book is saved in the project, and says
+  so, or says that it couldn't. A file Press can't read is left alone. Word, Markdown and EPUB files are never changed.
+- **The same book** is the same book id from Story Tracker. From files it is a file or folder of the same name that is also
+  in the same place or shares at least a fifth of its paragraphs: a name alone could be two books called *manuscript*.
+  Anything else is another book, which takes the place of the one that is open.
+- **Press asks first** when bringing a book in would undo corrections made here, or would drop pages written here for
+  another book.
+- **The matter in Story Tracker's book details** (copyright, dedication, acknowledgements, about the author, also by, stay
+  connected) comes in as pages that are read-only like the chapters. The title page and contents page are Press's.
+- **In a Story Tracker chapter**, a quotation block is set as an in-story document, since Story Tracker can't yet mark one.
+  Colours, highlighting, underlining and strike-through are left out with a notice, since the inside is black.
+
+### The checks
+
+✅ The build session's choices, 28 November 2026, open to the owner, after reading KDP's interior pages again
+([print rules](design/print-rules.md#kdp-the-file)).
+
+- **The PDF carries no details of its own.** KDP's guidelines list metadata among what a file should not contain, so the
+  title, author and dates Press used to write are gone. KDP takes them from the book's listing.
+- **Only a rule KDP states stops a file.** What KDP only recommends (10% grey fills, 600 dpi at most) is pointed out.
+- **Blank pages are pointed out, not refused.** KDP names "excessive blank pages" as a common failure and gives no number.
+  Press's own measure is a blank first page, two together before the end, or more than 10 at the end. A book pinned far
+  above its length trips the last of these, and he may mean it to.
+- **Words are kept whole across page turns** by not breaking that one word in its paragraph, kept only where it moves no
+  chapter (with the page count kept) and splits no more sentences.
+- **The second gate fails CI on any difference** in any line of any page between the three systems.
+
+### Custom sizes, and the inside margin from the page count
+
+✅ The build session's choices, 28 November 2026, open to the owner.
+
+- **A custom size's page limits are Press's own,** because none of KDP's pages gives any: those of the smallest listed size
+  that holds it, or the strictest where that doesn't settle it. The checks and the settings say whose they are. The other way
+  was to hold every custom size to the strictest of all, which would refuse an ordinary small book of 600 pages.
+- **The inside margin, left to the page count, is KDP's table and 0.375 in more.** Taking the table alone would give a thin
+  book 0.375 in at the spine, less than its outside edge. The addition leaves books of 151 to 300 pages at the 0.875 in Press
+  used for every book before. Thinner books now get 0.75 in, so their lines are a little longer, and thicker ones get more.
+  The owner's own theme uses 0.95 in on a 128-page book; the *Inside margin* setting takes that figure.
+- The count that sets the margin is the finished book's, blank pages and all. A pinned count is used as it stands. Otherwise
+  the book is set and counted until the margin and the count agree, and set again if letting pages be added carries it over a
+  step.
 
 ### Theme following between apps
 

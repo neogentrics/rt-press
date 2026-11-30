@@ -8,7 +8,7 @@ const { readPdf } = require('../src/main/pdf/read');
 const { Session, chapterFiles } = require('../src/main/press/session');
 const { choices, themeFromSettings, validateSettings, withDefaultSettings } = require('../src/main/press/settings');
 const { openStore } = require('../src/main/press/store');
-const { prepare, sources } = require('../src/main/typeset/stand-in-fonts');
+const { prepare, sources } = require('../src/main/typeset/bundled-fonts');
 const { validateTheme } = require('../src/shared/theme');
 const { tempDir, writeDocx } = require('./helpers/docx.cjs');
 
@@ -89,7 +89,7 @@ test('importing a folder makes the book, keeps it in the encrypted project, and 
   opened.push(second);
   const back = second.state();
   assert.deepEqual(back.chapters.map((c) => c.title), ['Title 1', 'Title 2', 'Title 3']);
-  assert.deepEqual(back.details, { title: 'A Made-Up Book', author: 'A. Writer' });
+  assert.deepEqual(back.details, { title: 'A Made-Up Book', subtitle: '', author: 'A. Writer' });
   assert.equal(back.settings.body_pt, 11);
   assert.equal(back.settings.drop_cap, false);
   assert.equal(fs.readFileSync(path.join(dir, 'project', 'press.db')).includes('Sentence'), false, 'the book is not in the file as plain text');
@@ -111,7 +111,7 @@ test('building a book that is long enough makes a file that passes every check, 
   const steps = [];
   const build = await s.build((step) => steps.push(step));
   assert.equal(build.ok, true, build.messages);
-  assert.deepEqual(steps, ['Evening the page bottoms', 'Setting the pages', 'Finishing the file', 'Checking the file', 'Making the preview']);
+  assert.deepEqual(steps, ['Counting the pages', 'Keeping words whole across page turns', 'Evening the page bottoms', 'Setting the pages', 'Finishing the file', 'Checking the file', 'Making the preview']);
   assert.ok(build.pages >= 24, `${build.pages} pages`);
   assert.equal(build.ready, true, JSON.stringify(build.checks.filter((c) => !c.ok)));
   assert.equal(build.previewReady, true);
@@ -127,7 +127,8 @@ test('building a book that is long enough makes a file that passes every check, 
   const doc = readPdf(fs.readFileSync(out));
   assert.equal(doc.pages().length, build.pages);
   assert.deepEqual(doc.rect(doc.pages()[0].inherited.MediaBox), [0, 0, 441, 666]);
-  assert.equal(Buffer.from(doc.dictOf(doc.trailer.Info).Title.bytes).toString('latin1'), 'A Made-Up Book');
+  assert.equal(doc.trailer.Info, undefined, 'KDP asks for no details inside the file');
+  assert.match(s.exportTo(path.join(scratch, 'my book \u{1F600}.pdf')).error, /emoji in its name/);
 });
 
 test('a book that is too short for KDP is built and shown, but not saved', { skip }, async () => {
@@ -192,6 +193,28 @@ test('page turns can be repaired without adding a page, or with, and the repair 
   assert.deepEqual(validateSettings(withDefaultSettings({ page_turns: 'sometimes' })).map((p) => p.path), ['page_turns']);
 });
 
+test('the keep list is the book\'s own, survives closing, and a sentence on it is left split', { skip }, async () => {
+  const folder = path.join(scratch, 'keep-project');
+  const open = () => new Session({ store: openStore(folder), workDir: path.join(scratch, 'keep-work'), fontFolder: prepare({ folder: path.join(scratch, 'fonts') }) });
+  let s = open();
+  s.importFolder(folderOfChapters(12, 20));
+  const first = await s.build();
+  assert.equal(first.ok, true, first.messages);
+  assert.deepEqual(s.state().keepList, []);
+  assert.ok(first.repair.moved.length >= 1);
+  const sentence = first.repair.moved[0].sentence;
+  assert.match(s.setKept('   ', true).error, /sentence that can be kept/);
+  assert.deepEqual(s.setKept(sentence, true).keepList, [sentence]);
+  s.close();
+  s = open();
+  assert.deepEqual(s.state().keepList, [sentence], 'it is still there when the book is opened again');
+  const second = await s.build();
+  assert.ok(second.repair.kept.some((k) => k.sentence === sentence), JSON.stringify(second.repair.kept));
+  assert.equal(second.repair.after, second.repair.left.length);
+  assert.deepEqual(s.setKept(sentence, false).keepList, []);
+  s.close();
+});
+
 test('only one build runs at a time', { skip }, async () => {
   const s = session();
   s.importFolder(folderOfChapters(10, 8));
@@ -209,4 +232,41 @@ test('choosing hardcover and a pinned count holds that page count', { skip }, as
   assert.equal(build.ok, true, build.messages);
   assert.equal(build.pages, 100);
   assert.equal(build.ready, true, JSON.stringify(build.checks.filter((c) => !c.ok)));
+});
+
+test('a quick preview never stands in the way: the book can be changed and built while one is being made, and a stale one is thrown away', { skip }, async () => {
+  const s = session();
+  s.importFolder(folderOfChapters(10, 8));
+  const made = await s.preview();
+  assert.equal(made.ok, true, made.messages);
+  assert.ok(made.pages > 10);
+  assert.match(s.page(1), /^data:image\/png;base64,/);
+  assert.equal(s.canSave, false, 'a preview is not a file to save');
+  const slow = s.preview();
+  assert.equal(s.building, false, 'a preview is not a build');
+  assert.deepEqual(await s.preview(), { ok: false, reason: 'busy' }, 'one at a time');
+  const added = s.addPage('dedication');
+  assert.equal(added.error, undefined, 'a page can be added while a preview is made');
+  assert.deepEqual(await slow, { ok: false, reason: 'out-of-date' });
+  assert.equal(s.page(1), null, 'and nothing stale is shown');
+  const during = s.preview();
+  const built = await s.build();
+  assert.equal(built.ok, true, built.messages);
+  assert.deepEqual(await during, { ok: false, reason: 'out-of-date' });
+  assert.equal(s.draft, null, 'the build’s own pages are the ones shown');
+});
+
+// Windows found it: leaving the practice book threw its folder away while a preview was still being written into it.
+test('leaving waits for a preview being made, throws its result away, and lets no other start', { skip }, async () => {
+  const s = session();
+  s.importFolder(folderOfChapters(10, 8));
+  let done = false;
+  const making = s.preview().then((result) => {
+    done = true;
+    return result;
+  });
+  await s.leave();
+  assert.equal(done, true, 'nothing is still writing when leaving is done');
+  assert.deepEqual(await making, { ok: false, reason: 'out-of-date' });
+  assert.deepEqual(await s.preview(), { ok: false, reason: 'busy' });
 });

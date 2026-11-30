@@ -10,14 +10,14 @@ const { DETAILS, practiceBook } = require('../src/main/press/practice');
 const { buildBook } = require('../src/main/press/pipeline');
 const { countWords, textOfNode, validateBook } = require('../src/shared/book-model');
 const { inline, parse, searchGuides } = require('../src/shared/markdown');
-const { prepare, sources } = require('../src/main/typeset/stand-in-fonts');
+const { prepare, sources } = require('../src/main/typeset/bundled-fonts');
 
 const root = path.join(__dirname, '..');
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), 'utf8');
 const guides = readGuides();
 
 test('the guides come in order, each with a title, and common questions last', () => {
-  assert.deepEqual(guides.map((g) => g.slug), ['getting-started', 'chapters', 'interior', 'page-turns', 'checks', 'saving', 'privacy', 'faq']);
+  assert.deepEqual(guides.map((g) => g.slug), ['getting-started', 'chapters', 'interior', 'pages', 'page-turns', 'checks', 'saving', 'privacy', 'faq']);
   for (const g of guides) assert.ok(g.title.length > 3 && g.text.startsWith(`# ${g.title}\n`), g.slug);
 });
 

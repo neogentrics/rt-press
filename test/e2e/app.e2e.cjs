@@ -7,14 +7,170 @@ const path = require('node:path');
 const pkg = require('../../package.json');
 const { TYPST_VERSION } = require('../../src/shared/typst-version');
 const { readPdf } = require('../../src/main/pdf/read');
+const { textItems } = require('../../src/main/pdf/text');
 const { readSharedTheme } = require('../../src/main/theme/loader');
 const measureContrast = require('./contrast.cjs');
-const { base, command, configHome, gone, launch, madeUpChapters, opened, packaged, profile, root, shared, textIs, unnamed, visible } = require('./harness.cjs');
+const { strToU8, zipSync } = require('fflate');
+const { practiceBook } = require('../../src/main/press/practice');
+const { toText } = require('../../src/shared/page-text');
+const { fileIn, prepare } = require('../../src/main/typeset/bundled-fonts');
+const { bundledFamily } = require('../../src/shared/font-catalog');
+const { madeUpFont } = require('../helpers/font.cjs');
+const { base, command, configHome, crowdedLabels, gone, launch, madeUpChapters, opened, packaged, profile, root, shared, textIs, unnamed, visible } = require('./harness.cjs');
+
+// A book from one file, in a profile of its own: opened, corrected, opened again, replaced by an .rtbook, and refreshed.
+async function bookFiles() {
+  const folder = path.join(base, 'book-files');
+  fs.mkdirSync(folder, { recursive: true });
+  const choice = path.join(folder, 'choice.txt');
+  const choose = (file) => fs.writeFileSync(choice, file);
+  const markdown = path.join(folder, 'The Lantern Road.md');
+  const practice = practiceBook();
+  fs.writeFileSync(markdown, `---\nauthor: A. Practice\n---\n\n${practice.sections.map((s) => `# ${s.title}\n\n${toText(s.document)}`).join('\n\n')}\n\n[a link](https://example.invalid)\n`);
+  const rtbook = path.join(folder, 'orchard.rtbook');
+  const send = (extra = '') => {
+    const book = { id: 'e2e-1', title: 'The Iron Orchard', language: 'en', details: { author: 'A. Grower' }, sections: practice.sections.map(({ type, id, title, document }, i) => ({ type, id, title, document: i === 2 && extra ? { ...document, content: [...document.content, { type: 'paragraph', content: [{ type: 'text', text: extra }] }] } : document })) };
+    fs.writeFileSync(rtbook, Buffer.from(zipSync({ 'book.json': strToU8(JSON.stringify(book)) })));
+    choose(rtbook);
+  };
+  const app = await launch({ RTPRESS_TEST_PICK_FILE: choice, RTPRESS_USER_DATA: path.join(folder, 'profile') });
+  try {
+    const { window, errors } = await opened(app);
+    await window.click('#tour-not-now');
+    const rebuild = async () => {
+      await window.click('#build');
+      await window.waitForSelector('#results:not([hidden])');
+      await window.waitForFunction(() => !document.getElementById('export').disabled, null, { timeout: 120000 });
+    };
+    // Choosing nothing changes nothing.
+    choose('');
+    await window.click('#open-empty');
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.equal(await window.locator('#chapters li').count(), 0);
+    choose(markdown);
+    await window.click('#open-empty');
+    await window.waitForSelector('#chapters li');
+    assert.deepEqual([await window.locator('#chapters li').count(), await window.inputValue('#title'), await window.inputValue('#author')], [8, 'The Lantern Road', 'A. Practice']);
+    await window.evaluate(() => { document.getElementById('import-notes').open = true; });
+    assert.match(await window.textContent('#import-notes-list'), /Links are not printed/);
+    await rebuild();
+
+    // A chapter corrected here; bringing the file in again asks before undoing it.
+    const firstText = async () => {
+      await command(window, 'book-pages');
+      await window.click('#pages-list li[data-kind="chapter"] .page-edit');
+      await visible(window, '#page-editor');
+      return window.inputValue('#edit-text');
+    };
+    const closePages = async () => {
+      await window.click('#pages-done');
+      await gone(window, '#pages');
+    };
+    const original = await firstText();
+    await window.fill('#edit-text', `Corrected here.\n\n${original}`);
+    await window.click('#edit-save');
+    await gone(window, '#page-editor');
+    await closePages();
+    await command(window, 'open-book');
+    await visible(window, '#replace-book');
+    assert.match(await window.textContent('#replace-book'), /Replace your corrections\?/);
+    assert.deepEqual((await measureContrast(app, window)).failures, [], 'the question meets WCAG AA');
+    assert.deepEqual(await unnamed(window), []);
+    await window.click('#replace-no');
+    await gone(window, '#replace-book');
+    assert.match(await firstText(), /^Corrected here\./, 'saying no keeps the corrections');
+    await window.click('#edit-cancel');
+    await closePages();
+    await command(window, 'open-book');
+    await window.click('#replace-yes');
+    await textIs(window, '#step', /^The book was brought in again/);
+    assert.equal(await firstText(), original);
+    await window.click('#edit-cancel');
+    await closePages();
+
+    // An .rtbook: read-only, deleted once read, and a newer copy of it says what moved.
+    send();
+    await command(window, 'open-book');
+    await textIs(window, '#step', /The \.rtbook file was deleted, because it held your book unencrypted/);
+    assert.equal(fs.existsSync(rtbook), false);
+    await visible(window, '#source-note');
+    await command(window, 'book-pages');
+    await visible(window, '#pages');
+    assert.equal(await window.locator('#pages-list li[data-kind="chapter"] .page-edit').count(), 0, 'its chapters are read-only');
+    assert.equal(await window.locator('#pages-list li[data-kind="title-page"] .page-edit').count(), 1);
+    assert.equal(await window.locator('#page-kind option[value="chapter"]').count(), 0);
+    await closePages();
+    await rebuild();
+    assert.equal(await window.isVisible('#refresh-note'), false);
+    send('A new last line, sent from where the words live.');
+    await command(window, 'open-book');
+    await textIs(window, '#step', /^The book was brought in again/);
+    await rebuild();
+    await visible(window, '#refresh-note');
+    assert.match(await window.textContent('#refresh-note'), /^Since the book was brought in again, \d+ of \d+ pages changed: [\d–, ]+\./);
+    assert.deepEqual((await measureContrast(app, window)).failures, []);
+
+    // And in Spanish, with nothing left in English: the same refresh, and the question about another book.
+    await window.evaluate(() => window.rtPress.saveAppSettings({ language: 'es' }));
+    await command(window, 'preferences');
+    await window.selectOption('#pref-language', 'es');
+    await textIs(window, '#prefs-title', /^Preferencias$/);
+    await window.click('#prefs-done');
+    send('Another line again.');
+    await command(window, 'open-book');
+    await textIs(window, '#step', /El libro se ha traído de nuevo.*El archivo \.rtbook se ha eliminado/);
+    await rebuild();
+    await textIs(window, '#refresh-note', /Desde que el libro se trajo de nuevo/);
+    await command(window, 'book-pages');
+    await window.selectOption('#page-kind', 'note');
+    await window.click('#page-add');
+    await visible(window, '#page-editor');
+    await window.fill('#edit-text', 'Mine.');
+    await window.click('#edit-save');
+    await gone(window, '#page-editor');
+    await closePages();
+    choose(markdown);
+    await command(window, 'open-book');
+    await visible(window, '#replace-book');
+    await textIs(window, '#replace-title', /^¿Sustituir este libro\?$/);
+    await window.click('#replace-yes');
+    await window.waitForFunction(() => document.getElementById('title').value === 'The Lantern Road');
+    await textIs(window, '#import-summary', /The Lantern Road\.md/);
+    assert.deepEqual(await window.evaluate(() => window.rtPressUntranslated()), [], 'nothing was left in English');
+    assert.deepEqual(errors, []);
+  } finally {
+    await app.close();
+  }
+}
+
+// Made-up fonts added to the computer's own: one that may go in a PDF, and one for every reason a font may not. A machine's
+// real fonts don't have them all, and some have none. [family, embedding flag, style, why it is refused]
+const PRETEND = [
+  ['Zz Open Face', 0, 'Regular', null],
+  ['Zz Locked Face', 2, 'Regular', 'Its embedding flag forbids putting it in a document.'],
+  ['Zz Subset Face', 0x108, 'Regular', 'Its embedding flag forbids putting in only some of its letters, which is how a PDF holds a font.'],
+  ['Zz Picture Face', 0x208, 'Regular', 'Its embedding flag allows only pictures of its letters to be put in a document.'],
+  ['Zz Unflagged Face', 'none', 'Regular', 'It has no embedding flag to say that it may be put in a document.'],
+  ['Zz Heavy Face', 0, 'Bold', 'It has no regular style that can be used.'],
+];
+function pretendFonts() {
+  const folder = path.join(base, 'pretend-fonts');
+  fs.mkdirSync(folder, { recursive: true });
+  const from = prepare();
+  for (const [family, fsType, style] of PRETEND) {
+    for (const each of family === 'Zz Open Face' ? ['Regular', 'Italic'] : [style]) {
+      const source = fileIn(from, bundledFamily('Libre Baskerville'), each.toLowerCase());
+      fs.writeFileSync(path.join(folder, `${family}-${each}.ttf`), madeUpFont(source, { family, style: each, fsType }));
+    }
+  }
+  return folder;
+}
 
 (async () => {
   const chapters = madeUpChapters();
   const saved = path.join(base, 'saved.pdf');
-  const withDialogs = { RTPRESS_TEST_PICK_FOLDER: chapters, RTPRESS_TEST_SAVE_PATH: saved };
+  const extraFonts = packaged ? {} : { RTPRESS_EXTRA_FONT_FOLDER: pretendFonts() };
+  const withDialogs = { RTPRESS_TEST_PICK_FOLDER: chapters, RTPRESS_TEST_SAVE_PATH: saved, ...extraFonts };
   let app = await launch(withDialogs);
   try {
     const { window, errors } = await opened(app);
@@ -29,7 +185,7 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,importChapters,setDetails,setSettings,build,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onAppearance',
+      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');
@@ -47,10 +203,37 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
       assert.deepEqual([entry.id, entry.name, entry.version, entry.protocol], ['rt-press', 'RT Press', pkg.version, 1]);
     }
 
-    // The theme button and the Theme menu are there only when this build carries the suite's themes (theme.e2e.cjs tries them).
+    // The theme button and View → Theme are always there. Without the suite's themes they offer Auto, Paper and Night, which
+    // are the system's own light and dark (theme.e2e.cjs tries the suite's).
     const themed = readSharedTheme().state === 'ready';
-    assert.equal(await window.isVisible('#btn-theme'), themed, 'no empty theme button');
-    assert.equal(await app.evaluate(({ Menu }) => Boolean(Menu.getApplicationMenu().getMenuItemById('theme-system'))), themed);
+    assert.equal(await window.isVisible('#btn-theme'), true);
+    assert.equal(await app.evaluate(({ Menu }) => Boolean(Menu.getApplicationMenu().getMenuItemById('theme-system'))), true);
+    if (!themed) {
+      await window.emulateMedia({ colorScheme: null }); // so the app's own choice shows, not the test tool's
+      const dark = () => window.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+      const source = () => app.evaluate(({ nativeTheme }) => nativeTheme.themeSource);
+      await window.click('#btn-theme');
+      await visible(window, '#theme-menu');
+      assert.deepEqual(await window.locator('#theme-menu .seg button').allTextContents(), ['Auto', 'Paper', 'Night']);
+      assert.equal(await window.locator('#theme-menu input').count(), 0, 'no looks or colour-safe colours without the suite\'s themes');
+      for (const [choice, expected] of [['dark', true], ['light', false]]) {
+        await window.click(`#theme-menu button[data-value="${choice}"]`);
+        await window.waitForFunction((d) => matchMedia('(prefers-color-scheme: dark)').matches === d, expected);
+        assert.deepEqual([await source(), await dark(), await window.getAttribute('html', 'data-theme')], [choice, expected, null]);
+        assert.equal(await window.getAttribute(`#theme-menu button[data-value="${choice}"]`, 'aria-pressed'), 'true');
+        assert.deepEqual((await measureContrast(app, window)).failures, [], `${choice}: the pop-up meets WCAG AA`);
+      }
+      await window.click('#theme-menu button[data-value="system"]');
+      await window.waitForFunction(async () => (await window.rtPress.appSettings()).theme === 'system');
+      assert.equal(await source(), 'system');
+      await window.keyboard.press('Escape');
+      await window.waitForSelector('#theme-menu', { state: 'hidden' });
+      // The same choice from the menu.
+      assert.equal(await command(window, 'theme-dark'), true);
+      await window.waitForFunction(() => matchMedia('(prefers-color-scheme: dark)').matches);
+      assert.equal(await source(), 'dark');
+      await command(window, 'theme-system');
+    }
 
     // Nothing to build until a book is in.
     assert.equal(await window.isDisabled('#build'), true);
@@ -70,7 +253,7 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
     await window.locator('#author').blur();
     await window.click('#build');
     await window.waitForSelector('#results-title:has-text("Ready to save")', { timeout: 120000 });
-    assert.match(await window.textContent('#build-summary'), /all 11 checks passed/);
+    assert.match(await window.textContent('#build-summary'), /all 21 checks passed/);
     assert.match(await window.textContent('#build-summary'), /(No page turn splits a sentence|Page turns that split a sentence: \d+ before repair, \d+ after)/);
     assert.equal(await window.inputValue('#page-turns'), 'keep', 'page turns are mended without adding pages unless the author says otherwise');
     assert.equal(await window.isEnabled('#export'), true);
@@ -107,8 +290,8 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
     assert.deepEqual(await unnamed(window), []);
     assert.equal(await window.inputValue('#pref-theme'), 'system');
     if (!themed) {
-      assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System']);
-      assert.match(await window.textContent('#themes-state'), /suite’s themes aren’t in this build yet/);
+      assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System', 'Paper (light)', 'Night (dark)']);
+      assert.match(await window.textContent('#themes-state'), /your system’s own light and dark colours/);
     }
     assert.equal(await window.isChecked('#pref-updates'), true, 'looking for new versions is on until turned off');
     await window.uncheck('#pref-updates');
@@ -152,6 +335,35 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
     await window.click('#help-close');
     await gone(window, '#help');
 
+    // The page turn report: what moved, each with its page. A sentence kept split stays split at the next build.
+    const rebuild = async () => {
+      await window.click('#build');
+      await window.waitForFunction(() => !document.getElementById('export').disabled, null, { timeout: 120000 });
+    };
+    assert.equal(await window.isVisible('#turns-box'), true);
+    await window.click('#turns-box summary');
+    const moved = window.locator('#turns-moved li');
+    assert.ok(await moved.count() >= 1, 'the made-up book has sentences that were moved');
+    const sentence = await moved.first().locator('q').textContent();
+    const there = (await moved.first().locator('button.to-page').textContent()).replace('Page ', '');
+    await moved.first().locator('button.to-page').click();
+    await window.waitForFunction((n) => ['cap-left', 'cap-right'].some((id) => document.getElementById(id).textContent === `Page ${n}`), there);
+    assert.deepEqual(await unnamed(window), []);
+    await moved.first().locator('button.keep').click();
+    await textIs(window, '#step', /^Your list changed\. Build again/);
+    assert.equal(await window.isDisabled('#export'), true, 'a changed list needs a new build before saving');
+    assert.equal(await moved.first().locator('button.keep').textContent(), 'Mend it again');
+    assert.equal(await window.evaluate(() => document.activeElement?.textContent), 'Mend it again', 'the keyboard stays where it was');
+    await rebuild();
+    assert.match(await window.textContent('#build-summary'), /Left split on purpose: 1\./);
+    const kept = window.locator('#turns-kept li');
+    assert.equal(await kept.count(), 1);
+    assert.equal(await kept.locator('q').textContent(), sentence);
+    await kept.locator('button.keep').click();
+    await rebuild();
+    assert.equal(await window.locator('#turns-kept').count(), 0);
+    assert.deepEqual((await window.evaluate(() => window.rtPress.getState())).keepList, []);
+
     // A choice KDP doesn't allow can't be made: hardcover has no standard colour.
     await window.selectOption('#format', 'hardcover');
     assert.equal(await window.locator('#paper option[value="standard-colour"]').count(), 0);
@@ -166,14 +378,177 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
     assert.deepEqual(pdf.rect(pdf.pages()[0].inherited.MediaBox), [0, 0, 441, 666], 'the saved file is the finished one, 6.125 by 9.25 in');
     assert.ok(pdf.pages().length >= 24);
 
+    // A size of the author's own, inside what KDP prints: its limits are said to be Press's, and the file comes out that size.
+    assert.match(await window.textContent('#build-summary'), /Inside margin: 0\.75 in, from the page count\./);
+    await window.selectOption('#trim', 'custom');
+    await visible(window, '#custom-trim');
+    assert.deepEqual([await window.inputValue('#trim-width'), await window.inputValue('#trim-height')], ['6', '9'], 'it starts from the size that was chosen');
+    await window.fill('#trim-width', '5.5');
+    await window.locator('#trim-width').blur();
+    await window.fill('#trim-height', '8.25');
+    await window.locator('#trim-height').blur();
+    await textIs(window, '#limits', /^Press holds this custom size to 24 to 828 pages: KDP publishes no limits for it/);
+    assert.equal(await window.inputValue('#trim'), 'custom', 'still custom');
+    await window.fill('#trim-width', '3');
+    await window.locator('#trim-width').blur();
+    await visible(window, '#settings-error');
+    assert.match(await window.textContent('#settings-error'), /a custom size is for a paperback, 4 to 8\.5 in wide/);
+    await window.fill('#trim-width', '5.5');
+    await window.locator('#trim-width').blur();
+    await window.waitForSelector('#settings-error', { state: 'hidden' });
+    await rebuild();
+    await window.click('#export');
+    await window.waitForFunction(() => /^Saved /.test(document.getElementById('step').textContent));
+    const own = readPdf(fs.readFileSync(saved));
+    assert.deepEqual(own.rect(own.pages()[0].inherited.MediaBox), [0, 0, 405, 612], '5.5 by 8.25 in, with bleed');
+    // A hardcover comes in the listed sizes only.
+    await window.selectOption('#format', 'hardcover');
+    await window.waitForSelector('#custom-trim', { state: 'hidden' });
+    assert.equal(await window.locator('#trim option[value="custom"]').count(), 0);
+    await window.selectOption('#format', 'paperback');
+    await window.selectOption('#trim', '6 × 9 in');
+    await window.waitForFunction(async () => !(await window.rtPress.getState()).settings.trim.custom);
+    await rebuild();
+
+    // Fonts: the ones that come with RT Press are offered, with the computer's own, and the book is set in the one chosen.
+    const offered = await window.evaluate(() => window.rtPress.fontChoices());
+    assert.deepEqual(offered.bundled.map((f) => f.family), ['EB Garamond', 'TeX Gyre Pagella', 'Crimson Pro', 'Libre Baskerville', 'Source Serif 4', 'Source Sans 3', 'Cinzel', 'Playfair Display', 'Courier Prime']);
+    console.log(`fonts: this computer offers ${offered.computer.length} families of its own, ${offered.computer.filter((f) => f.reason).length} of which may not be put in a PDF`);
+    await window.waitForSelector('#body-font optgroup', { state: 'attached' });
+    assert.equal(await window.inputValue('#body-font'), 'EB Garamond');
+    assert.equal(await window.locator('#body-font option[value="TeX Gyre Pagella"]').textContent(), 'TeX Gyre Pagella (stands in for Book Antiqua)');
+    assert.equal(await window.locator('#body-font option[value="Noto Sans Symbols 2"]').count(), 0, 'the symbol font sets ornaments, not a book\'s text');
+    // A font that may not go in a PDF is listed, can't be chosen, and says why. One that may is put in the PDF.
+    if (!packaged) {
+      for (const [family, , , why] of PRETEND) {
+        const found = await window.$eval(`#body-font option[value="${family}"]`, (o) => [o.textContent, o.disabled, o.title]);
+        assert.deepEqual(found, why ? [`${family} (can’t be put in a PDF)`, true, why] : [family, false, ''], family);
+      }
+      await window.selectOption('#body-font', 'Zz Open Face');
+      await window.waitForFunction(async () => (await window.rtPress.getState()).settings.body_font === 'Zz Open Face');
+      await rebuild();
+      assert.match(await window.textContent('#build-summary'), /Zz Open Face is set from the copy on this computer\./);
+    }
+    await window.selectOption('#body-font', 'TeX Gyre Pagella');
+    await window.selectOption('#title-font', 'Playfair Display');
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.title_font === 'Playfair Display');
+    await rebuild();
+    await window.click('#export');
+    await window.waitForFunction(() => /^Saved /.test(document.getElementById('step').textContent));
+    const inPagella = readPdf(fs.readFileSync(saved));
+    const embedded = new Set(inPagella.pages().flatMap((page) => textItems(inPagella, page).map((item) => item.font.split('-')[0])));
+    assert.ok([...embedded].some((n) => /Pagella/.test(n)) && [...embedded].some((n) => /Playfair/.test(n)) && ![...embedded].some((n) => /Garamond/.test(n)), [...embedded].join(', '));
+    // A book that names one of the owner's fonts, on a computer without it, is set in the stand-in and says so.
+    if (!offered.computer.some((f) => f.family === 'Book Antiqua')) {
+      await window.evaluate(async () => { const { settings } = await window.rtPress.getState(); await window.rtPress.setSettings({ ...settings, body_font: 'Book Antiqua' }); });
+      await window.evaluate(() => window.rtPress.build());
+      const said = await window.evaluate(async () => (await window.rtPress.getState()).build.fonts.find((f) => f.asked === 'Book Antiqua'));
+      assert.deepEqual([said.source, said.family, said.why], ['stand-in', 'TeX Gyre Pagella', 'not-here']);
+    }
+    await window.selectOption('#body-font', 'EB Garamond');
+    await window.selectOption('#title-font', 'EB Garamond');
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.body_font === 'EB Garamond');
+    await rebuild();
+
+    // Book themes: choosing one fills in the design, and the pages that are showing change without a build.
+    const settings = () => window.evaluate(async () => (await window.rtPress.getState()).settings);
+    const previewed = () => textIs(window, '#preview-note', /^A quick preview/);
+    assert.deepEqual(await window.$$eval('#book-theme option', (all) => all.map((o) => o.textContent)), ['Classic', 'Inscription', 'Literary', 'Modern', 'Plain']);
+    await window.selectOption('#book-theme', 'modern');
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.chapter_label === 'number');
+    assert.deepEqual([await window.inputValue('#body-font'), await window.inputValue('#running-heads'), await window.isChecked('#drop-cap')], ['Source Serif 4', 'chapter', false]);
+    await previewed();
+    assert.equal(await window.isDisabled('#export'), true, 'a quick preview is not a file to save');
+    await window.waitForFunction(() => document.getElementById('page-right').naturalWidth > 0);
+    // Changed, it can be saved under a name of the author's own, chosen again, and deleted.
+    await window.evaluate(() => { for (const id of ['openers-box', 'rules-box']) document.getElementById(id).open = true; });
+    assert.doesNotMatch(await window.textContent('#theme-about'), /Changed since/);
+    await window.selectOption('#chapter-label', 'roman');
+    await textIs(window, '#theme-about', /Changed since you chose it/);
+    assert.equal(await window.isVisible('#theme-delete'), false, 'a theme that comes with the app stays');
+    await window.click('#theme-save');
+    assert.deepEqual(await crowdedLabels(window, '#theme-saving'), [], 'nor in the question that saves a theme');
+    assert.deepEqual(await crowdedLabels(window, '.side'), [], 'nor beside the book');
+    await window.fill('#theme-name', 'Plain');
+    await window.click('#theme-save-yes');
+    await textIs(window, '#theme-saving .problem', /Choose another/);
+    await window.fill('#theme-name', 'My look');
+    await window.press('#theme-name', 'Enter');
+    await gone(window, '#theme-saving');
+    await visible(window, '#theme-delete');
+    const mine = await window.inputValue('#book-theme');
+    assert.match(mine, /^own-/);
+    await window.selectOption('#book-theme', 'classic');
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.chapter_label === 'none');
+    await window.selectOption('#book-theme', mine);
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.chapter_label === 'roman');
+    assert.equal(JSON.parse(fs.readFileSync(path.join(profile, 'book-themes.json'), 'utf8'))[0].name, 'My look', 'kept for every book');
+    await window.click('#theme-delete');
+    await window.waitForSelector('#theme-delete', { state: 'hidden' });
+    assert.equal((await settings()).chapter_label, 'roman', 'deleting a theme changes no book');
+    await window.selectOption('#book-theme', 'classic');
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.chapter_label === 'none');
+    await previewed();
+
+    // The book's pages: added where such a page goes, written, moved and taken out.
+    const rows = () => window.$$eval('#pages-list li', (all) => all.map((li) => li.dataset.kind));
+    await window.click('#pages-open');
+    await visible(window, '#pages');
+    assert.deepEqual((await rows()).slice(0, 2), ['title-page', 'chapter']);
+    assert.equal((await rows()).length, 11);
+    await window.selectOption('#page-kind', 'dedication');
+    await window.click('#page-add');
+    await visible(window, '#page-editor');
+    assert.deepEqual(await unnamed(window), []);
+    assert.deepEqual(await crowdedLabels(window, '#page-editor'), [], 'no focus ring in the page editor reaches a name');
+    await window.fill('#edit-text', 'For *the ferryman*, who waited.');
+    assert.equal(await window.isChecked('#edit-folio'), false, 'a dedication has no page number');
+    await window.click('#edit-save');
+    await gone(window, '#page-editor');
+    assert.deepEqual((await rows()).slice(0, 3), ['title-page', 'dedication', 'chapter']);
+    const dedicationButton = (action) => `#pages-list li[data-kind="dedication"] .page-${action}`;
+    await window.click(dedicationButton('edit'));
+    assert.equal(await window.inputValue('#edit-text'), 'For *the ferryman*, who waited.');
+    await window.click('#edit-cancel');
+    await gone(window, '#page-editor');
+    await window.focus(dedicationButton('down'));
+    await window.keyboard.press('Enter');
+    await window.waitForFunction(() => document.querySelectorAll('#pages-list li')[2].dataset.kind === 'dedication');
+    assert.equal(await window.evaluate(() => document.activeElement?.className), 'page-down', 'the keyboard stays with the page that moved');
+    await window.keyboard.press('Shift+Tab');
+    await window.keyboard.press('Enter');
+    await window.waitForFunction(() => document.querySelectorAll('#pages-list li')[1].dataset.kind === 'dedication');
+    assert.deepEqual(await unnamed(window), []);
+    await window.click('#pages-done');
+    await gone(window, '#pages');
+    await rebuild();
+    await window.click('#export');
+    await window.waitForFunction(() => /^Saved /.test(document.getElementById('step').textContent));
+    const dedicated = readPdf(fs.readFileSync(saved));
+    assert.ok(textItems(dedicated, dedicated.pages()[2]).map((item) => item.text).join('').replace(/\s/g, '').includes('theferryman'), 'the dedication is on page 3');
+    // A page with words asks before it goes.
+    await command(window, 'book-pages');
+    await window.click(dedicationButton('remove'));
+    await visible(window, '#page-remove');
+    await window.click('#remove-yes');
+    await window.waitForFunction(() => document.querySelectorAll('#pages-list li').length === 11);
+    await window.click('#pages-done');
+    await gone(window, '#pages');
+    // The title page's switch and its place in the list are one thing.
+    await window.uncheck('#title-page');
+    await window.waitForFunction(async () => !(await window.rtPress.getState()).pages.some((p) => p.kind === 'title-page'));
+    await window.check('#title-page');
+    await window.waitForFunction(async () => (await window.rtPress.getState()).pages[0].kind === 'title-page');
+    await rebuild();
+
     // Contrast, measured on the real text in light and in dark: the main window, then each of the frame's own windows.
     for (const colorScheme of ['light', 'dark']) {
       await window.emulateMedia({ colorScheme });
-      await window.evaluate(() => { document.getElementById('checks-box').open = true; });
+      await window.evaluate(() => { for (const id of ['checks-box', 'turns-box']) document.getElementById(id).open = true; });
       const main = await measureContrast(app, window);
       assert.ok(main.measured > 60, `${colorScheme}: ${main.measured} pieces of text measured`);
       assert.deepEqual(main.failures, [], `${colorScheme}: the window meets WCAG AA`);
-      for (const name of ['about', 'preferences', 'help-center', 'go-to', 'check-updates']) {
+      for (const name of ['about', 'preferences', 'help-center', 'go-to', 'check-updates', 'book-pages']) {
         await command(window, name);
         await visible(window, 'dialog[open]');
         await new Promise((resolve) => setTimeout(resolve, 300));
@@ -183,19 +558,84 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
         await window.keyboard.press('Escape');
         await gone(window, 'dialog[open]');
       }
+      // The page editor opens over the list of pages.
+      await command(window, 'book-pages');
+      await window.click('#pages-list li[data-kind="chapter"] .page-edit');
+      await visible(window, '#page-editor');
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      assert.deepEqual((await measureContrast(app, window)).failures, [], `${colorScheme}: the page editor meets WCAG AA`);
+      await window.click('#edit-cancel');
+      await gone(window, '#page-editor');
+      await window.click('#pages-done');
+      await gone(window, '#pages');
     }
     await window.emulateMedia({ colorScheme: null });
+
+    // What is being typed in a box stays there while the answer to another change comes back.
+    await window.focus('#pin-pages');
+    await window.keyboard.type('15');
+    await window.evaluate(() => {
+      const box = document.getElementById('hyphenate');
+      box.checked = false;
+      box.dispatchEvent(new Event('change'));
+    });
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.hyphenate === false);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    assert.equal(await window.inputValue('#pin-pages'), '15', 'the half-typed number is still there');
+    await window.fill('#pin-pages', '');
+    await window.locator('#pin-pages').blur();
+    await window.evaluate(() => {
+      const box = document.getElementById('hyphenate');
+      box.checked = true;
+      box.dispatchEvent(new Event('change'));
+    });
+    await window.waitForFunction(async () => { const { settings } = await window.rtPress.getState(); return settings.hyphenate === true && settings.pin_pages === null; });
+
+    // A broken rule is shown on the page it's on: a button for each page, and the page marked in the preview. Page numbers on
+    // the pages of this book are broken by an inside margin too narrow for KDP.
+    await window.fill('#inside-margin', '0.375');
+    await window.fill('#pin-pages', '152');
+    await window.locator('#pin-pages').blur();
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.pin_pages === 152);
+    await window.click('#build');
+    await window.waitForSelector('#results-title:has-text("Not ready to save")', { timeout: 120000 });
+    assert.equal(await window.isDisabled('#export'), true, 'a file with a broken rule can\'t be saved');
+    assert.equal(await window.evaluate(() => document.getElementById('checks-box').open), true);
+    const broken = window.locator('#checks li[data-check="inside-margin"]');
+    assert.equal(await broken.getAttribute('class'), 'fail');
+    assert.ok(await broken.locator('button.to-page').count() >= 1);
+    const target = (await broken.locator('button.to-page').nth(1).textContent()).replace('Page ', '');
+    await broken.locator('button.to-page').nth(1).click();
+    await window.waitForFunction((n) => ['left', 'right'].some((side) => document.getElementById(`cap-${side}`).textContent === `Page ${n}` && /Inside margin fits the page count/.test(document.getElementById(`flags-${side}`).textContent) && document.getElementById(`page-${side}`).parentElement.classList.contains('flagged')), target);
+    // A warning is shown the same way, and stops nothing: 152 pages of a short book leave a great many blank at the end.
+    const warned = window.locator('#checks li[data-check="blank-pages"]');
+    assert.equal(await warned.getAttribute('class'), 'advice', JSON.stringify(await window.evaluate(async () => { const { build, settings } = await window.rtPress.getState(); return { pin: settings.pin_pages, inside: settings.inside_in, pages: build.pages, content: build.contentPages, checks: build.checks.filter((c) => !c.ok || c.advice || c.id === 'blank-pages').map((c) => `${c.id}: ${c.summary.slice(0, 160)}`), shown: document.getElementById('build-summary').textContent }; })));
+    assert.equal(await warned.locator('[aria-label="to look at"]').count(), 1);
+    assert.deepEqual(await unnamed(window), []);
+    for (const colorScheme of ['light', 'dark']) {
+      await window.emulateMedia({ colorScheme });
+      assert.deepEqual((await measureContrast(app, window)).failures, [], `${colorScheme}: a failed build meets WCAG AA`);
+    }
+    await window.emulateMedia({ colorScheme: null });
+    await window.fill('#inside-margin', '');
+    await window.fill('#pin-pages', '');
+    await window.locator('#pin-pages').blur();
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.pin_pages === null);
+    await rebuild();
 
     // Everything can be reached with the keyboard.
     await window.evaluate(() => document.activeElement?.blur());
     const reached = new Set();
-    for (let press = 0; press < 90; press += 1) {
+    for (let press = 0; press < 140; press += 1) {
       await window.keyboard.press('Tab');
       reached.add(await window.evaluate(() => document.activeElement?.id || document.activeElement?.tagName));
     }
-    for (const id of ['import', 'build', 'export', 'tb-goto', 'tb-prefs', 'tb-help', 'title', 'author', 'format', 'trim', 'paper', 'bleed', 'page-turns', 'pin-pages', 'next', 'last', 'goto']) assert.ok(reached.has(id), `Tab reaches #${id}: ${[...reached].join(' ')}`);
+    for (const id of ['import', 'build', 'export', 'tb-goto', 'tb-prefs', 'tb-help', 'title', 'subtitle', 'language', 'pages-open', 'book-theme', 'theme-save', 'running-heads', 'dash-stays', 'author', 'format', 'trim', 'paper', 'bleed', 'page-turns', 'pin-pages', 'next', 'last', 'goto']) assert.ok(reached.has(id), `Tab reaches #${id}: ${[...reached].join(' ')}`);
 
     assert.deepEqual(errors, [], 'the window reported no errors');
+
+    // A choice of dark, to be found again at the next start.
+    await window.evaluate(() => window.rtPress.saveAppSettings({ theme: 'dark' }));
 
     // The window can't be steered somewhere else.
     const before = window.url();
@@ -210,6 +650,8 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
   app = await launch(withDialogs);
   try {
     const { window, errors } = await opened(app);
+    assert.equal(await app.evaluate(({ nativeTheme }) => nativeTheme.themeSource), readSharedTheme().state === 'ready' ? 'system' : 'dark', 'the chosen light or dark is back');
+    await window.evaluate(() => window.rtPress.saveAppSettings({ theme: 'system' }));
     await visible(window, '#tour-welcome');
     await window.click('#tour-never');
     await gone(window, '#tour-welcome');
@@ -234,11 +676,24 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
     await window.click('#build');
     await window.waitForSelector('#results-title:has-text("Ready to save")', { timeout: 120000 });
 
+    // Left while a quick preview of it is still being made: the practice book is thrown away with no complaint, and nothing
+    // of its preview reaches the person's own book.
+    await window.evaluate(() => {
+      const mark = document.getElementById('scene-break');
+      mark.value = '~ ~ ~';
+      mark.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await textIs(window, '#preview-note', /^Updating the preview…$/);
+
     // Put aside, and picked up where it was left.
     await window.click('#tour-later');
     await gone(window, '#tour-card');
     await window.waitForFunction(() => document.querySelectorAll('#chapters li').length === 10);
     assert.equal(await window.inputValue('#title'), 'A Made-Up Book', 'the person\'s own book is back, unchanged');
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    // Hidden or not, the note holds no complaint.
+    assert.deepEqual([await window.isVisible('#preview-note'), /ENOENT|Error|no such/i.exec(await window.textContent('#preview-note'))?.input ?? null], [false, null]);
+    assert.equal(fs.existsSync(path.join(profile, 'practice')), false, 'nothing was written back into the thrown-away folder');
     assert.deepEqual((await window.evaluate(() => window.rtPress.appSettings())).tutorial, { state: 'later', step: 3 });
     await command(window, 'tutorial');
     assert.equal(await window.textContent('#tour-start'), 'Pick up where I left off');
@@ -259,7 +714,7 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
   }
 
   // Once finished, it isn't offered again.
-  app = await launch();
+  app = await launch(extraFonts);
   try {
     const { window, errors } = await opened(app);
     await new Promise((resolve) => setTimeout(resolve, 1000));
@@ -280,6 +735,16 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
     await window.click('#build');
     await window.waitForSelector('#results-title:has-text("Listo para guardar")', { timeout: 120000 });
     await window.waitForFunction(() => document.getElementById('page-right').naturalWidth > 0);
+    // So is the reason a font can't be chosen, which shows when it is pointed at.
+    if (!packaged) assert.equal(await window.$eval('#body-font option[value="Zz Locked Face"]', (o) => o.title), 'Su indicador de incrustación prohíbe incluirla en un documento.');
+    // The font lists' headings are words too, though they are written as attributes.
+    assert.deepEqual(await window.$$eval('#body-font optgroup', (groups) => groups.map((g) => g.label)), ['Incluidas con RT Press', 'En este equipo']);
+    // The page turn report, in Spanish too, with a sentence put on the list.
+    await window.evaluate(() => { document.getElementById('turns-box').open = true; });
+    await window.locator('#turns-moved button.keep').first().click();
+    await textIs(window, '#step', /^Su lista ha cambiado/);
+    await window.locator('#turns-moved button.keep').first().click();
+    await textIs(window, '#turns-moved button.keep', /^Dejar cortada$/);
     for (const name of ['go-to', 'command-palette', 'about', 'preferences', 'help-center', 'check-updates', 'tutorial']) {
       await command(window, name);
       await visible(window, 'dialog[open]');
@@ -287,6 +752,36 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
       await window.keyboard.press('Escape');
       await gone(window, 'dialog[open]');
     }
+    await window.click('#btn-theme');
+    await visible(window, '#theme-menu');
+    await window.keyboard.press('Escape');
+    await window.waitForSelector('#theme-menu', { state: 'hidden' });
+    // The book's themes and pages, in Spanish too.
+    await window.click('#theme-save');
+    await visible(window, '#theme-saving');
+    await window.click('#theme-save-yes');
+    await textIs(window, '#theme-saving .problem', /^Ponle un nombre al tema\.$/);
+    await window.click('#theme-save-no');
+    await gone(window, '#theme-saving');
+    await window.evaluate(() => { for (const id of ['openers-box', 'rules-box']) document.getElementById(id).open = true; });
+    await window.selectOption('#running-heads', 'book');
+    await textIs(window, '#theme-about', /Ha cambiado desde que lo elegiste/);
+    await textIs(window, '#preview-note', /^Vista previa rápida/);
+    await window.click('#pages-open');
+    await visible(window, '#pages');
+    await window.selectOption('#page-kind', 'note');
+    await window.click('#page-add');
+    await visible(window, '#page-editor');
+    await window.fill('#edit-text', 'Read slowly.');
+    await window.click('#edit-save');
+    await gone(window, '#page-editor');
+    await window.click('#pages-list li[data-kind="note"] .page-remove');
+    await visible(window, '#page-remove');
+    await window.click('#remove-yes');
+    await window.waitForFunction(() => !document.querySelector('#pages-list li[data-kind="note"]'));
+    await window.click('#pages-done');
+    await gone(window, '#pages');
+    await window.selectOption('#running-heads', 'off');
     await command(window, 'tutorial');
     await window.click('#tour-start');
     await visible(window, '#tour-card');
@@ -325,6 +820,11 @@ const { base, command, configHome, gone, launch, madeUpChapters, opened, package
     assert.deepEqual(errors, []);
   } finally {
     await app.close();
+  }
+
+  try {
+    await bookFiles();
+  } finally {
     fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 });
     fs.rmSync(chapters, { recursive: true, force: true, maxRetries: 5 });
   }

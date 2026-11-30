@@ -1,0 +1,11 @@
+{
+  "source": "neogentrics/recon-theme",
+  "tag": "v0.2.0",
+  "hash": "d9eadbc94d11ec0acbc8d177b9f262434e847c59e40ec27483802d2e698587de",
+  "files": {
+    "brand.js": "59e56a4a513dc31c07420f34f20006c4daf7815d0ec4b34d256626c733dc2782",
+    "glass.css": "1e7bc2abe9094cf44666482558110fd4ace8fdaa907e9bfbbae736c338f212d1",
+    "metallic.css": "5ef548dda65fca39c99768c675a1db045ff111e534fc96d904307be98e158f02",
+    "theme.css": "367d13b940a69c8366c33292d8b5ad71d6d53e63bf16d102f2c473b98f138a63"
+  }
+}

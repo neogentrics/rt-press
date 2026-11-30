@@ -126,13 +126,15 @@ decided = [
     ('What 1.0 does', 'Interiors for KDP first. Frames in 1.1, art in 1.2, covers in 1.3 and 1.4, where Press replaces your build script.'),
     ('The plan', 'Approved on 17 November 2026.'),
     ('From alpha to 1.0', 'Through a beta. A version tag, which publishes a build, is pushed only when you say so.'),
+    ('The beta', 'Yes to releasing the full build as 1.0.0-beta.1, a pre-release for you to test. What you find is fixed next, and 1.0.0 is tagged only when you say so. Chosen 29 November.'),
     ('One major version per platform', 'KDP is version 1 and everything added for it is a 1.x release. Each new platform makes the next major version: Lulu 2.x, IngramSpark 3.x, Barnes & Noble Press 4.x, Google Play Books 5.x. Inside one, x.0 is its rules and interiors, x.1 its paperback cover, x.2 its hardcover, x.3 what only it has. Chosen 27 November.'),
     ('Audiobooks', 'Press does not make them: RT Audio Studio does the audio. Press supplies the square audiobook cover and the narration text, one file per chapter, from 1.6, for an author who records their own narration. Chosen 27 November.'),
-    ('Shared themes in 1.1', 'Version 1.0 ships light and dark; the ten shared themes and the looks come in 1.1, because the shared themes file is not ready. The plumbing is built in 1.0. If the file is ready first, it goes into 1.0. Decided 27 November.'),
+    ('The shared themes', 'In 1.0: their files were tagged before 1.0 was, which was the condition. All ten themes and the three looks pass the contrast test in the app. Customize Theme stays in 1.1.'),
     ('The icon', 'The unfolded book cover on a dark tile, with a striped spine, crop marks and a barcode. The first draft looked like the other apps icons, so it was redrawn. Approved 27 November.'),
     ('Who keeps the plan', 'The session that builds Press keeps the README, roadmap and decisions true as it goes.'),
-    ("Where the shared themes file lives", "In the private repo neogentrics/recon-theme. Press copies it in with a script at a pinned tag and commits a theme.lock, so building never needs access, and a test fails if the copy differs. The files move in after Reader's 3.13.x look update merges."),
+    ("Where the shared themes file lives", "In the private repo neogentrics/recon-theme. Press copies it in with a script at a pinned tag and commits a theme.lock, so building never needs access, and a test fails if the copy differs."),
     ("Alphas for testing", "You asked on 22 November for CI to create alpha releases like the other apps. 0.1.0-alpha.0 is the first: a pre-release built by the release workflow, unsigned, for you to test."),
+    ("Fonts for V5", "Every font your books use, plus other good open ones. Yours are never shipped: they are used from your computer when their embedding flag allows, and an open stand-in ships for each (TeX Gyre Pagella, Cinzel, Noto Sans Symbols 2). Chosen 28 November."),
     ("Fonts for the comparison", "Open stand-in fonts for now, since the test book's own fonts aren't on the build machine. The page count won't match your PDF exactly, so what doesn't depend on the font is compared. Revisited if an exact match turns out to matter."),
     ('The repo is public', 'So the Bench page can link it, and the suite can list it. Nothing private is in it: your book and build script stay in a folder git ignores.'),
     ('Where it\'s built','On the Linux build machine, with Windows and Mac installers from GitHub Actions.'),
@@ -162,17 +164,17 @@ page = f'''<!DOCTYPE html>
 <nav aria-label="Sections"><a class="lead" href="#now">Now</a><a href="#ideas">Our way</a><a href="#coming">Releases</a><a href="#owns">Who keeps what</a><a href="#later">Later</a><a href="#decisions">Decisions</a></nav></div></div>
 <div class="wrap">
 <section class="now" id="now" aria-labelledby="nowh">
-<div class="kicker"><span class="pulse" aria-hidden="true"></span>1.0 is being built</div>
-<h1 id="nowh">The icon and the suite's frame are done. Page quality is under way.</h1>
+<div class="kicker"><span class="pulse" aria-hidden="true"></span>1.0 is in beta</div>
+<h1 id="nowh">1.0.0-beta.1 is the full 1.0 build, for you to test.</h1>
 <p>RT Press lays out designed print interiors and cover wraps: trim sizes, themes, page frames, art, spine width and cover wraps, checked against your printer's rules before you upload.</p>
-<ul><li><b>Done</b><span>V1 and V2 of 8: the new icon, and menus, Help, the tutorial, About, Preferences, updates and three more languages. The theme picker is built; the colours wait for the shared themes file.</span></li>
-<li><b>Now</b><span>V3: page turns and even page bottoms. On the test book Press leaves fewer split sentences than your script, and more uneven pages. The keep list and the report of what moved are still to build. One choice is yours: fewer split sentences or more even pages.</span></li>
-<li><b>An alpha is out</b><span>0.1.0-alpha.0, from before V1. No new build is published until you ask for one. Not yet opened by hand on Windows or Mac.</span></li></ul>
+<ul><li><b>Done</b><span>All 8 milestones. Both gates measured: on your test book, in stand-in fonts, Press leaves fewer split sentences and fewer uneven pages than your script's output; and made-up books make the same pages on Windows, Mac and Linux.</span></li>
+<li><b>Not checked</b><span>KDP's previewer has seen no file. Nobody has judged your book's pages from this build by eye, tried an installer by hand, or read the translations as a native speaker. Even page bottoms are not met on every page. RT Story Tracker can't send a book yet.</span></li>
+<li><b>Known fault</b><span>On Windows and the Linux AppImage this beta can\'t find a newer version, so install the next build by hand. 1.0.0 is tagged only when you say so.</span></li></ul>
 </section>
 <div class="glance">
 <div class="card next"><span class="label">First release</span><b><a href="#r-v10">v1.0: Interiors for KDP</a></b><p>Paperback and hardcover interiors with themes, page-turn repair, even page bottoms, a pinned page count and every check.</p></div>
 <div class="card ok"><span class="label">The goal</span><b><a href="#r-v14">v1.4: The hardcover case wrap</a></b><p>From here Press does everything your build script does, with nothing else installed.</p></div>
-<div class="card you"><span class="label">Waiting on you</span><b>Fonts, KDP and two systems</b><p>Which fonts replace your book's own, one upload to KDP's previewer, and opening a build on Windows and Mac.</p></div>
+<div class="card you"><span class="label">Waiting on you</span><b>Testing the beta</b><p>Your judgement of the pages, an upload to KDP's previewer, installing it on Windows and Mac, and the page repair rule.</p></div>
 </div>
 {stand_html}
 <section aria-labelledby="railh"><div class="section-head"><h2 id="railh">Every version</h2></div>

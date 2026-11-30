@@ -2,22 +2,91 @@
 
 All notable changes to RT Press are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Semantic Versioning](https://semver.org/). Test builds before 1.0.0 are numbered `0.1.0-alpha.0` and so on.
+[Semantic Versioning](https://semver.org/). Test builds before 1.0.0 are alphas (`0.1.0-alpha.0`) and betas (`1.0.0-beta.1`).
 
 ## [Unreleased]
 
-Work toward 1.0.0. Nothing here is a release yet.
+## [1.0.0-beta.1] - 2026-11-29
+
+**A beta for the owner to test, not 1.0.0.** It is the full 1.0 build: a book's whole interior for KDP. A pre-release,
+unsigned, with installers for Windows, Mac and Linux. What the testing finds is fixed next, and 1.0.0 follows when the owner
+says so. What follows is what changed since 0.1.0-alpha.0.
+
+### Known problem
+- **On Windows and the Linux AppImage, this beta can't find a newer version**, so *Restart to update* is never offered.
+  *Help → Check for Updates…* answers *Couldn't check for updates*, even with a working connection. Get the next build from
+  the [Releases](https://github.com/neogentrics/rt-press/releases) page and install it by hand. The fault is in how Press asks
+  for releases. The Mac and `.deb` builds ask another way, which this fault doesn't touch.
+
+### Not verified
+- **KDP's own previewer has seen no file** Press made.
+- **Nobody has judged a real book's pages** from this build by eye. The five book themes were judged only on made-up books,
+  and the owner's Book Antiqua and Felix Titling were never on a test computer.
+- **No installer has been run by hand**, on a clean computer or over an older install. CI builds the installers and runs the
+  app packaged for each system (on a Mac, the Apple silicon one).
+- **No update has been taken from a real release**, on any system.
+- **Even page bottoms aren't met on every page.**
+- **Pages weren't compared on an Intel Mac.**
+- **No book from another program has been tried** beyond RT Story Tracker's own exports of a made-up book, and RT Story
+  Tracker doesn't write `.rtbook` files yet.
+- **No native speaker has read** the Spanish, French or German. Windows high contrast is only imitated in the tests.
+- **The Windows installer's writing and removing of the installed list** has never been run in a test.
+
+The [roadmap](ROADMAP.md#where-it-stands) goes through 1.0's rows one by one.
 
 ### Added
+- **Every interior rule on KDP's pages is checked** on the finished file: picture resolution, line width, crop marks, hidden text and layers, page numbers, placeholder text and document details join the checks there were. Rules KDP only recommends, and blank pages, for which it gives no number, are pointed out without stopping the file.
+- **Each finding is shown on its page**: a button for each page, and the page marked in the preview.
+- **Words are kept whole across page turns**, where that moves no chapter and splits no more sentences.
+- **A warning for quotation marks that don't pair.**
+- **The same pages on every system**, measured: CI builds the same made-up books on Windows, Mac and Linux and compares every line of every page.
+- **A whole book from one file**: a Word file split by its headings (in any language Word is in) or its chapter lines, a Markdown file, or an EPUB. What a printed page can't hold is named in the import notes.
+- **`.rtbook` files** from RT Story Tracker can be opened. Such a book is read-only here, and the file is deleted once the book is safely in Press's encrypted project, because it holds the book unencrypted. RT Story Tracker doesn't write these files yet; [what Press reads](docs/design/rtbook.md) says what it will need.
+- **A book brought in again keeps your design, keep list and own pages**, and the next build says which pages changed and which chapters moved. Press asks before replacing words corrected here.
+- **Correcting a book from files**: its chapters can be edited, added, moved and removed here. Your files are never changed.
+- **Book themes**, the design of the printed pages: *Classic*, *Inscription*, *Literary*, *Modern* and *Plain*. Choosing one fills in the design; change anything and **save it as your own**, for any book.
+- **Chapter openers**: a label above the title (a number, Roman numerals, "Chapter 1" or "Chapter One"), subtitles with a font of their own, titles centred or left, their size and space, and a mark under them.
+- **Running heads**: your name on left-hand pages, and the book's or the chapter's title on right-hand ones. None on openers, part pages or blank pages.
+- **The book's pages, in your order**: add a title page, copyright, dedication, acknowledgements, contents, introduction, note to the reader, prologue, parts, epilogue, appendices, a preview, *also by*, *stay connected* or a page of your own; edit their words, move them and take them out. A copyright page comes with words to start from.
+- **The book's language** sets hyphenation, which quotation marks straight quotes become, and the words Press prints itself. Nine languages.
+- **House rules**, each its own switch: titles on right-hand pages, a blank even last page, page numbers on blank pages, a dash never starting a line, and hyphenation.
+- **A quick preview**: once pages are showing, a change of design or of pages shows without a build.
 - **An icon of its own**: an unfolded book cover, with a striped spine, crop marks and a barcode.
 - **The window**: an icon toolbar, *Go to*, *About*, *Preferences*, update notices, a Help Center and a first-run tutorial.
 - **Languages**: Spanish, French and German, and right-to-left layouts.
-- **Light, dark and Auto**, with the loader and checks ready for the suite's shared themes file. The ten shared themes and the looks come in 1.1.
+- **The suite's themes**: Paper, Night, Sepia, Mist, Forest, Dusk, Blue, Red, Yellow and High Contrast, or *Auto*, with the *Solid*, *Metallic* and *Glass* looks and colour-safe colours, from the theme button, *View* and *Preferences → Appearance*. Taken in from the shared theme files, v0.2.0, and measured for contrast in every theme with every look, including the hints in Press's dialogs.
 - **Tests for contrast and keyboard reach** in the window, on all three systems.
+- **Fonts**: a body font and a title font to choose. Press ships EB Garamond, TeX Gyre Pagella, Crimson Pro, Libre Baskerville, Source Serif 4, Source Sans 3, Cinzel, Playfair Display, Courier Prime and Noto Sans Symbols 2, and offers the fonts on the computer that allow being put in a PDF.
+- **Stand-ins** for Book Antiqua, Felix Titling and Segoe UI Symbol, used when the computer hasn't the font or it can't be embedded. The build says which, and why.
+- **A missing character or style stops the build**, naming it and where it is. Nothing is taken from another font.
+- **Custom paperback sizes**, 4 to 8.5 in wide and 6 to 11.69 in tall. KDP publishes no page limits for them, so Press uses its own rule and says so.
+- **An inside margin setting**, and a note that a large size costs more to print.
+- **A page turn report**: what the repair moved, what it couldn't and why, each with its page, and the pages that don't end on the bottom line.
+- **A keep list**: sentences left split across a page turn for suspense. It is saved with the book.
+- **Even page bottoms**, a new setting, on unless turned off: pages whose text carries on end on the same last line where that can be done gently, without moving a word to another page. The build says how many don't.
 
 ### Changed
-- **Page repair**: the line before a moved sentence is left short, and three faults in the repair were fixed.
-- **Even page bottoms**, and a repair that finds many more moves.
+- **The PDF carries no title, author or dates of its own.** KDP lists metadata among what a file should not contain.
+- **Saving refuses a file name with emoji**, which KDP rejects.
+- **Headings, scene breaks and documents inside the story take a whole number of lines**, so the text under them stays on the lines a full page has, and many more pages end on the bottom line.
+- **Straight quotes are curled when the pages are set**, for the book's language. The book Press keeps has your words as written.
+- **Ornaments are set in Noto Sans Symbols 2**, and the large first letter in the title font, sized from the fonts' own capitals.
+- **The inside margin now comes from the page count**: KDP's least for that many pages and 0.375 in more. Books of 151 to 300 pages keep 0.875 in; thinner ones get 0.75 in and longer lines, and thicker ones get more.
+- **Page repair finds many more moves.** Adding no pages, a chapter can now use the blank page that followed it, and a move may leave its page two lines short at most.
+- **Electron 45.5.0**, from 45.4.1.
+- **The third-party notices are checked**: a test fails if a version in them isn't the one Press is built with.
+- **Contrast is measured on the pixels** behind each piece of text and each icon, as in RT Markdown Reader.
+
+### Fixed
+- **Letters outside Western European** no longer come quietly from another font: the EB Garamond that shipped held only Latin letters. It ships whole now.
+- **No more stretched lines**: the line left before a moved sentence ends short, unless it is nearly full.
+- **Pages allowed under a pinned count** now moves sentences. Before, nothing moved at all.
+- ***Adding no pages*** now notices a page added at the very end of the book.
+- **A turned-down try** can no longer be read in place of the one the repair kept, or leave it with no file to read.
+- **Hyphenated lines**: a page with a word broken near its foot could not be matched to the book, so its split sentence was never moved.
+- **The count of split sentences** no longer includes the last page of a chapter or other section, or a contents page, where nothing carries on overleaf.
+- **Faint placeholder text** in dark mode now meets the contrast minimum.
+- **A box's focus ring** no longer reaches into the words that name it, which on Windows made one such name too faint to read while its box was in use.
 
 ## [0.1.0-alpha.0] - 2026-11-23
 
@@ -31,5 +100,6 @@ pre-release for testing, unsigned, with installers for Windows, Mac and Linux.
 - **The file KDP gets**, with the bleed trimmed from the inside edge and the checks Press can make run on the finished file.
 - **Steering a page**, with limits.
 
-[Unreleased]: https://github.com/neogentrics/rt-press/compare/v0.1.0-alpha.0...HEAD
+[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.1...HEAD
+[1.0.0-beta.1]: https://github.com/neogentrics/rt-press/compare/v0.1.0-alpha.0...v1.0.0-beta.1
 [0.1.0-alpha.0]: https://github.com/neogentrics/rt-press/releases/tag/v0.1.0-alpha.0

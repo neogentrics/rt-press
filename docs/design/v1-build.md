@@ -45,9 +45,9 @@ with cut corners, with a spine that is a CMYK colour bar. Regenerate the icon fi
 and commit them. The owner may still ask for changes, so keep the step repeatable. Make `build/icon.png` (1024), `build/icon.ico` and `build/icon.icns` from it, use it for the window,
 the installers and the About window later, and keep the SVG as the source. Say how you made them, so it can be repeated.
 
-**V2. The suite's frame.** ✅ *Done 27 November 2026, but for the suite's own colours and looks. On the planning session's go, everything about themes that doesn't depend on the colours was built; the colours wait for files in `neogentrics/recon-theme`.* Menus (File, Edit, View, Help) kept short, the command palette (`Ctrl+K`), the Help menu in the suite's
+**V2. The suite's frame.** ✅ *Done 27 November 2026, with the suite's ten themes and three looks, which arrived in time for 1.0.* Menus (File, Edit, View, Help) kept short, the command palette (`Ctrl+K`), the Help menu in the suite's
 order, a Help Center and Tutorial written as Markdown guides in a `help` folder, the About window, one Preferences window
-(`Ctrl+,`), the theme button on the main screen (hidden until the build carries the suite's themes), an icon toolbar with
+(`Ctrl+,`), the theme button on the main screen, an icon toolbar with
 names on hover, *Restart to update*, the installed-list file, and Spanish, French and German with right-to-left layouts. Put
 the alpha's controls inside this frame; don't build a second one. Split it into commits as you see fit.
 
@@ -56,7 +56,7 @@ sentence split across a page turn unless it's on a keep list, every full page en
 count, a blank last page on an even count, and a report of what moved and what couldn't. Measure it against the private
 test book's script output and say what's still worse.
 
-**V4. Every trim size.** All 16 KDP paperback sizes, the 5 hardcover sizes, custom paperback sizes inside KDP's limits, paper and
+**V4. Every trim size.** ✅ *Done 28 November 2026; KDP's previewer hasn't seen the files.* All 16 KDP paperback sizes, the 5 hardcover sizes, custom paperback sizes inside KDP's limits, paper and
 ink choices, with the inside margin set from the real page count and bleed on or off. `docs/design/print-rules.md` is the source.
 
 **V5. Book themes, matter and fonts.** A starter set of book themes, each with title, subtitle and body fonts, drop caps, scene
@@ -71,11 +71,13 @@ the failures are fixed; and the preview as spreads. Measure the same pages on Wi
 difference: that is the second gate.
 
 **V8. The beta.** Check the roadmap's v1.0 rows one by one and report any that isn't built. Update the README's screenshots from
-the made-up book. Then ask the owner for `1.0.0-beta.1`.
+the made-up book. Then ask the owner for `1.0.0-beta.1`. *Changed on 28 November: the owner said he can't verify anything until
+the full 1.0 build is finished and released, so there is no alpha for now. V8 ends by saying the full build is ready, with
+what was and wasn't verified; the planning session arranges the release with him.*
 
 V3 started with a fault in the page-turn repair: when a sentence was moved to the next page, the line left behind was
 justified even when it was short, so its words were stretched across the page. ✅ Fixed on 27 November, with two other faults
-in the repair that the work turned up.
+in the repair that the work turned up. The keep list and the report followed, and two more faults: a page with a hyphenated word near its foot could never be repaired, and the last pages of sections were counted as splits.
 
 ## Handing it back
 
