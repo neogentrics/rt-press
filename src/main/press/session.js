@@ -104,6 +104,7 @@ class Session {
       hasBook: chapters.length > 0,
       details: this.details,
       chapters,
+      emptyChapters: bookPages.emptyChapters(this.book).map((s) => s.title),
       words: chapters.reduce((n, c) => n + c.words, 0),
       report: this.report,
       settings: this.settings,
@@ -333,6 +334,18 @@ class Session {
       if (!next.sections.some((s) => s.type === 'chapter')) throw new Error('A book needs at least one chapter.');
       return this.corrected(book, id, next);
     });
+  }
+
+  // Takes out the chapters that are a heading with no words, and keeps their names for the notes from the import. It isn't a
+  // correction: no words go with them, and opening the file again brings them back.
+  leaveOutEmpty() {
+    const gone = bookPages.emptyChapters(this.book);
+    if (!gone.length) return this.state();
+    const answer = this.changePages((book) => bookPages.leaveOut(book, gone));
+    if (answer.error || !this.report) return answer;
+    this.report = { ...this.report, leftOut: [...(this.report.leftOut ?? []), ...gone.map((s) => s.title)] };
+    this.store.set('report', this.report);
+    return this.state();
   }
 
   // ---- book themes ----

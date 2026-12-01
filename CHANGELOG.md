@@ -2,9 +2,90 @@
 
 All notable changes to RT Press are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
-[Semantic Versioning](https://semver.org/). Test builds before 1.0.0 are alphas (`0.1.0-alpha.0`) and betas (`1.0.0-beta.1`).
+[Semantic Versioning](https://semver.org/). The test builds before 1.0.0 were
+an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
+
+## [1.0.0] - 2026-11-30
+
+**The first stable release of RT Press.** It lays out a book's whole interior for KDP, paperback and hardcover, on your own
+computer, and saves the PDF only when it passes Press's checks. For Windows, Mac and Linux, with no account and nothing else
+to install. The builds aren't code-signed yet. Pictures, page frames and cover wraps aren't in 1.0.
+
+[What isn't verified](#not-verified-in-100) is listed below. Above all, **KDP's own previewer has seen no file Press made,
+and no printed copy has been seen.** Check your file in the previewer, and order a proof, before you publish.
+
+### What 1.0 does
+- **Brings your book in**: a folder of Word chapters, one Word, Markdown or EPUB file, or an `.rtbook` from RT Story Tracker
+  (which doesn't write them yet). Bring a newer copy in and your design and your own pages stay, and Press says which pages
+  changed. A book from files can be corrected here, and your files are never changed. An `.rtbook` book is read-only, and the
+  file is deleted once the book is safe in the project, because it holds the book unencrypted.
+- **Takes every KDP trim**: the 16 paperback sizes, custom paperback sizes (with page limits of Press's own, since KDP
+  publishes none for them) and the 5 hardcover sizes, with or without bleed. Margins are mirrored, the inside one set from
+  the page count, and a page count can be pinned so that a cover still fits.
+- **Designs the pages**: five book themes and your own; chapter openers, subtitles, drop caps, scene breaks, running heads,
+  page numbers and house rules; front and back matter, added and put in your order; and the book's language, one of nine.
+- **Sets your fonts**: ten ship with it, with open stand-ins for Book Antiqua, Felix Titling and Segoe UI Symbol, and a font
+  on your computer can be used if it allows being put in a PDF. A missing character stops the build.
+- **Mends page turns**: a sentence split across a page turn starts on the next page, with no page added unless you allow
+  it. A report says what moved and what couldn't, and a keep list leaves a sentence split on purpose. Page bottoms are
+  evened where that can be done gently.
+- **Checks the finished file** against KDP's interior rules and shows each finding on its page. A broken rule stops the file
+  being saved. The fonts are in the PDF, and it carries no title, author or dates.
+- **Shows the pages** facing each other, with a quick preview after a change.
+- **Has the suite's window**: the toolbar, *Go to*, a Help Center, a tutorial and the shared themes and looks, in English,
+  Spanish, French or German. It works in a small window as well as a maximised one.
+- **Keeps your book to yourself**: in an encrypted project on your computer. The one thing Press asks the internet is
+  whether there's a newer version, and you can turn that off.
+- **Looks for new versions**: on Windows and the Linux AppImage it downloads one and offers *Restart to update*. On a Mac and
+  with the `.deb` it says where to get it.
+
+### Coming from a test build
+- **From 1.0.0-beta.2 on Windows or the Linux AppImage**, *Help → Check for Updates…* should find 1.0.0, download it and
+  offer *Restart to update*. That has only been tested on a made-up list of releases. If it doesn't work, install 1.0.0 by
+  hand.
+- **On a Mac or with the `.deb`**, install it by hand. Press never installs an update itself there.
+- **From 1.0.0-beta.1 or 0.1.0-alpha.0**, install 1.0.0 by hand, from the
+  [Releases](https://github.com/neogentrics/rt-press/releases) page. Beta.1 can't find updates on Windows or the Linux
+  AppImage.
+
+### Changed since 1.0.0-beta.2
+- **Empty chapters can be left out.** In a Word, Markdown or EPUB file, a heading with no words under it can come in as an
+  empty chapter. The notes from the import now name each such chapter, and *Leave out empty chapters* takes them out.
+  Nothing goes unless you choose that, and opening the file again brings them back. A chapter with any words is not offered,
+  and nor is a page of front or back matter, such as one headed *Epilogue*: *Pages and Their Order…* can take it out.
+
+### Tried on Windows
+Before this release, 1.0.0-beta.2 was installed on the owner's Windows computer, and a full-length book was imported and
+built there. All 21 checks passed; the saved PDF had its fonts in it and no metadata; the hardcover edition was tried;
+*Check for Updates* said it was up to date; and Preferences showed in two columns.
+
+### Not verified in 1.0.0
+- **KDP's own previewer has seen no file** Press made.
+- **No printed copy** of a book Press set has been seen.
+- **No update has been installed from a real release**, on any system.
+- **Real Windows hasn't been checked at small window sizes or on more than one monitor.** Nor has a range of Windows' display
+  scaling.
+- **No 1.0.0 installer has been run by hand.** The Windows test was of beta.2, before the change above. No Mac or Linux
+  installer has ever been tried by hand, and installing on a clean computer, or opening a project after installing over an
+  older build, hasn't been checked. CI builds the installers and runs the app packaged for each system (on a Mac, the Apple
+  silicon one).
+- **Leaving out empty chapters has been tried only on made-up files.**
+- **Pages weren't compared on an Intel Mac.**
+- **No native speaker has read** the Spanish, French or German.
+- **Nobody has reported judging a real book's pages** by eye. The book themes were judged only on made-up books, and a book
+  set in the owner's own Book Antiqua and Felix Titling hasn't been reported.
+- **Few real books have been tried**: a short one with beta.1 and a full-length one with beta.2, both on Windows.
+- **Windows high contrast** is only imitated in the tests, and **the Windows installer's writing and removing of the
+  installed list** has never been run in a test.
+
+### Known limits
+- **Even page bottoms aren't met on every page**, and not every split sentence can be mended. The build says how many.
+- **Pictures, footnotes, tables, links and colours aren't set.** The import notes say what was left out or changed.
+- **RT Story Tracker doesn't write `.rtbook` files yet.**
+
+The [roadmap](ROADMAP.md#where-it-stands) goes through 1.0's rows one by one.
 
 ## [1.0.0-beta.2] - 2026-11-30
 
@@ -160,7 +241,8 @@ pre-release for testing, unsigned, with installers for Windows, Mac and Linux.
 - **The file KDP gets**, with the bleed trimmed from the inside edge and the checks Press can make run on the finished file.
 - **Steering a page**, with limits.
 
-[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.2...HEAD
+[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.2...v1.0.0
 [1.0.0-beta.2]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.1...v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/neogentrics/rt-press/compare/v0.1.0-alpha.0...v1.0.0-beta.1
 [0.1.0-alpha.0]: https://github.com/neogentrics/rt-press/releases/tag/v0.1.0-alpha.0

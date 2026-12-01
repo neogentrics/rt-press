@@ -13,6 +13,9 @@ it, and how it's handed back. The plan is [ROADMAP.md](../../ROADMAP.md), v1.0, 
 | `1.0.0-beta.1` | Every v1.0 row in the roadmap is built. The owner tests it on his own books, and only fixes go in | After the last milestone below |
 | `1.0.0` | The beta is accepted: KDP's own previewer takes real files, and the owner has opened it on Windows and Mac | The owner's word |
 
+*Changed on 30 November: the owner said yes to 1.0.0 after trying beta.2 on Windows. KDP's previewer had seen no file and nobody
+had reported opening it on a Mac ([decisions](../decisions.md#the-first-stable-release-100)).*
+
 A tag starts the Release workflow and publishes, so **push a version tag only when the owner says so.** Say in your report
 when a build is worth testing.
 

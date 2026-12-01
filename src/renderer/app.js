@@ -387,9 +387,18 @@ function showBook() {
   const notes = [];
   if (r?.warningCount) notes.push(...r.warnings);
   if (r?.quoteIssues) notes.push(`${r.quoteIssues} quotation marks look unpaired. They are set as written; check them in ${r.quoteIssueFiles.map((f) => `${f.file} (${f.count})`).join(', ')}.`);
-  $('import-notes').hidden = notes.length === 0;
-  set('import-notes-summary', `Notes from the import (${notes.length})`);
-  $('import-notes-list').replaceChildren(...notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
+  const items = notes.map((n) => h('li', null, n));
+  // The chapters' names are the author's own words, so they stand apart from Press's, which are translated.
+  const named = (words, titles) => h('li', null, h('span', null, words), ' ', h('span', { translate: 'no' }, titles.map((title) => `“${title || '(untitled)'}”`).join(', ')));
+  const empty = state.emptyChapters ?? [];
+  if (empty.length) items.push(named('Chapters with a heading and no words under it:', empty));
+  if (r?.leftOut?.length) items.push(named('Left out, with no words under the heading. Open the file again to bring them back:', r.leftOut));
+  $('import-notes').hidden = items.length === 0;
+  set('import-notes-summary', `Notes from the import (${items.length})`);
+  $('import-notes-list').replaceChildren(...items);
+  // The offer stands outside the closed notes, where it is seen.
+  $('empty-chapters').hidden = !empty.length;
+  if (empty.length) set('empty-chapters-text', `Chapters with no words: ${empty.length}. The notes from the import name them.`);
   $('empty').hidden = state.hasBook;
   syncControls();
 }
@@ -596,6 +605,18 @@ async function bringIn(ask) {
   $('step').replaceChildren(...said.flatMap((sentence) => [h('span', null, sentence), ' ']));
 }
 
+async function leaveOutEmpty() {
+  const result = await window.rtPress.leaveOutEmpty();
+  if (result.error) {
+    toast(result.error);
+    return;
+  }
+  takeState(result);
+  // The button has gone: the notes open on what was left out, and the keyboard goes to them.
+  $('import-notes').open = true;
+  $('import-notes-summary').focus();
+}
+
 const importChapters = () => bringIn((confirmed) => window.rtPress.importChapters(confirmed));
 const openBook = () => bringIn((confirmed) => window.rtPress.openBookFile(confirmed));
 
@@ -763,6 +784,7 @@ function wire() {
   }
   for (const id of ['title', 'subtitle', 'author']) $(id).addEventListener('change', saveDetails);
   $('pages-open').addEventListener('click', () => run('book-pages'));
+  $('leave-out-empty').addEventListener('click', leaveOutEmpty);
   $('book-theme').addEventListener('change', () => chooseBookTheme($('book-theme').value));
   $('theme-save').addEventListener('click', saveTheme);
   $('theme-delete').addEventListener('click', deleteTheme);

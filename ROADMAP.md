@@ -9,13 +9,13 @@ tags: [roadmap, planning]
 # Roadmap
 
 RT Press lays out a finished book for print. This page lists the releases, each one something that can be tested on its
-own. **The owner approved this plan on 17 November 2026. Step zero is done, and 1.0 is in beta.** The choices behind it are in
+own. **The owner approved this plan on 17 November 2026. Step zero is done, and 1.0 is built.** The choices behind it are in
 [decisions](docs/decisions.md).
 
 > [!TIP]
 > This file is written in Markdown, so it looks best opened in RT Markdown Reader.
 
-**Legend:** ✅ built (a 1.0 feature so marked is in the 1.0.0 betas, not yet in a 1.0.0) · 🙋 requested by the owner · 🛡️ needs a permission step · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
+**Legend:** ✅ built · 🙋 requested by the owner · 🛡️ needs a permission step · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
 
 **Version numbers:** each platform Press prints for is a major version. **KDP is version 1**, and every feature added for it
 is a 1.x release (1.9 is followed by 1.10, 1.11…). **Adding a new platform makes the next major version:** Lulu is 2.x,
@@ -33,7 +33,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | Release | Theme | Status |
 |---|---|---|
 | [Step zero](#step-zero--prove-the-typesetter) | Prove the typesetter | ✅ Done: the owner went on to 1.0 |
-| [v1.0](#v10--interiors-for-kdp) | Interiors for KDP | 🔨 In beta: all 8 milestones. 1.0.0-beta.2 fixes what testing beta.1 found |
+| [v1.0](#v10--interiors-for-kdp) | Interiors for KDP | ✅ 1.0.0. What isn't verified is [listed](#where-it-stands) |
 | [v1.1](#v11--page-frames-and-ornaments) | Page frames and ornaments | Planned |
 | [v1.2](#v12--art-on-the-page) | Art on the page | Planned |
 | [v1.3](#v13--the-paperback-cover-wrap) | The paperback cover wrap | Planned |
@@ -51,31 +51,34 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 ## Where it stands
 
-As of 30 November 2026. **The full 1.0 build is in beta.** [1.0.0-beta.2](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.2),
-a pre-release for the owner to test, fixes what testing 1.0.0-beta.1 on Windows found: update checks, the window when it
-isn't maximised, and a short book failing twice for one fault. **Beta.1 can't find updates on Windows or the Linux
-AppImage, so beta.2 is installed by hand.** It is not 1.0.0, which is tagged only when the owner says so. It was built milestone by milestone
-([the build brief](docs/design/v1-build.md)) on the `v1.0` branch. What was and wasn't verified is below, row by row.
-Step zero is on the `step-zero` branch ([pull request 8](https://github.com/neogentrics/rt-press/pull/8)), and the published
-pre-release [0.1.0-alpha.0](https://github.com/neogentrics/rt-press/releases/tag/v0.1.0-alpha.0) (23 November) was built from
-it, before the 1.0 work below.
+As of 30 November 2026. **1.0.0, the first stable release, is a book's whole interior for KDP.**
+[1.0.0](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0) follows two betas the owner tested on Windows, the
+second with a full-length book: it was imported and built, all 21 checks passed, and the saved file had its fonts and no
+metadata. **KDP's previewer has seen no file, no printed copy has been seen, and no update has been installed from a real
+release.** The build brief asked for the previewer to take real files, and for the app to have been opened on Windows and a
+Mac, before 1.0.0. Only the Windows half had been reported when the owner said yes ([decisions](docs/decisions.md#the-first-stable-release-100)).
+It was built milestone by milestone ([the build brief](docs/design/v1-build.md)) on the `v1.0` branch. What was and wasn't
+verified is below, row by row. Step zero is on the `step-zero` branch
+([pull request 8](https://github.com/neogentrics/rt-press/pull/8)), and the pre-release
+[0.1.0-alpha.0](https://github.com/neogentrics/rt-press/releases/tag/v0.1.0-alpha.0) (23 November) was built from it, before
+the 1.0 work below.
 
 | 1.0 milestone | State |
 |---|---|
-| V1 An icon, and the installers wear it | ✅ The redrawn icon (an unfolded cover with a colour-bar spine), with clear space round it on a Mac. Beta.1 was installed on Windows; how the icon looks there hasn't been reported. |
+| V1 An icon, and the installers wear it | ✅ The redrawn icon (an unfolded cover with a colour-bar spine), with clear space round it on a Mac. Both betas were installed on Windows; how the icon looks there hasn't been reported. |
 | V2 The suite's frame | ✅ Menus, Go to, Help Center and tutorial, About, Preferences, the icon toolbar, self-update, the installed list, Spanish, French and German with right-to-left layouts, and the suite's themes: the ten with *Auto*, the three looks and colour-safe, from `recon-theme` v0.2.0. Every theme with every look passes the contrast test in the app. |
 | V3 Page quality to the owner's standard | 🔨 Built, and not yet judged. The repair, the keep list, the report, even page bottoms, the pinned count and the blank even last page are in. On the test book with no page added, set in the bundled stand-ins at its own sizes, and with one rule applied to both PDFs, Press leaves 24 pages splitting a sentence and the owner's script's output 26 (Press had 60 before repair). 17 pages that carry on don't end on the bottom line, against the script's 20. The fonts differ, so the pages are not the same pages, and the owner hasn't looked at them. A choice about moving sentences is the owner's ([decisions](docs/decisions.md#how-the-repair-finds-its-moves-and-evens-the-pages)). |
 | V4 Every trim size | ✅ All 16 paperback and 5 hardcover sizes, custom paperback sizes, and the inside margin from the real page count. Every listed size and the corners of the custom range pass every check in the tests, with and without bleed. **KDP's own previewer has seen none of them.** KDP publishes no page limits for a custom size, so Press's are its own ([print rules](docs/design/print-rules.md#kdp-trim-and-page-count)). |
 | V5 Book themes, matter and fonts | ✅ Five starter themes and the author's own; chapter openers, subtitles, running heads and house rules; front and back matter added, edited and ordered; the book's language; ten fonts with open stand-ins for the owner's three. **The themes' pages were judged only on made-up books**, and KDP's previewer has seen none of them. The Spanish, French and German words, in the window and printed, haven't been checked by a native speaker. |
-| V6 Bringing a book in | ✅ A folder of Word chapters, one Word, Markdown or EPUB file, or an [.rtbook](docs/design/rtbook.md). A Story Tracker book is read-only, a book from files can be corrected, and a newer copy keeps the design and the author's pages and says what moved. In the tests, one word changed in an .rtbook changed one page. Beyond the tests' own files, RT Story Tracker's EPUB, Word and Markdown exports of a made-up book were opened: parts, chapters, italics and bold came through. In its Word export, the unheaded front pages (title, copyright, dedication) are left out with a notice. **From outside the suite, one short Word file was tried in beta.1; it came in and built. RT Story Tracker doesn't write .rtbook files yet.** |
+| V6 Bringing a book in | ✅ A folder of Word chapters, one Word, Markdown or EPUB file, or an [.rtbook](docs/design/rtbook.md). A Story Tracker book is read-only, a book from files can be corrected, and a newer copy keeps the design and the author's pages and says what moved. In the tests, one word changed in an .rtbook changed one page. Beyond the tests' own files, RT Story Tracker's EPUB, Word and Markdown exports of a made-up book were opened: parts, chapters, italics and bold came through. In its Word export, the unheaded front pages (title, copyright, dedication) are left out with a notice. **Few real books have been tried: a short one in beta.1 and a full-length one in beta.2, both on Windows. They came in and built. In 1.0.0, a heading with no words under it can be left out, tried only on made-up files. RT Story Tracker doesn't write .rtbook files yet.** |
 | V7 The checks, complete | ✅ Every interior rule on KDP's pages is checked, each finding shown on its page, and the file isn't saved until the failures are fixed; the preview is spreads. KDP's recommendations, and blank pages, for which it gives no number, warn only. **The second gate passed:** 7 made-up books of 524 pages came out the same on Linux, Windows and an Apple silicon Mac, line for line, and the files identical to the byte. An Intel Mac wasn't measured. |
-| V8 The full build | ✅ The rows below were checked one by one, and the pictures remade from made-up books. On 28 November the owner said there would be no alpha first, and on 29 November said yes to 1.0.0-beta.1. Beta.2 follows from testing it on Windows. |
+| V8 The full build | ✅ The rows below were checked one by one, and the pictures remade from made-up books. On 28 November the owner said there would be no alpha first, on 29 November said yes to 1.0.0-beta.1, and on 30 November, after trying beta.2 on Windows, yes to 1.0.0. |
 
 ### 1.0's rows, one by one
 
 | Row | State | What isn't there, or isn't verified |
 |---|---|---|
-| Bring in a book | Built | From RT Story Tracker it takes a file it **doesn't write yet**; sending in one step is 1.7. From outside the suite, only one short Word file has been tried |
+| Bring in a book | Built | From RT Story Tracker it takes a file it **doesn't write yet**; sending in one step is 1.7. Few real books have been tried |
 | Every KDP trim size | Built | **KDP's previewer has seen none of them** |
 | Margins from the page count | Built | |
 | Book themes | Built | The five designs were judged only on made-up books |
@@ -92,9 +95,9 @@ it, before the 1.0 work below.
 | Installed list | Built | The Windows installer's own writing and removing of the file has never been run in a test |
 | Menus and Help | Built | The guides are in English |
 | About and Preferences | Built | |
-| The window at any size | Built | Checked at 880 by 590, 1166 by 773, 1280 by 720 and the smallest, 760 by 480, as the space under the menu bar. **Not tried on real Windows**, with its title bar, menu and scaling. Reopening on more than one monitor wasn't tried |
+| The window at any size | Built | Checked at 880 by 590, 1166 by 773, 1280 by 720 and the smallest, 760 by 480, as the space under the menu bar. On real Windows, Preferences was seen in two columns. **Small window sizes weren't checked there**, with its title bar, menu and scaling. Reopening on more than one monitor wasn't tried |
 | App themes and the toolbar | Built | *Customize Theme* is 1.1 |
-| Updates, access and languages | **Built, not tried on a real update** | **1.0.0-beta.1 can't find updates on Windows or the Linux AppImage**, so beta.2 is installed by hand. Beta.2 has the fix: the update library, with its settings, finds the right release in a made-up list and found beta.1 among the real ones. No system has downloaded and installed an update from a real release. Windows high contrast is imitated in the tests, not tried on Windows' own. The tests tab to the main controls, not to every action. Spanish, French and German haven't been read by a native speaker |
+| Updates, access and languages | **Built, not tried on a real update** | On Windows, beta.2's *Check for Updates* said it was up to date. The update library, with Press's settings, picks the right release from a made-up list, including 1.0.0 for beta.2. **No system has downloaded and installed an update from a real release.** 1.0.0-beta.1 can't find updates on Windows or the Linux AppImage. Windows high contrast is imitated in the tests, not tried on Windows' own. The tests tab to the main controls, not to every action. Spanish, French and German haven't been read by a native speaker |
 
 **1.0's own test, and what every release must do:**
 
@@ -103,8 +106,8 @@ it, before the 1.0 work below.
 | A book in each trim size passes KDP's previewer | **Not done.** It needs the owner's KDP account |
 | One word changed in RT Story Tracker moves only its page | Passed in the tests with an `.rtbook` made by the test. Story Tracker can't send one yet |
 | Menus, Help and About in RT Markdown Reader's words, and every theme with every look passing contrast | Passes in CI on all three systems |
-| Installs on a clean computer with nothing else | **Not shown.** Beta.1 was installed on Windows; whether that computer was a clean one isn't recorded. No Mac or Linux installer has been tried by hand. CI builds all three and runs the app as built for each (on a Mac, the Apple silicon one); it doesn't run an installer |
-| Updates from the release before without losing anything | A project made by 0.1.0-alpha.0's own code opened with every chapter, word and setting. The code that keeps a project hasn't changed since beta.1. Installing over an old install wasn't tried |
+| Installs on a clean computer with nothing else | **Not shown.** Both betas were installed on Windows; whether that computer was a clean one isn't recorded. No 1.0.0 installer has been run by hand. No Mac or Linux installer has been tried by hand. CI builds all three and runs the app as built for each (on a Mac, the Apple silicon one); it doesn't run an installer |
+| Updates from the release before without losing anything | A project made by 0.1.0-alpha.0's own code opened with every chapter, word and setting. The code that keeps a project hasn't changed since beta.1. Opening a project after installing over an old install hasn't been checked |
 | Tests pass on Windows, Mac and Linux | They run in CI on every push |
 
 | Step zero | State |

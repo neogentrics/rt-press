@@ -136,6 +136,26 @@ async function bookFiles() {
     await window.click('#replace-yes');
     await window.waitForFunction(() => document.getElementById('title').value === 'The Lantern Road');
     await textIs(window, '#import-summary', /The Lantern Road\.md/);
+
+    // Headings with nothing under them are named in the notes, and left out only when that is chosen.
+    const bare = path.join(folder, 'Bare Headings.md');
+    fs.writeFileSync(bare, '# One\n\nWords here.\n\n# Notes\n\n# Two\n\nMore words.\n\n# Further Reading\n');
+    choose(bare);
+    await command(window, 'open-book');
+    await textIs(window, '#import-summary', /Bare Headings\.md/);
+    await bookTab(window);
+    await visible(window, '#leave-out-empty');
+    assert.equal(await window.locator('#chapters li').count(), 4, 'nothing is taken out unasked');
+    await textIs(window, '#empty-chapters-text', /^Capítulos sin texto: 2\./);
+    assert.match(await window.textContent('#import-notes-list'), /“Notes”, “Further Reading”/);
+    assert.deepEqual((await measureContrast(app, window)).failures, [], 'the offer meets WCAG AA');
+    assert.deepEqual(await unnamed(window), []);
+    await window.focus('#leave-out-empty');
+    await window.keyboard.press('Enter');
+    await window.waitForSelector('#empty-chapters', { state: 'hidden' });
+    assert.equal(await window.locator('#chapters li').count(), 2);
+    assert.match(await window.textContent('#import-notes-list'), /Omitidos.*“Notes”, “Further Reading”/s);
+    assert.equal(await window.evaluate(() => document.activeElement.id), 'import-notes-summary', 'the keyboard goes to the notes');
     assert.deepEqual(await window.evaluate(() => window.rtPressUntranslated()), [], 'nothing was left in English');
     assert.deepEqual(errors, []);
   } finally {
@@ -185,7 +205,7 @@ function pretendFonts() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onAppearance',
+      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');

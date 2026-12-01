@@ -216,6 +216,7 @@ function registerBook() {
   handleBook('press:page-edit', (id, changes) => session.editPage(String(id), changes));
   handleBook('press:page-move', (id, by) => session.movePage(String(id), Number(by)));
   handleBook('press:page-remove', (id) => session.removePage(String(id)));
+  handleBook('press:leave-out-empty', () => session.leaveOutEmpty());
   handleBook('press:theme-apply', (id) => session.applyBookTheme(String(id)));
   handleBook('press:theme-save', (name) => session.saveBookTheme(String(name)));
   handleBook('press:theme-delete', (id) => session.deleteBookTheme(String(id)));

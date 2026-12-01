@@ -4,7 +4,7 @@
 
 <br>
 
-[![Status](https://img.shields.io/badge/status-beta-9b1c31?style=for-the-badge&labelColor=150e22)](#download)
+[![Status](https://img.shields.io/badge/status-stable-9b1c31?style=for-the-badge&labelColor=150e22)](#download)
 [![Tests](https://img.shields.io/github/actions/workflow/status/neogentrics/rt-press/ci.yml?branch=main&style=for-the-badge&label=tests&labelColor=150e22)](https://github.com/neogentrics/rt-press/actions/workflows/ci.yml)
 [![Platforms](https://img.shields.io/badge/windows%20%7C%20macOS%20%7C%20linux-b79cff?style=for-the-badge&labelColor=150e22)](#what-it-runs-on)
 [![Offline](https://img.shields.io/badge/works-offline-2e8fe0?style=for-the-badge&labelColor=150e22)](#how-your-book-is-kept)
@@ -24,10 +24,9 @@ Windows, Mac and Linux, with no account, no ads and nothing else to install.
 RT Press is part of the **Recon Towers** suite, built by its Dev Department. It was inspired by the owner writing his own
 books.
 
-> **This is a beta, 1.0.0-beta.2, for the owner to test. It is not 1.0 yet.** It does a book's whole interior for KDP, but
-> **KDP's own previewer hasn't seen a file it made**, nobody has reported judging a real book's pages by eye, and
-> pictures aren't set yet. **If you have beta.1, [install this one by hand](#if-you-have-100-beta1).** See
-> [what isn't verified](#what-this-beta-hasnt-been-checked-for).
+> **RT Press 1.0.0** does a book's whole interior for KDP, paperback and hardcover. **KDP's own previewer hasn't seen a file
+> it made, and no printed copy has been seen**, so check your file there and order a proof before you publish. Pictures, page
+> frames and covers aren't in it yet. See [what hasn't been checked](#what-hasnt-been-checked).
 
 <table>
 <tr>
@@ -58,9 +57,9 @@ books.
 
 | Windows | macOS | Linux |
 |---|---|---|
-| [`.exe` installer](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.2) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.2) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.2) |
+| [`.exe` installer](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0) |
 
-[Version 1.0.0-beta.2](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0-beta.2) is a pre-release on the
+[Version 1.0.0](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0) is on the
 [Releases](https://github.com/neogentrics/rt-press/releases) page. Every build is made and tested on all three systems by
 [the Release workflow](https://github.com/neogentrics/rt-press/actions/workflows/release.yml), which opens each built app,
 imports a book, sets it, checks it and saves it before anything is published.
@@ -68,32 +67,33 @@ imports a book, sets it, checks it and saves it before anything is published.
 The builds aren't code-signed yet, so Windows may show a SmartScreen warning the first time (choose *More info*, then *Run
 anyway*), and macOS will ask you to open the app from *System Settings → Privacy & Security*.
 
-### If you have 1.0.0-beta.1
+### If you have a test build
 
-**Install beta.2 by hand**, from the [Releases](https://github.com/neogentrics/rt-press/releases) page. On Windows and the
-Linux AppImage, beta.1 can't find updates: *Help → Check for Updates…* answers *Couldn't check for updates*. On a Mac and
-with the `.deb`, Press never installs an update itself, so there too you download it and install it.
+- **1.0.0-beta.2 on Windows or the Linux AppImage:** *Help → Check for Updates…* should find 1.0.0 and offer *Restart to
+  update*. That has only been tested on a made-up list of releases, so if it doesn't work, install 1.0.0 by hand.
+- **On a Mac or with the `.deb`:** install it by hand. Press never installs an update itself there.
+- **1.0.0-beta.1 or 0.1.0-alpha.0:** install 1.0.0 by hand. Beta.1 can't find updates on Windows or the Linux AppImage.
 
-### What this beta hasn't been checked for
+### What hasn't been checked
 
-It's for the owner to test. What the testing finds is fixed next, and 1.0.0 comes when the owner says so.
+1.0.0-beta.2 was tried on the owner's Windows computer with a full-length book: it was imported and built, all 21 checks
+passed, the saved PDF had its fonts and no metadata, the hardcover edition was tried, *Check for Updates* said it was up to
+date, and Preferences showed in two columns. What that and the tests don't cover:
 
-- **No update has been taken from a real release**, on any system. Beta.2 asks for releases correctly in the tests, and
-  the release after it is the first to try that against.
-- **The window hasn't been tried on real Windows**, including at 880 by 590. The tested sizes are of the space under the
-  menu bar, so a Windows window of that size has less room. Windows' own scaling wasn't tried.
-- **Reopening on more than one monitor hasn't been tried**, and a maximised window coming back was checked only on Linux.
-- **No installer of this build has been run by hand**, on a clean computer or over beta.1. The tests run the app as packaged
-  for each system (on a Mac, the Apple silicon one).
 - **KDP's own previewer has seen no file** Press made.
-- **Nobody has reported judging a real book's pages** by eye. The book themes were judged only on made-up books, and the
-  owner's Book Antiqua and Felix Titling were never on a test computer.
-- **Even page bottoms aren't met on every page**, and pages weren't compared on an Intel Mac.
-- **Books from outside the suite have had little trial.** One short Word file came in and built in beta.1. RT Story Tracker
-  doesn't write `.rtbook` files yet.
+- **No printed copy** of a book Press set has been seen.
+- **No update has been installed from a real release**, on any system.
+- **Real Windows hasn't been checked at small window sizes or on more than one monitor**, nor across its display scaling.
+- **No 1.0.0 installer has been run by hand**, and no Mac or Linux installer ever has. Installing on a clean computer, or
+  over an older build with a project to keep, hasn't been checked. The tests run the app as packaged for each system (on a
+  Mac, the Apple silicon one).
+- **Pages weren't compared on an Intel Mac.**
 - **No native speaker has read** the Spanish, French or German.
+- **Nobody has reported judging a real book's pages** by eye, and few real books have been tried.
 
-The [roadmap](ROADMAP.md#where-it-stands) goes through 1.0's rows one by one.
+The [changelog](CHANGELOG.md#not-verified-in-100) has the rest of the list, and the known limits: even page bottoms aren't met
+on every page, and RT Story Tracker doesn't write `.rtbook` files yet. The [roadmap](ROADMAP.md#where-it-stands) goes through
+1.0's rows one by one.
 
 To build it yourself, on Linux:
 
@@ -107,7 +107,7 @@ npm run dist:linux
 
 | | |
 |---|---|
-| **Bring in your book** | A folder of Word (.docx) chapters, or the whole book in one Word, Markdown or EPUB file, or an .rtbook from RT Story Tracker (which doesn't send them yet). Curly quotes are set for the book's language, and quotation marks that don't pair are listed so you can check them. Bring a newer copy in and your design and your own pages stay, and Press says which pages changed |
+| **Bring in your book** | A folder of Word (.docx) chapters, or the whole book in one Word, Markdown or EPUB file, or an .rtbook from RT Story Tracker (which doesn't send them yet). Curly quotes are set for the book's language, quotation marks that don't pair are listed so you can check them, and chapters that are only a heading can be left out. Bring a newer copy in and your design and your own pages stay, and Press says which pages changed |
 | **Every KDP trim** | All 16 paperback sizes, custom paperback sizes and the 5 hardcover sizes, with only the papers KDP offers for each. KDP publishes no page limits for a custom size, so those are Press's own, and it says so |
 | **Your fonts, or ten that come with it** | Body, title and subtitle fonts from those that ship with Press or those on your computer that allow being put in a PDF. Open stand-ins for Book Antiqua, Felix Titling and Segoe UI Symbol. A missing character stops the build: nothing is borrowed from another font |
 | **Book themes** | Five designs for the printed pages, from Garamond with a drop cap to sans titles with the chapter in the running head. Change anything and save it as your own. A change shows in the pages at once |
@@ -125,13 +125,13 @@ npm run dist:linux
 | **Menus, and every command by name** | File, Edit, View and Help, kept short, with an icon toolbar. `Ctrl+K` jumps to a chapter, and `>` there runs any command |
 | **Help and a tutorial** | A Help Center of searchable guides, and a hands-on tour on a practice book that can be put aside, picked up again, or refused |
 | **Your language** | The app's own words in English, Spanish, French or German, following your system or as you choose in Preferences. The guides are in English. The other three haven't been checked by a native speaker yet |
-| **Looks for updates** | On a Mac and the `.deb` it tells you where to get a new version. On Windows and the Linux AppImage it downloads one and offers *Restart to update*, which [hasn't been tried against a real release](#what-this-beta-hasnt-been-checked-for). You can turn the check off |
+| **Looks for updates** | On a Mac and the `.deb` it tells you where to get a new version. On Windows and the Linux AppImage it downloads one and offers *Restart to update*, which [hasn't been tried against a real release](#what-hasnt-been-checked). You can turn the check off |
 | **The suite's themes** | Ten themes from the theme button, or *Auto* to follow your system, each with a *Solid*, *Metallic* or *Glass* look, and colour-safe colours. The page preview stays plain white paper |
 | **For everyone** | Every button is named, the text meets WCAG AA contrast in every theme with every look, and everything can be reached from the keyboard, all checked by the tests |
 | **Private by default** | Your book is kept in an encrypted project on your own computer |
 | **Works offline** | No account, no server, and your writing never leaves your computer. The one thing it asks the internet is whether there's a newer version, and you can turn that off |
 
-**Next for 1.0:** fixing what the beta's testing finds. See the [roadmap](ROADMAP.md).
+**Next:** fixes to 1.0 as they're found, then 1.1's page frames and ornaments. See the [roadmap](ROADMAP.md).
 
 ## What it won't do
 

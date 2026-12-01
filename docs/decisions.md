@@ -259,6 +259,23 @@ without scrolling past every check. The planning session listed ideas and left t
 - **The pages are fitted to the height as well as the width**, with a smallest size below which the window scrolls instead.
 - **The window starts at a size that fits its screen and is then remembered.** The smallest size is 760 by 480.
 
+### The first stable release, 1.0.0
+
+30 November 2026. After `1.0.0-beta.2` was installed on the owner's Windows computer and tried with a full-length book,
+**the owner said yes to releasing `1.0.0`.** The Release workflow is run by the planning session, and a version with no
+hyphen is published as a full release.
+
+- **Released before the build brief's own conditions were met.** [The brief](design/v1-build.md#from-alpha-to-10) asked for
+  KDP's previewer to take real files, and for the app to have been opened on Windows and a Mac. KDP's previewer has seen no
+  file, and nobody has reported opening it on a Mac. The [changelog](../CHANGELOG.md#not-verified-in-100) says what else
+  isn't verified.
+- **The workflow has to be run on the `v1.0` branch** while `main` holds an older version. When the beta.1 section above was
+  written, `main` said `0.1.0-alpha.0`; beta.1 has been merged into it since.
+- **Empty chapters are offered to be left out, not left out unasked.** A heading with no words may be wanted, as a divider
+  or a page still to be written. Nothing is remembered: opening the file again brings them back and offers again. Leaving
+  them out doesn't count as correcting the book, since no words go with them. Chapters added in Press and books from RT
+  Story Tracker aren't offered. Which headings count as front or back matter is unchanged.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind
