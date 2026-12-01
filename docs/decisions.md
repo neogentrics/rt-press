@@ -230,6 +230,52 @@ Small choices made while building, each open to change:
   to each book.
 - **Updates are looked for by itself** every six hours unless turned off in Preferences, as the other apps do.
 
+## After the beta
+
+### The second beta, 1.0.0-beta.2
+
+30 November 2026. The planning session asked for the fixes from the owner's testing of beta.1 to be prepared as
+`1.0.0-beta.2`. **The Release workflow is run only after the owner says go,** on the `v1.0` branch as before.
+
+### Which releases an installed copy hears of
+
+Decided 30 November 2026, on one of the two ways the planning session offered, after the owner's beta.1 on Windows
+answered *No published versions on GitHub*.
+
+- **A test build hears of test builds and releases. A finished release hears only of finished releases.** Otherwise
+  someone on 1.0.0 would be moved to the next beta without choosing it.
+- **The cause wasn't which list Press asked for.** Press already looked at pre-releases. It also named a channel,
+  `latest`, which made electron-updater accept only versions called after the channel. No channel is named now.
+
+### The window when it isn't maximised
+
+30 November 2026. The owner found the window awkward unless maximised: the settings were off screen, and no page showed
+without scrolling past every check. The planning session listed ideas and left the choice to the build.
+
+- **Two tabs beside the pages, *Book* and *Interior***, named by the two headings that were there, with the suite's class
+  names so its looks finish them. Settings changed less often are in groups that open. With this, the settings fit, so there
+  is **no handle to resize the column and no button to hide it**. Either can be added if the column is still in the way.
+- **What failed shows above the pages; the whole list is closed**, failures first when opened.
+- **The pages are fitted to the height as well as the width**, with a smallest size below which the window scrolls instead.
+- **The window starts at a size that fits its screen and is then remembered.** The smallest size is 760 by 480.
+
+### The first stable release, 1.0.0
+
+30 November 2026. After `1.0.0-beta.2` was installed on the owner's Windows computer and tried with a full-length book,
+**the owner said yes to releasing `1.0.0`.** The Release workflow is run by the planning session, and a version with no
+hyphen is published as a full release.
+
+- **Released before the build brief's own conditions were met.** [The brief](design/v1-build.md#from-alpha-to-10) asked for
+  KDP's previewer to take real files, and for the app to have been opened on Windows and a Mac. KDP's previewer has seen no
+  file, and nobody has reported opening it on a Mac. The [changelog](../CHANGELOG.md#not-verified-in-100) says what else
+  isn't verified.
+- **The workflow has to be run on the `v1.0` branch** while `main` holds an older version. When the beta.1 section above was
+  written, `main` said `0.1.0-alpha.0`; beta.1 has been merged into it since.
+- **Empty chapters are offered to be left out, not left out unasked.** A heading with no words may be wanted, as a divider
+  or a page still to be written. Nothing is remembered: opening the file again brings them back and offers again. Leaving
+  them out doesn't count as correcting the book, since no words go with them. Chapters added in Press and books from RT
+  Story Tracker aren't offered. Which headings count as front or back matter is unchanged.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind

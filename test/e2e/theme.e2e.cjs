@@ -9,7 +9,7 @@ const path = require('node:path');
 const { FOLDER, readSharedTheme, writeLock } = require('../../src/main/theme/loader');
 const { TOKENS, describeTheme, effectiveLook } = require('../../src/shared/themes');
 const measureContrast = require('./contrast.cjs');
-const { base, command, gone, launch, madeUpChapters, opened, packaged, root, textIs, unnamed, visible } = require('./harness.cjs');
+const { GROUPS, base, command, gone, interiorTab, launch, madeUpChapters, opened, packaged, root, textIs, unnamed, visible } = require('./harness.cjs');
 
 // A copy of the made-up themes, with a lock of its own.
 function themesCopy(name) {
@@ -52,6 +52,8 @@ async function withBook(window) {
   await window.click('#build');
   await window.waitForSelector('#results-title:has-text("Ready to save")', { timeout: 120000 });
   await window.waitForFunction(() => document.getElementById('page-right').naturalWidth > 0);
+  // The Interior tab with every group open holds the most kinds of text and box; its tabs show both states of a tab.
+  await interiorTab(window, ...GROUPS);
   await window.evaluate(() => { for (const id of ['checks-box', 'turns-box']) document.getElementById(id).open = true; });
 }
 
@@ -153,6 +155,7 @@ const HINTED = [
     await gone(window, '#pages');
   }],
   ['Save as my theme', async (window) => {
+    await interiorTab(window);
     await window.click('#theme-save');
     await visible(window, '#theme-saving');
   }, async (window) => {

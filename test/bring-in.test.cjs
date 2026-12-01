@@ -218,3 +218,27 @@ test('another book brings its own author; one without an author keeps the name t
   fresh.setDetails({ title: '', author: 'Typed First' });
   assert.equal(fresh.openFile(markdown('x.md', `---\nauthor: In The File\n---\n${story('ferryman')}`)).details.author, 'Typed First', 'what was typed before any book is kept');
 });
+
+test('headings with no words under them are named, and left out only when that is chosen; the file brings them back', () => {
+  const s = session();
+  const file = markdown('bare.md', '# One\n\nWords here.\n\n# Notes\n\n# Two\n\nMore words.\n\n# Further Reading\n');
+  const state = s.openFile(file);
+  assert.deepEqual(state.emptyChapters, ['Notes', 'Further Reading']);
+  assert.equal(state.chapters.length, 4, 'nothing is taken out unasked');
+  const after = s.leaveOutEmpty();
+  assert.deepEqual(after.chapters.map((c) => c.title), ['One', 'Two']);
+  assert.deepEqual([after.emptyChapters, after.report.leftOut], [[], ['Notes', 'Further Reading']]);
+  assert.equal(s.leaveOutEmpty().chapters.length, 2, 'asking again changes nothing');
+  // No words went, so bringing the file in again asks nothing, and the offer is made again.
+  const again = s.openFile(file);
+  assert.deepEqual([again.confirm, again.refreshed, again.chapters.length, again.emptyChapters.length, again.report.leftOut], [undefined, true, 4, 2, undefined]);
+  // A chapter added here is empty until it is written, and is not offered; nor is anything in a book from RT Story Tracker.
+  const added = s.addPage('chapter');
+  assert.deepEqual(added.emptyChapters, ['Notes', 'Further Reading']);
+  assert.equal(s.leaveOutEmpty().chapters.some((c) => c.id === added.page), true);
+  const tracked = session().openFile(rtbook('bare.rtbook', (book) => {
+    book.sections[1].document = { type: 'doc', content: [] };
+  }, 'tracker-bare'));
+  assert.equal(tracked.error, undefined, tracked.error);
+  assert.deepEqual(tracked.emptyChapters, []);
+});

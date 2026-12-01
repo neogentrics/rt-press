@@ -232,8 +232,10 @@ function runChecks(buffer, spec) {
       if (value + TOLERANCE_PT < outer) outerFailures.push({ page: page.number, message: `${label} ${inches(value)} in` });
     }
   }
-  if (required === null) results.push({ id: 'inside-margin', title: 'Inside margin fits the page count', ok: false, pages: [], summary: `KDP gives no inside margin for ${count} pages (it covers 24 to 828)` });
-  else results.push(result('inside-margin', 'Inside margin fits the page count', insideFailures, `inside margin is at least ${required} in on every page, as ${count} pages need`, `${count} pages need ${required} in inside; found ${insideFailures[0]?.message}`));
+  // Under 24 pages and over 828, KDP gives no inside margin. The page count has failed by then and says why, so there is no
+  // second row saying it again; nor one that passes, since no margin was checked. A count that fails only for its format or
+  // paper, such as a 30-page hardcover, still has a margin to be held to.
+  if (required !== null) results.push(result('inside-margin', 'Inside margin fits the page count', insideFailures, `inside margin is at least ${required} in on every page, as ${count} pages need`, `${count} pages need ${required} in inside; found ${insideFailures[0]?.message}`));
   results.push(result('outer-margins', 'Outside, top and bottom margins are enough', outerFailures, `at least ${outsideMargin(spec.bleed)} in on every page`, `at least ${outsideMargin(spec.bleed)} in is needed; found ${outerFailures[0]?.message}`));
   results.push(result('text-size', 'Text is at least 7 pt', smallText, smallest === Infinity ? 'no text' : `the smallest text is ${Math.round(smallest * 10) / 10} pt`, `text under ${FILE.min_text_pt} pt: ${smallText[0]?.message}`));
 

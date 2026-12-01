@@ -1,6 +1,6 @@
 # Setting the interior
 
-These settings are under **Interior**, beside your chapters.
+These settings are on the **Interior** tab, beside your pages. The ones changed less often are in groups that open: **Fonts and text**, **Chapter openers and running heads**, **House rules** and **Pages, page turns and margins**. The groups you leave open stay open next time.
 
 ## The book you're printing
 
@@ -23,7 +23,9 @@ Choosing a theme fills in the settings below. Change any of them, then use **Sav
 
 Once pages are showing, a change shows in them in a moment. That quick preview doesn't mend page turns or check the file: **Build the Interior** does.
 
-## The pages
+## Type, margins and page count
+
+These are in **Fonts and text** and **Pages, page turns and margins**, apart from the openers' own group.
 
 - **Body font**, **title font** and **subtitle font** can be any that comes with RT Press, or one on your computer that allows being put in a PDF. The large first letter of a chapter goes with the titles. Ornaments are set in Noto Sans Symbols 2.
 - If a book asks for Book Antiqua, Felix Titling or Segoe UI Symbol and your computer hasn't it, or it can't be put in a PDF, RT Press sets the book in an open stand-in (TeX Gyre Pagella, Cinzel or Noto Sans Symbols 2) and says so after the build.
@@ -49,4 +51,4 @@ Each is its own switch, and all are on to begin with:
 
 ## The book's language
 
-**Book language**, beside the title, sets how words break at line ends, which quotation marks your straight quotes become (for example “ ” in English, „ “ in German and « » in French), and the words RT Press prints itself, such as "Chapter" and the contents page's heading. Quotes you typed as curly marks are left as you typed them.
+**Book language**, on the **Book** tab, sets how words break at line ends, which quotation marks your straight quotes become (for example “ ” in English, „ “ in German and « » in French), and the words RT Press prints itself, such as "Chapter" and the contents page's heading. Quotes you typed as curly marks are left as you typed them.

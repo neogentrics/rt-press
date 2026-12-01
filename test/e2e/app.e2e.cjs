@@ -16,7 +16,7 @@ const { toText } = require('../../src/shared/page-text');
 const { fileIn, prepare } = require('../../src/main/typeset/bundled-fonts');
 const { bundledFamily } = require('../../src/shared/font-catalog');
 const { madeUpFont } = require('../helpers/font.cjs');
-const { base, command, configHome, crowdedLabels, gone, launch, madeUpChapters, opened, packaged, profile, root, shared, textIs, unnamed, visible } = require('./harness.cjs');
+const { GROUPS, base, bookTab, command, configHome, crowdedLabels, gone, interiorTab, launch, madeUpChapters, opened, packaged, profile, root, shared, textIs, unnamed, visible } = require('./harness.cjs');
 
 // A book from one file, in a profile of its own: opened, corrected, opened again, replaced by an .rtbook, and refreshed.
 async function bookFiles() {
@@ -136,6 +136,26 @@ async function bookFiles() {
     await window.click('#replace-yes');
     await window.waitForFunction(() => document.getElementById('title').value === 'The Lantern Road');
     await textIs(window, '#import-summary', /The Lantern Road\.md/);
+
+    // Headings with nothing under them are named in the notes, and left out only when that is chosen.
+    const bare = path.join(folder, 'Bare Headings.md');
+    fs.writeFileSync(bare, '# One\n\nWords here.\n\n# Notes\n\n# Two\n\nMore words.\n\n# Further Reading\n');
+    choose(bare);
+    await command(window, 'open-book');
+    await textIs(window, '#import-summary', /Bare Headings\.md/);
+    await bookTab(window);
+    await visible(window, '#leave-out-empty');
+    assert.equal(await window.locator('#chapters li').count(), 4, 'nothing is taken out unasked');
+    await textIs(window, '#empty-chapters-text', /^Capítulos sin texto: 2\./);
+    assert.match(await window.textContent('#import-notes-list'), /“Notes”, “Further Reading”/);
+    assert.deepEqual((await measureContrast(app, window)).failures, [], 'the offer meets WCAG AA');
+    assert.deepEqual(await unnamed(window), []);
+    await window.focus('#leave-out-empty');
+    await window.keyboard.press('Enter');
+    await window.waitForSelector('#empty-chapters', { state: 'hidden' });
+    assert.equal(await window.locator('#chapters li').count(), 2);
+    assert.match(await window.textContent('#import-notes-list'), /Omitidos.*“Notes”, “Further Reading”/s);
+    assert.equal(await window.evaluate(() => document.activeElement.id), 'import-notes-summary', 'the keyboard goes to the notes');
     assert.deepEqual(await window.evaluate(() => window.rtPressUntranslated()), [], 'nothing was left in English');
     assert.deepEqual(errors, []);
   } finally {
@@ -185,7 +205,7 @@ function pretendFonts() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onAppearance',
+      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');
@@ -248,6 +268,7 @@ function pretendFonts() {
     await window.waitForSelector('#chapters li');
     assert.equal(await window.locator('#chapters li').count(), 10);
     assert.match(await window.textContent('#import-summary'), /^10 chapters, /);
+    await bookTab(window);
     await window.fill('#title', 'A Made-Up Book');
     await window.fill('#author', 'A. Writer');
     await window.locator('#author').blur();
@@ -365,6 +386,7 @@ function pretendFonts() {
     assert.deepEqual((await window.evaluate(() => window.rtPress.getState())).keepList, []);
 
     // A choice KDP doesn't allow can't be made: hardcover has no standard colour.
+    await interiorTab(window);
     await window.selectOption('#format', 'hardcover');
     assert.equal(await window.locator('#paper option[value="standard-colour"]').count(), 0);
     await window.selectOption('#format', 'paperback');
@@ -419,6 +441,7 @@ function pretendFonts() {
     assert.equal(await window.locator('#body-font option[value="TeX Gyre Pagella"]').textContent(), 'TeX Gyre Pagella (stands in for Book Antiqua)');
     assert.equal(await window.locator('#body-font option[value="Noto Sans Symbols 2"]').count(), 0, 'the symbol font sets ornaments, not a book\'s text');
     // A font that may not go in a PDF is listed, can't be chosen, and says why. One that may is put in the PDF.
+    await interiorTab(window, 'fonts-box');
     if (!packaged) {
       for (const [family, , , why] of PRETEND) {
         const found = await window.$eval(`#body-font option[value="${family}"]`, (o) => [o.textContent, o.disabled, o.title]);
@@ -463,12 +486,18 @@ function pretendFonts() {
     // Changed, it can be saved under a name of the author's own, chosen again, and deleted.
     await window.evaluate(() => { for (const id of ['openers-box', 'rules-box']) document.getElementById(id).open = true; });
     assert.doesNotMatch(await window.textContent('#theme-about'), /Changed since/);
+    await interiorTab(window, 'openers-box');
     await window.selectOption('#chapter-label', 'roman');
     await textIs(window, '#theme-about', /Changed since you chose it/);
     assert.equal(await window.isVisible('#theme-delete'), false, 'a theme that comes with the app stays');
     await window.click('#theme-save');
     assert.deepEqual(await crowdedLabels(window, '#theme-saving'), [], 'nor in the question that saves a theme');
-    assert.deepEqual(await crowdedLabels(window, '.side'), [], 'nor beside the book');
+    for (const [tab, panel] of [['#tab-book', '#book'], ['#tab-interior', '#settings']]) {
+      await window.evaluate((groups) => { for (const id of groups) document.getElementById(id).open = true; }, GROUPS);
+      // The question that saves a theme is open over the window, so the tab is chosen without the pointer.
+      await window.evaluate((id) => document.querySelector(id).click(), tab);
+      assert.deepEqual(await crowdedLabels(window, panel), [], `nor beside the book, on ${panel}`);
+    }
     await window.fill('#theme-name', 'Plain');
     await window.click('#theme-save-yes');
     await textIs(window, '#theme-saving .problem', /Choose another/);
@@ -492,6 +521,7 @@ function pretendFonts() {
 
     // The book's pages: added where such a page goes, written, moved and taken out.
     const rows = () => window.$$eval('#pages-list li', (all) => all.map((li) => li.dataset.kind));
+    await bookTab(window);
     await window.click('#pages-open');
     await visible(window, '#pages');
     assert.deepEqual((await rows()).slice(0, 2), ['title-page', 'chapter']);
@@ -535,6 +565,7 @@ function pretendFonts() {
     await window.click('#pages-done');
     await gone(window, '#pages');
     // The title page's switch and its place in the list are one thing.
+    await interiorTab(window, 'turns-settings');
     await window.uncheck('#title-page');
     await window.waitForFunction(async () => !(await window.rtPress.getState()).pages.some((p) => p.kind === 'title-page'));
     await window.check('#title-page');
@@ -545,9 +576,12 @@ function pretendFonts() {
     for (const colorScheme of ['light', 'dark']) {
       await window.emulateMedia({ colorScheme });
       await window.evaluate(() => { for (const id of ['checks-box', 'turns-box']) document.getElementById(id).open = true; });
-      const main = await measureContrast(app, window);
-      assert.ok(main.measured > 60, `${colorScheme}: ${main.measured} pieces of text measured`);
-      assert.deepEqual(main.failures, [], `${colorScheme}: the window meets WCAG AA`);
+      for (const tab of ['#tab-book', '#tab-interior']) {
+        await window.click(tab);
+        const main = await measureContrast(app, window);
+        assert.ok(main.measured > 60, `${colorScheme} ${tab}: ${main.measured} pieces of text measured`);
+        assert.deepEqual(main.failures, [], `${colorScheme} ${tab}: the window meets WCAG AA`);
+      }
       for (const name of ['about', 'preferences', 'help-center', 'go-to', 'check-updates', 'book-pages']) {
         await command(window, name);
         await visible(window, 'dialog[open]');
@@ -600,8 +634,13 @@ function pretendFonts() {
     await window.click('#build');
     await window.waitForSelector('#results-title:has-text("Not ready to save")', { timeout: 120000 });
     assert.equal(await window.isDisabled('#export'), true, 'a file with a broken rule can\'t be saved');
-    assert.equal(await window.evaluate(() => document.getElementById('checks-box').open), true);
-    const broken = window.locator('#checks li[data-check="inside-margin"]');
+    // What failed shows without opening anything, the whole list stays closed, and in it what failed comes first.
+    assert.equal(await window.evaluate(() => document.getElementById('checks-box').open), false);
+    assert.equal(await window.isVisible('#check-failures'), true);
+    const kinds = await window.$$eval('#checks li', (all) => all.map((li) => li.className));
+    assert.deepEqual(kinds, [...kinds].sort((a, b) => ['fail', 'advice', 'pass'].indexOf(a) - ['fail', 'advice', 'pass'].indexOf(b)), 'failures first, then what to look at');
+    assert.deepEqual(await window.$$eval('#check-failures li', (all) => all.map((li) => li.dataset.check)), await window.$$eval('#checks li.fail', (all) => all.map((li) => li.dataset.check)));
+    const broken = window.locator('#check-failures li[data-check="inside-margin"]');
     assert.equal(await broken.getAttribute('class'), 'fail');
     assert.ok(await broken.locator('button.to-page').count() >= 1);
     const target = (await broken.locator('button.to-page').nth(1).textContent()).replace('Page ', '');
@@ -615,6 +654,10 @@ function pretendFonts() {
     for (const colorScheme of ['light', 'dark']) {
       await window.emulateMedia({ colorScheme });
       assert.deepEqual((await measureContrast(app, window)).failures, [], `${colorScheme}: a failed build meets WCAG AA`);
+      await window.click('#checks-box summary');
+      assert.equal(await window.isVisible('#check-failures'), false, 'open, the whole list holds the same rows');
+      assert.deepEqual((await measureContrast(app, window)).failures, [], `${colorScheme}: the whole list of a failed build meets WCAG AA`);
+      await window.click('#checks-box summary');
     }
     await window.emulateMedia({ colorScheme: null });
     await window.fill('#inside-margin', '');
@@ -623,14 +666,31 @@ function pretendFonts() {
     await window.waitForFunction(async () => (await window.rtPress.getState()).settings.pin_pages === null);
     await rebuild();
 
-    // Everything can be reached with the keyboard.
-    await window.evaluate(() => document.activeElement?.blur());
-    const reached = new Set();
-    for (let press = 0; press < 140; press += 1) {
-      await window.keyboard.press('Tab');
-      reached.add(await window.evaluate(() => document.activeElement?.id || document.activeElement?.tagName));
-    }
-    for (const id of ['import', 'build', 'export', 'tb-goto', 'tb-prefs', 'tb-help', 'title', 'subtitle', 'language', 'pages-open', 'book-theme', 'theme-save', 'running-heads', 'dash-stays', 'author', 'format', 'trim', 'paper', 'bleed', 'page-turns', 'pin-pages', 'next', 'last', 'goto']) assert.ok(reached.has(id), `Tab reaches #${id}: ${[...reached].join(' ')}`);
+    // Everything can be reached with the keyboard: Tab goes through the toolbar, the open tab and the pages, and the arrow keys
+    // choose the other tab without turning the pages.
+    const tabbed = async () => {
+      await window.evaluate(() => document.activeElement?.blur());
+      const reached = new Set();
+      for (let press = 0; press < 140; press += 1) {
+        await window.keyboard.press('Tab');
+        reached.add(await window.evaluate(() => document.activeElement?.id || document.activeElement?.tagName));
+      }
+      return reached;
+    };
+    const has = (reached, ids) => { for (const id of ids) assert.ok(reached.has(id), `Tab reaches #${id}: ${[...reached].join(' ')}`); };
+    await bookTab(window);
+    has(await tabbed(), ['import', 'build', 'export', 'tb-goto', 'tb-prefs', 'tb-help', 'tab-book', 'title', 'subtitle', 'author', 'language', 'pages-open', 'next', 'last', 'goto']);
+    await command(window, 'first-spread');
+    await window.focus('#tab-book');
+    const spreadBefore = await window.textContent('#spread-label');
+    await window.keyboard.press('ArrowRight');
+    assert.deepEqual(await window.evaluate(() => [document.activeElement.id, document.getElementById('settings').hidden, document.getElementById('book').hidden]), ['tab-interior', false, true]);
+    assert.equal(await window.textContent('#spread-label'), spreadBefore, 'the arrow that chose a tab turned no page');
+    await interiorTab(window, ...GROUPS);
+    has(await tabbed(), ['tab-interior', 'format', 'trim', 'paper', 'bleed', 'book-theme', 'theme-save', 'body-font', 'running-heads', 'dash-stays', 'page-turns', 'pin-pages', 'next']);
+    await window.focus('#tab-interior');
+    await window.keyboard.press('Home');
+    assert.equal(await window.evaluate(() => document.activeElement.id), 'tab-book');
 
     assert.deepEqual(errors, [], 'the window reported no errors');
 
@@ -730,7 +790,7 @@ function pretendFonts() {
     assert.deepEqual(spanish, ['Archivo', 'Edición', 'Ver', 'Ayuda']);
     assert.equal(await window.getAttribute('html', 'lang'), 'es');
     assert.equal(await window.getAttribute('#tb-prefs', 'aria-label'), 'Preferencias');
-    assert.match(await window.textContent('#settings'), /Interior.*Edición.*Tapa blanda.*Tamaño de corte/s);
+    assert.match(await window.textContent('.side'), /Interior.*Edición.*Tapa blanda.*Tamaño de corte/s);
     assert.match(await window.textContent('#chapters'), /Title 1.*palabras/s, 'the person\'s own words are left alone');
     await window.click('#build');
     await window.waitForSelector('#results-title:has-text("Listo para guardar")', { timeout: 120000 });
@@ -757,6 +817,7 @@ function pretendFonts() {
     await window.keyboard.press('Escape');
     await window.waitForSelector('#theme-menu', { state: 'hidden' });
     // The book's themes and pages, in Spanish too.
+    await interiorTab(window);
     await window.click('#theme-save');
     await visible(window, '#theme-saving');
     await window.click('#theme-save-yes');
@@ -767,6 +828,7 @@ function pretendFonts() {
     await window.selectOption('#running-heads', 'book');
     await textIs(window, '#theme-about', /Ha cambiado desde que lo elegiste/);
     await textIs(window, '#preview-note', /^Vista previa rápida/);
+    await bookTab(window);
     await window.click('#pages-open');
     await visible(window, '#pages');
     await window.selectOption('#page-kind', 'note');
@@ -781,6 +843,7 @@ function pretendFonts() {
     await window.waitForFunction(() => !document.querySelector('#pages-list li[data-kind="note"]'));
     await window.click('#pages-done');
     await gone(window, '#pages');
+    await interiorTab(window, 'openers-box');
     await window.selectOption('#running-heads', 'off');
     await command(window, 'tutorial');
     await window.click('#tour-start');

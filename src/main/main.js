@@ -9,6 +9,7 @@ const { launchPathFor, sharedFolder, writeInstalled } = require('./installed');
 const { buildMenu, commandList, runCommand } = require('./menu');
 const { hardenWindow } = require('./security');
 const { storageSelfCheck } = require('./self-check');
+const { keepWindowState, readWindowState, startBounds } = require('./window-state');
 const typesetter = require('./typesetter');
 const { FOLDER: THEME_FOLDER, readSharedTheme } = require('./theme/loader');
 const { RELEASES_URL, Updater } = require('./updater');
@@ -215,6 +216,7 @@ function registerBook() {
   handleBook('press:page-edit', (id, changes) => session.editPage(String(id), changes));
   handleBook('press:page-move', (id, by) => session.movePage(String(id), Number(by)));
   handleBook('press:page-remove', (id) => session.removePage(String(id)));
+  handleBook('press:leave-out-empty', () => session.leaveOutEmpty());
   handleBook('press:theme-apply', (id) => session.applyBookTheme(String(id)));
   handleBook('press:theme-save', (name) => session.saveBookTheme(String(name)));
   handleBook('press:theme-delete', (id) => session.deleteBookTheme(String(id)));
@@ -307,11 +309,16 @@ function recordInstalled() {
 }
 
 function createWindow() {
+  // Electron lets the screens be asked about only once the app is ready, so they are reached for here.
+  const { screen } = require('electron');
+  // The screens' own measure, which already takes their scaling into account. The main one comes first.
+  const main = screen.getPrimaryDisplay();
+  const areas = [main, ...screen.getAllDisplays().filter((display) => display.id !== main.id)].map((display) => display.workArea);
+  const start = startBounds(readWindowState(app.getPath('userData')), areas);
   const window = new BrowserWindow({
-    width: 1180,
-    height: 780,
-    minWidth: 900,
-    minHeight: 600,
+    ...start.bounds,
+    minWidth: start.minWidth,
+    minHeight: start.minHeight,
     show: false,
     title: 'RT Press',
     // Windows and Linux take the window's icon from here; macOS takes the app's own.
@@ -328,7 +335,11 @@ function createWindow() {
   window.webContents.on('did-finish-load', () => {
     if (sharedTheme.state === 'ready') window.webContents.insertCSS(sharedTheme.css);
   });
-  window.once('ready-to-show', () => window.show());
+  window.once('ready-to-show', () => {
+    if (start.maximized) window.maximize();
+    window.show();
+  });
+  keepWindowState(window, app.getPath('userData'));
   window.loadFile(path.join(__dirname, '..', '..', 'dist', 'renderer', 'index.html'));
   return window;
 }

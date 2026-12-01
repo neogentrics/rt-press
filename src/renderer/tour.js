@@ -2,6 +2,7 @@
 // and picked up where it was left, refused for good, or taken again from Help. The practice book is a project of its own, so
 // nothing in the tour can touch the person's own book. The welcome and the card are RT Markdown Reader's.
 import { $, h, openDialog, toast } from './dom.js';
+import { reveal } from './side.js';
 
 export const STEPS = [
   { title: 'A practice book', target: '#chapters', text: 'These are the practice book’s chapters. It is made up for the tutorial, so you can try anything without touching your own book.' },
@@ -34,6 +35,7 @@ export function createTour(host) {
     const step = STEPS[at];
     unmark();
     const target = document.querySelector(step.target);
+    reveal(target);
     if (target && !target.hidden) {
       target.classList.add('tour-target');
       target.scrollIntoView({ block: 'nearest' });

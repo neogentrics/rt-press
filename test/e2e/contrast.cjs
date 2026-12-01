@@ -71,8 +71,8 @@ function collect() {
       text = element.value || element.placeholder || '';
       const box = element.getBoundingClientRect();
       const px = (name) => parseFloat(style[name]) || 0;
-      // Inside the border and the padding, and short of a list's arrow.
-      if (text) boxes.push({ left: box.left + px('borderLeftWidth') + px('paddingLeft') + 1, right: box.right - px('borderRightWidth') - px('paddingRight') - (element.matches('select') ? 22 : 1), top: box.top + px('borderTopWidth') + px('paddingTop') + 1, bottom: box.bottom - px('borderBottomWidth') - px('paddingBottom') - 1 });
+      // Inside the border and the padding, and short of a list's arrow, or of the arrows a number box shows under the pointer.
+      if (text) boxes.push({ left: box.left + px('borderLeftWidth') + px('paddingLeft') + 1, right: box.right - px('borderRightWidth') - px('paddingRight') - (element.matches('select, input[type=number]') ? 22 : 1), top: box.top + px('borderTopWidth') + px('paddingTop') + 1, bottom: box.bottom - px('borderBottomWidth') - px('paddingBottom') - 1 });
     } else {
       for (const node of element.childNodes) {
         if (node.nodeType !== 3 || !node.nodeValue.trim()) continue;

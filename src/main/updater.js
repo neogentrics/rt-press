@@ -43,6 +43,27 @@ function compareVersions(a, b) {
 }
 
 const isNewer = (version, current) => compareVersions(version, current) > 0;
+// An alpha or a beta: a version with a part after a hyphen.
+const isTestBuild = (version) => String(version).split('+')[0].includes('-');
+
+// An installed test build looks at pre-releases, so it finds the next test build and then the release. A finished release looks
+// only at finished releases, so nobody is moved to a beta without choosing one.
+// The channel is left alone. Naming one ('latest') made electron-updater look only for versions called after it, such as
+// 1.0.0-latest.1, so no release matched. The file that describes a release is still latest.yml (the publish settings in
+// package.json): for a beta it asks for beta.yml first, then falls back to latest.yml.
+function configure(autoUpdater, version) {
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.allowPrerelease = isTestBuild(version);
+  autoUpdater.allowDowngrade = false;
+}
+
+// The same rule for the builds that only say a new version exists: the newest release in GitHub's list that this build may be told of.
+function newestRelease(releases, current) {
+  return releases
+    .filter((r) => !r.draft && /^v?\d+\.\d+\.\d+/.test(r.tag_name) && (isTestBuild(current) || (!r.prerelease && !isTestBuild(r.tag_name))))
+    .sort((a, b) => compareVersions(b.tag_name, a.tag_name))[0];
+}
 
 class Updater {
   // `autoCheck()` is asked before each check that happens by itself (never before one the person asks for), so turning the setting off
@@ -60,13 +81,7 @@ class Updater {
     this.running = true;
     if (canSelfUpdate()) {
       ({ autoUpdater: this.autoUpdater } = require('electron-updater'));
-      this.autoUpdater.autoDownload = true;
-      this.autoUpdater.autoInstallOnAppQuit = true;
-      // Test builds are published as pre-releases, so they must be looked at. The file that describes a release is always
-      // latest.yml, whatever the version is called (the publish settings in package.json say the same).
-      this.autoUpdater.allowPrerelease = true;
-      this.autoUpdater.channel = 'latest';
-      this.autoUpdater.allowDowngrade = false;
+      configure(this.autoUpdater, electron().app.getVersion());
       // The place updates come from is fixed: this project's GitHub Releases, as the publish settings in package.json say. Nothing in the
       // environment or the command line can change it (an earlier copy of this file let a variable name another server, which an
       // installed app has no use for and which could have been used to hand it a different "update").
@@ -104,8 +119,7 @@ class Updater {
       });
       if (response.status === 404) return { state: 'current' };
       if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
-      const releases = (await response.json()).filter((r) => !r.draft && /^v?\d+\.\d+\.\d+/.test(r.tag_name));
-      const newest = releases.sort((a, b) => compareVersions(b.tag_name, a.tag_name))[0];
+      const newest = newestRelease(await response.json(), electron().app.getVersion());
       if (!newest || !isNewer(newest.tag_name, electron().app.getVersion())) return { state: 'current' };
       const status = { state: 'available', version: String(newest.tag_name).replace(/^v/, ''), url: newest.html_url ?? RELEASES_URL };
       this.emit(status);
@@ -122,4 +136,4 @@ class Updater {
   }
 }
 
-module.exports = { RELEASES_URL, Updater, compareVersions, isNewer };
+module.exports = { RELEASES_URL, Updater, compareVersions, configure, isNewer, newestRelease };

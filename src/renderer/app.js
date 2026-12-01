@@ -12,6 +12,7 @@ import { openPages } from './pages-ui.js';
 import { createPalette } from './palette.js';
 import { openPreferences } from './prefs.js';
 import { createTour } from './tour.js';
+import { reveal, wireSide } from './side.js';
 import { drawToolbar } from './toolbar.js';
 import { checkForUpdates, updateBar } from './updates.js';
 
@@ -386,9 +387,18 @@ function showBook() {
   const notes = [];
   if (r?.warningCount) notes.push(...r.warnings);
   if (r?.quoteIssues) notes.push(`${r.quoteIssues} quotation marks look unpaired. They are set as written; check them in ${r.quoteIssueFiles.map((f) => `${f.file} (${f.count})`).join(', ')}.`);
-  $('import-notes').hidden = notes.length === 0;
-  set('import-notes-summary', `Notes from the import (${notes.length})`);
-  $('import-notes-list').replaceChildren(...notes.map((n) => Object.assign(document.createElement('li'), { textContent: n })));
+  const items = notes.map((n) => h('li', null, n));
+  // The chapters' names are the author's own words, so they stand apart from Press's, which are translated.
+  const named = (words, titles) => h('li', null, h('span', null, words), ' ', h('span', { translate: 'no' }, titles.map((title) => `“${title || '(untitled)'}”`).join(', ')));
+  const empty = state.emptyChapters ?? [];
+  if (empty.length) items.push(named('Chapters with a heading and no words under it:', empty));
+  if (r?.leftOut?.length) items.push(named('Left out, with no words under the heading. Open the file again to bring them back:', r.leftOut));
+  $('import-notes').hidden = items.length === 0;
+  set('import-notes-summary', `Notes from the import (${items.length})`);
+  $('import-notes-list').replaceChildren(...items);
+  // The offer stands outside the closed notes, where it is seen.
+  $('empty-chapters').hidden = !empty.length;
+  if (empty.length) set('empty-chapters-text', `Chapters with no words: ${empty.length}. The notes from the import name them.`);
   $('empty').hidden = state.hasBook;
   syncControls();
 }
@@ -407,13 +417,19 @@ function showBuild(build) {
     // Several reasons are shown one after another, each in the window's language.
     $('build-summary').replaceChildren(...(build.parts ?? [build.messages]).flatMap((part) => [h('span', null, part), ' ']));
     $('checks').replaceChildren();
+    $('check-failures').replaceChildren();
+    $('check-failures').hidden = true;
+    $('checks-box').hidden = true;
     $('turns-box').hidden = true;
+    $('main').scrollTop = 0;
     return;
   }
   const failed = build.checks.filter((c) => !c.ok);
   const advised = build.checks.filter((c) => c.advice);
   set('results-title', failed.length ? 'Not ready to save' : 'Ready to save');
-  $('checks-box').open = failed.length > 0;
+  // What failed is shown at once, and the whole list stays closed, so the pages are in sight under them.
+  $('checks-box').hidden = false;
+  $('checks-box').open = false;
   const seconds = ((build.timings.set + build.timings.preview + build.timings.check + build.timings.finish + (build.timings.repair ?? 0) + (build.timings.even ?? 0)) / 1000).toFixed(1);
   const r = build.repair;
   const added = r ? r.pagesAfter - r.pagesBefore : 0;
@@ -440,23 +456,27 @@ function showBuild(build) {
   $('build-summary').replaceChildren(...sentences.flatMap((sentence) => [h('span', null, sentence), ' ']));
   flags = new Map();
   for (const c of [...failed, ...advised]) for (const number of c.pages) flags.set(number, [...(flags.get(number) ?? []), { title: c.title, failed: !c.ok }]);
-  $('checks').replaceChildren(...build.checks.map(checkRow));
+  // In the whole list too, what failed comes first, then what there is to look at.
+  const rest = build.checks.filter((c) => c.ok && !c.advice);
+  $('checks').replaceChildren(...[...failed, ...advised.filter((c) => c.ok), ...rest].map((check, index) => checkRow(check, `check-title-${index}`)));
+  $('check-failures').replaceChildren(...failed.map((check, index) => checkRow(check, `failed-title-${index}`)));
+  $('check-failures').hidden = !failed.length;
   drawTurnsReport(build);
   showRefresh(build.refresh);
   pageCount = build.pages;
   pictures.clear();
   spread = 0;
   if (build.previewReady) showSpread();
+  $('main').scrollTop = 0;
 }
 
 // One check: whether it passed, failed or has something to look at, what it found, and a way to each page it found it on.
 const CHECK_STATES = { pass: ['✔', 'passed'], fail: ['✖', 'failed'], advice: ['⚠', 'to look at'] };
 const SHOWN_PAGES = 12;
-function checkRow(check, index) {
+function checkRow(check, title) {
   const state_ = !check.ok ? 'fail' : check.advice ? 'advice' : 'pass';
   const [sign, said] = CHECK_STATES[state_];
   const pages = state_ === 'pass' ? [] : check.pages;
-  const title = `check-title-${index}`;
   return h('li', { class: state_, 'data-check': check.id },
     h('span', { class: 'mark', role: 'img', 'aria-label': said }, sign), ' ',
     h('span', { id: title }, check.title), ': ',
@@ -467,6 +487,8 @@ function checkRow(check, index) {
 }
 
 function showPage(number) {
+  // With the whole list open the pages are far below it, so it closes.
+  $('checks-box').open = false;
   go(Math.floor(number / 2));
   $('preview').scrollIntoView({ block: 'nearest' });
 }
@@ -516,7 +538,7 @@ async function showSpread() {
     const found = (number && flags.get(number)) || [];
     $(`flags-${side}`).replaceChildren(...found.map((flag) => h('li', { class: flag.failed ? 'fail' : 'advice' }, h('span', { 'aria-hidden': 'true' }, flag.failed ? '✖ ' : '⚠ '), h('span', null, flag.title))));
     $(`page-${side}`).parentElement.classList.toggle('flagged', found.some((flag) => flag.failed));
-    $(`cap-${side}`).parentElement.classList.toggle('blank', !number);
+    $(`page-${side}`).parentElement.classList.toggle('blank', !number);
   }
   const shown = [left, right].filter(Boolean);
   set('spread-label', `Pages ${shown.join('–')} of ${pageCount}`);
@@ -583,6 +605,18 @@ async function bringIn(ask) {
   $('step').replaceChildren(...said.flatMap((sentence) => [h('span', null, sentence), ' ']));
 }
 
+async function leaveOutEmpty() {
+  const result = await window.rtPress.leaveOutEmpty();
+  if (result.error) {
+    toast(result.error);
+    return;
+  }
+  takeState(result);
+  // The button has gone: the notes open on what was left out, and the keyboard goes to them.
+  $('import-notes').open = true;
+  $('import-notes-summary').focus();
+}
+
 const importChapters = () => bringIn((confirmed) => window.rtPress.importChapters(confirmed));
 const openBook = () => bringIn((confirmed) => window.rtPress.openBookFile(confirmed));
 
@@ -614,6 +648,8 @@ async function saveSettings() {
   if (result.error) {
     $('settings-error').hidden = false;
     $('settings-error').replaceChildren(...(result.problems?.map((p) => p.message) ?? [result.error]).flatMap((message) => [h('span', null, message), ' ']));
+    // It stands under the trim and paper, which may be out of sight when the change was made further down.
+    $('settings-error').scrollIntoView({ block: 'nearest' });
     return;
   }
   $('settings-error').hidden = true;
@@ -672,6 +708,7 @@ function goToPlace(place) {
     return;
   }
   const item = $(`chapter-${place.id}`);
+  reveal(item);
   item?.scrollIntoView({ block: 'center' });
   item?.focus();
   toast('Build the interior to go to its pages.');
@@ -739,8 +776,15 @@ function run(command) {
 function wire() {
   $('import-empty').addEventListener('click', () => run('import-chapters'));
   $('open-empty').addEventListener('click', () => run('open-book'));
+  wireSide();
+  // The pages are sized to the space they have, which needs their shape.
+  for (const side of ['left', 'right']) {
+    const img = $(`page-${side}`);
+    img.addEventListener('load', () => img.closest('.spread').style.setProperty('--page-ratio', String(img.naturalWidth / img.naturalHeight)));
+  }
   for (const id of ['title', 'subtitle', 'author']) $(id).addEventListener('change', saveDetails);
   $('pages-open').addEventListener('click', () => run('book-pages'));
+  $('leave-out-empty').addEventListener('click', leaveOutEmpty);
   $('book-theme').addEventListener('change', () => chooseBookTheme($('book-theme').value));
   $('theme-save').addEventListener('click', saveTheme);
   $('theme-delete').addEventListener('click', deleteTheme);

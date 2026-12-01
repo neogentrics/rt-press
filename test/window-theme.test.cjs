@@ -164,7 +164,8 @@ test('the window\'s stylesheet takes every colour from the suite\'s tokens', () 
   // The one setting of a look that Press changes: how much of a Glass pane is its own colour. It is a share, not a colour.
   assert.deepEqual([...rest.matchAll(/^\s*(--[a-z0-9-]+):\s*([^;]+);/gm)].map((m) => `${m[1]}: ${m[2]}`), ['--g-pane: 94%'], 'no colour is defined anywhere else');
   assert.match(fs.readFileSync(path.join(root, 'src', 'theme', 'glass.css'), 'utf8'), /var\(--g-pane\)/, 'the Glass look still has that setting');
-  for (const [, name] of rest.matchAll(/var\((--[a-z0-9-]+)/g)) assert.ok(TOKENS.includes(name), `${name} is not one of the suite's tokens`);
+  // One variable is a measure, not a colour: the printed page's width to its height, which the window sets from the page itself.
+  for (const [, name] of rest.matchAll(/var\((--[a-z0-9-]+)/g)) assert.ok(TOKENS.includes(name) || name === '--page-ratio', `${name} is not one of the suite's tokens`);
   // The one colour written out is the paper under the picture of a printed page.
   const literal = [...rest.matchAll(/#[0-9a-fA-F]{3,8}\b(?![^{};]*\{)|\b(?:rgba?|hsla?|oklch|oklab)\(|\b(?:Canvas|CanvasText|Mark)\b/g)].map((m) => m[0]);
   assert.deepEqual(literal, ['#fff']);

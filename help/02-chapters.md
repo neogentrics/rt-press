@@ -29,6 +29,10 @@ If a quotation mark has no partner, the import says which chapter it is in.
 
 Your Word, Markdown and EPUB files are only read. RT Press never changes them.
 
+## Empty chapters
+
+In a book from one file, a heading with no words under it comes in as a chapter, and would print as a title with nothing under it. **Notes from the import** names each one, and **Leave out empty chapters**, on the Book tab, takes them all out. Your file isn't changed, and opening it again brings them back. To take out just one, or an empty page of front or back matter such as one headed *Epilogue*, use [Pages and Their Order…](#do=book-pages). In a folder of chapters, a file with no text is left out for you, and the notes say so.
+
 ## Correcting words here
 
 A book from files can be corrected in [Pages and Their Order…](#do=book-pages). If you then bring the file in again, RT Press asks first, because the file's words replace your corrections.

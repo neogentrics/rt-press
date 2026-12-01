@@ -29,6 +29,7 @@ contextBridge.exposeInMainWorld('rtPress', {
   editPage: (id, changes) => call('press:page-edit', id, changes),
   movePage: (id, by) => call('press:page-move', id, by),
   removePage: (id) => call('press:page-remove', id),
+  leaveOutEmpty: () => call('press:leave-out-empty'),
   applyBookTheme: (id) => call('press:theme-apply', id),
   saveBookTheme: (name) => call('press:theme-save', name),
   deleteBookTheme: (id) => call('press:theme-delete', id),

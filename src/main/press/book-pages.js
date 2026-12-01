@@ -170,6 +170,20 @@ function removePage(book, id) {
   return checked({ ...book, sections: book.sections.filter((s) => s.id !== id) });
 }
 
+// Chapters from a file that are a heading with nothing under it, which would print as a title on an otherwise empty page. A
+// chapter added here is the author's to fill, and an RT Story Tracker book is changed there. A book keeps one chapter at least.
+function emptyChapters(book) {
+  if (book?.source?.type !== 'files') return [];
+  const chapters = book.sections.filter((s) => s.type === 'chapter');
+  const bare = chapters.filter((s) => !s.own && !textOfNode(s.document).trim());
+  return bare.length < chapters.length ? bare : [];
+}
+
+function leaveOut(book, sections) {
+  const gone = new Set(sections.map((s) => s.id));
+  return checked({ ...book, sections: book.sections.filter((s) => !gone.has(s.id)) });
+}
+
 // The title page and the contents page follow their switches: on adds the page where it goes (if the book has none of that
 // kind), off takes out the one Press added. A page of that kind the book came with is left alone.
 function followSwitches(book, { title_page: titlePage, contents }) {
@@ -204,4 +218,4 @@ function keepOwnPages(before, fresh) {
   return checked({ ...fresh, sections });
 }
 
-module.exports = { ADDABLE, BACK, FRONT, GENERATED, MATTER_KINDS, addPage, editPage, editable, followSwitches, insertIndex, keepOwnPages, movePage, outline, readOnlySource, readPage, removePage };
+module.exports = { ADDABLE, BACK, FRONT, GENERATED, MATTER_KINDS, addPage, editPage, editable, emptyChapters, followSwitches, insertIndex, keepOwnPages, leaveOut, movePage, outline, readOnlySource, readPage, removePage };
