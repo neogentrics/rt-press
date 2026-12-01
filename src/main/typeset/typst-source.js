@@ -11,10 +11,12 @@
 //    paragraph is not indented either, and after an in-story document it is
 //  - the book ends on a blank even-numbered page (or on a page count the caller pins, for a printed spine)
 //  - a chapter's heading (label, title, subtitle, mark) takes a whole number of lines, so the lines beneath it sit on the pitch
+//  - a frame, if the theme has one, is drawn behind every page, mirrored on left and right pages
 //  - a running head stands only on a page that carries on: never on a section's first page or on a blank one
 const { validateBook } = require('../../shared/book-model');
 const { chapterLabel } = require('../../shared/languages');
 const { validateTheme, withDefaults } = require('../../shared/theme');
+const { frameShapes, framed } = require('../../shared/page-frame');
 
 // A line box is this much of the type size above the baseline and the rest of the pitch below it, so every line is one pitch
 // tall and lines, paragraphs and blocks stack on the pitch with no leading or spacing to add up.
@@ -27,6 +29,27 @@ const round = (n) => Math.round(n * 1000) / 1000;
 const pt = (n) => `${round(n)}pt`;
 const inch = (n) => `${round(n)}in`;
 const color = (hex) => `rgb("${hex}")`;
+
+// The frame behind each page, as Typst code. Its lines are given from the corner of the trimmed page; the typesetter draws a
+// page's background from the corner of the whole page, so the bleed is added.
+function frameBackground(theme, bleed_in) {
+  if (!framed(theme.frame)) return '';
+  const offset = bleed_in * 72;
+  const at = ([x, y]) => `(${pt(x + offset)}, ${pt(y + offset)})`;
+  const drawn = (recto) => frameShapes(theme.frame, theme.trim, recto).map(({ points, closed, weight_pt }) => {
+    const [first, ...rest] = points;
+    return `place(top + left, curve(stroke: ${pt(weight_pt)} + black, curve.move(${at(first)}), ${rest.map((p) => `curve.line(${at(p)})`).join(', ')}${closed ? ', curve.close()' : ''}))`;
+  }).join('\n    ');
+  const shown = theme.frame.onBlank ? 'true' : 'not place-of(here().page()).blank';
+  return `
+  background: context if ${shown} {
+    if calc.odd(here().page()) {
+    ${drawn(true)}
+    } else {
+    ${drawn(false)}
+    }
+  },`;
+}
 
 // A Typst string. Inside one, only a backslash and a double quote need care; every other character is itself.
 function str(text) {
@@ -331,7 +354,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     .replace(/\bPITCH\b/g, pt(bodyPitch));
   out.push(`#set document(title: ${str(book.title)})`);
   out.push(preamble);
-  out.push(`#set page(width: ${inch(theme.trim.width_in)}, height: ${inch(theme.trim.height_in)}, margin: (inside: ${inch(theme.margins.inside_in)}, outside: ${inch(theme.margins.outside_in)}, top: ${inch(theme.margins.top_in)}, bottom: ${inch(theme.margins.bottom_in)}), binding: left,${bleed_in > 0 ? ` bleed: ${inch(bleed_in)},` : ''}${header ? ` header-ascent: ${pt(HEAD_GAP_PT)},` : ''}${header}
+  out.push(`#set page(width: ${inch(theme.trim.width_in)}, height: ${inch(theme.trim.height_in)}, margin: (inside: ${inch(theme.margins.inside_in)}, outside: ${inch(theme.margins.outside_in)}, top: ${inch(theme.margins.top_in)}, bottom: ${inch(theme.margins.bottom_in)}), binding: left,${bleed_in > 0 ? ` bleed: ${inch(bleed_in)},` : ''}${header ? ` header-ascent: ${pt(HEAD_GAP_PT)},` : ''}${header}${frameBackground(theme, bleed_in)}
   footer: ${footer})`);
   out.push(`#set text(font: ${fonts.body}, size: ${pt(theme.body.size_pt)}, lang: ${str(book.language || 'en')}, hyphenate: ${theme.body.hyphenate}, top-edge: ${pt(LINE_TOP_EM * theme.body.size_pt)}, bottom-edge: ${pt(-(bodyPitch - LINE_TOP_EM * theme.body.size_pt))})`);
   out.push(`#set par(justify: ${theme.body.justify}, leading: 0pt, spacing: 0pt, first-line-indent: (amount: ${inch(theme.body.first_line_indent_in)}, all: true))`);
@@ -598,4 +621,4 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   return { source: `${out.join('\n\n')}\n`, units, notes: [...new Set(notes)], fontFamilies: [...used], uses: [...fontUse.values()] };
 }
 
-module.exports = { generateTypst, splitContent, str, tie };
+module.exports = { HEAD_GAP_PT, LINE_TOP_EM, generateTypst, splitContent, str, tie };

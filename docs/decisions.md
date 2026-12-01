@@ -276,6 +276,20 @@ hyphen is published as a full release.
   them out doesn't count as correcting the book, since no words go with them. Chapters added in Press and books from RT
   Story Tracker aren't offered. Which headings count as front or back matter is unchanged.
 
+## 1.1
+
+### Page frames, the first step
+
+✅ The build session's choices, 1 December 2026, open to the owner. The whole design is in [frames](design/frames.md).
+
+- **Margins make way for a frame.** The other choice was to refuse a frame that doesn't fit, but three of the four margins
+  can't be set, so there would have been nothing to do about the refusal. An inside margin the author set is the exception:
+  it is theirs, and the build says what the frame needs.
+- **The drawn styles are plain ones:** one line, two lines and corners. A particular design is artwork, which is the next
+  kind of frame to be built.
+- **A frame belongs to the book's design,** so a book theme can hold one. None of the five that come with RT Press does.
+- **Frames on blank pages are a house rule of their own,** beside page numbers on blank pages.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind

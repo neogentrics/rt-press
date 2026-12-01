@@ -10,6 +10,7 @@
 //   subtitle    the line under a chapter's or a page's title, where it has one
 //   chapterLabel what stands over a chapter's title: nothing, its number, or the word and the number
 //   opener      a mark under a chapter's heading, and whether the heading takes a whole number of lines
+//   frame       lines round every page, mirrored on left and right pages (see page-frame.js)
 //   runningHeads the line at the top of the pages that carry on: the author on the left, the book or the chapter on the right
 //   dropCap     the large first letter of a chapter
 //   sceneBreak  what stands between two scenes
@@ -21,6 +22,7 @@
 //   roles       a look for each role a paragraph may carry (see book-model.js): { align, size_pt, font, italic, color,
 //               space_before_pt, space_after_pt, first_line_indent_in, letter_spacing_pt, line_pt, keep_with_next }; all optional
 const { CHAPTER_LABELS } = require('./languages');
+const { FRAME_STYLES } = require('./page-frame');
 
 const FORMAT = 1;
 
@@ -35,6 +37,7 @@ const DEFAULT_THEME = Object.freeze({
   subtitle: { size_pt: 12, color: '#000000', italic: true, space_before_pt: 4 },
   chapterLabel: { format: 'none', size_pt: 11, color: '#000000', letter_spacing_pt: 2, uppercase: true, space_after_pt: 4 },
   opener: { ornament: '', wholeLines: true },
+  frame: { style: 'none', weight_pt: 1, spine_in: 0.625, outside_in: 0.375, top_in: 0.375, bottom_in: 0.375, onBlank: true },
   runningHeads: { mode: 'off', style: 'caps', size_pt: 9, author: '', title: '' },
   dropCap: { enabled: false, lines: 3, size_pt: 40, color: '#000000' },
   sceneBreak: { text: '* * *', size_pt: 11, color: '#000000', space_before_pt: 6, space_after_pt: 6 },
@@ -152,6 +155,11 @@ function validateTheme(theme) {
   need('chapterLabel.uppercase', typeof theme.chapterLabel?.uppercase === 'boolean', 'uppercase is on or off');
   need('chapterLabel.space_after_pt', isNumber(theme.chapterLabel?.space_after_pt, 0, 200), 'space is 0 to 200 points');
   need('opener.ornament', typeof theme.opener?.ornament === 'string', 'an ornament is text (it may be empty)');
+  need('frame.style', FRAME_STYLES.includes(theme.frame?.style), `a frame is ${FRAME_STYLES.join(', ')}`);
+  // KDP's thinnest line. How near an edge a frame may stand is the printer's rule too, and the finished file is checked for it.
+  need('frame.weight_pt', isNumber(theme.frame?.weight_pt, 0.75, 4), 'a frame’s line is 0.75 to 4 points');
+  for (const side of ['spine_in', 'outside_in', 'top_in', 'bottom_in']) need(`frame.${side}`, isNumber(theme.frame?.[side], 0, 1.5), 'a frame stands 0 to 1.5 in from an edge');
+  need('frame.onBlank', typeof theme.frame?.onBlank === 'boolean', 'a frame on blank pages is on or off');
   need('opener.wholeLines', typeof theme.opener?.wholeLines === 'boolean', 'whole lines is on or off');
   need('runningHeads.mode', HEAD_MODES.includes(theme.runningHeads?.mode), `running heads are ${HEAD_MODES.join(', ')}`);
   need('runningHeads.style', HEAD_STYLES.includes(theme.runningHeads?.style), `running heads are set in ${HEAD_STYLES.join(' or ')}`);

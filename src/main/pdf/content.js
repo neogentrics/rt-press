@@ -1,6 +1,6 @@
 'use strict';
 // Where a page's marks are, and what they are. Reads a page's content stream and gives the box around everything drawn (text,
-// lines, fills, pictures), the size of its smallest text, how sharp each picture is where it is drawn, the lines drawn and how
+// lines to their full thickness, fills, pictures), the size of its smallest text, how sharp each picture is where it is drawn, the lines drawn and how
 // thick, the faintest grey filled, and whether any text is there but not shown. It follows the drawing state (transforms, text matrices, font widths) but is not
 // a renderer: a glyph is taken to reach 0.8 of its size above the baseline and 0.2 below it, and a clipping path is ignored.
 const { PdfString, parseValue } = require('./read');
@@ -107,26 +107,48 @@ function measureStream(doc, data, resources, matrix, out, depth) {
   let fill = 1; // how dark the fill colour is; black to begin with
   let render = 0; // how text is painted; 3 is not at all
   let path = new Box();
-  let current = [0, 0];
+  let segments = []; // each straight run or curve of the path, as the box round it
+  let current = null;
+  let start = null;
   const operands = [];
   const seenFonts = new Set();
 
-  const point = (x, y) => {
-    const [px, py] = apply(ctm, x, y);
-    path.add(px, py);
-    current = [x, y];
+  // Adds points to the path. With `drawn`, the line from the last point through them is one segment of it.
+  const reach = (points, drawn) => {
+    const segment = new Box();
+    if (drawn && current) segment.add(...current);
+    for (const [x, y] of points) {
+      current = apply(ctm, x, y);
+      path.add(...current);
+      segment.add(...current);
+    }
+    if (drawn) segments.push(segment);
+    else start = current;
+  };
+  const close = () => {
+    if (!current || !start || (current[0] === start[0] && current[1] === start[1])) return;
+    const segment = new Box();
+    segment.add(...current);
+    segment.add(...start);
+    segments.push(segment);
+    current = start;
   };
   const paint = ({ stroked = false, filled = false } = {}) => {
     if (!path.empty) {
-      out.box.add(path.x0, path.y0);
-      out.box.add(path.x1, path.y1);
+      // A line's width as it is drawn: the width set, scaled as the page is. Half of it stands outside the path it follows.
+      const widthPt = lineWidth * Math.sqrt(Math.abs(ctm[0] * ctm[3] - ctm[1] * ctm[2]));
+      const half = stroked ? widthPt / 2 : 0;
+      out.box.add(path.x0 - half, path.y0 - half);
+      out.box.add(path.x1 + half, path.y1 + half);
       out.marks += 1;
       out.shapes += 1;
-      // A line's width as it is drawn: the width set, scaled as the page is.
-      if (stroked && out.strokes.length < 500) out.strokes.push({ widthPt: lineWidth * Math.sqrt(Math.abs(ctm[0] * ctm[3] - ctm[1] * ctm[2])), box: { x0: path.x0, y0: path.y0, x1: path.x1, y1: path.y1 } });
+      if (stroked && out.strokes.length < 500) out.strokes.push({ widthPt, filled, box: { x0: path.x0, y0: path.y0, x1: path.x1, y1: path.y1 }, segments: segments.map(({ x0, y0, x1, y1 }) => ({ x0, y0, x1, y1 })) });
       if (filled && fill !== null && fill > 0.001 && (out.faintestFill === null || fill < out.faintestFill)) out.faintestFill = fill;
     }
     path = new Box();
+    segments = [];
+    current = null;
+    start = null;
   };
   const show = (str) => {
     const bytes = str.bytes;
@@ -143,6 +165,7 @@ function measureStream(doc, data, resources, matrix, out, depth) {
       for (const [x, y] of [[0, -DESCENT * size + rise], [advance, ASCENT * size + rise]]) {
         const [px, py] = apply(m, x, y);
         out.box.add(px, py);
+        out.textBox.add(px, py);
       }
       out.marks += 1;
       if (size_ > 0 && (out.minTextPt === null || size_ < out.minTextPt)) out.minTextPt = size_;
@@ -215,16 +238,24 @@ function measureStream(doc, data, resources, matrix, out, depth) {
           else if (typeof item === 'number') tm = mul([1, 0, 0, 1, (-item / 1000) * size * scale, 0], tm);
         }
         break;
-      case 'm': point(n[0], n[1]); break;
-      case 'l': point(n[0], n[1]); break;
-      case 'c': point(n[0], n[1]); point(n[2], n[3]); point(n[4], n[5]); break;
-      case 'v': point(n[0], n[1]); point(n[2], n[3]); break;
-      case 'y': point(n[0], n[1]); point(n[2], n[3]); break;
-      case 're': point(n[0], n[1]); point(n[0] + n[2], n[1] + n[3]); break;
-      case 'S': case 's': paint({ stroked: true }); break;
+      case 'm': reach([[n[0], n[1]]], false); break;
+      case 'l': reach([[n[0], n[1]]], true); break;
+      case 'c': reach([[n[0], n[1]], [n[2], n[3]], [n[4], n[5]]], true); break;
+      case 'v': case 'y': reach([[n[0], n[1]], [n[2], n[3]]], true); break;
+      case 're': {
+        const [x, y, w, h] = n;
+        reach([[x, y]], false);
+        for (const corner of [[x + w, y], [x + w, y + h], [x, y + h]]) reach([corner], true);
+        close();
+        break;
+      }
+      case 'h': close(); break;
+      case 'S': paint({ stroked: true }); break;
+      case 's': close(); paint({ stroked: true }); break;
       case 'f': case 'F': case 'f*': paint({ filled: true }); break;
-      case 'B': case 'B*': case 'b': case 'b*': paint({ stroked: true, filled: true }); break;
-      case 'n': path = new Box(); break;
+      case 'B': case 'B*': paint({ stroked: true, filled: true }); break;
+      case 'b': case 'b*': close(); paint({ stroked: true, filled: true }); break;
+      case 'n': path = new Box(); segments = []; current = null; start = null; break;
       case 'Do': {
         const xobject = doc.resolve(xobjects[operands[0]?.name]);
         const kind = doc.resolve(xobject?.dict?.Subtype)?.name;
@@ -246,16 +277,19 @@ function measureStream(doc, data, resources, matrix, out, depth) {
   }
 }
 
-// Returns { box, minTextPt, marks, pictures: [{ dpi }], strokes: [{ widthPt, box }], faintestFill, hiddenText }.
+// Returns { box, textBox, minTextPt, marks, shapes, pictures: [{ dpi }], strokes: [{ widthPt, filled, box, segments }],
+// faintestFill, hiddenText }. `box` is round everything drawn, `textBox` round the text alone; a stroke's own `box` and
+// `segments` follow its path, without its thickness.
 function pageMarks(doc, page) {
-  const out = { box: new Box(), minTextPt: null, marks: 0, shapes: 0, pictures: [], strokes: [], faintestFill: null, hiddenText: false };
+  const out = { box: new Box(), textBox: new Box(), minTextPt: null, marks: 0, shapes: 0, pictures: [], strokes: [], faintestFill: null, hiddenText: false };
   const contents = doc.resolve(page.dict.Contents);
   const streams = (Array.isArray(contents) ? contents : [contents]).map((c) => doc.data(c)).filter(Boolean);
   if (streams.length) {
     const joined = Buffer.concat(streams.flatMap((d) => [d, Buffer.from('\n')]));
     measureStream(doc, joined, page.resources, [1, 0, 0, 1, 0, 0], out, 0);
   }
-  return { ...out, box: out.box.empty ? null : { x0: out.box.x0, y0: out.box.y0, x1: out.box.x1, y1: out.box.y1 } };
+  const plain = ({ empty, x0, y0, x1, y1 }) => (empty ? null : { x0, y0, x1, y1 });
+  return { ...out, box: plain(out.box), textBox: plain(out.textBox) };
 }
 
 module.exports = { pageMarks };

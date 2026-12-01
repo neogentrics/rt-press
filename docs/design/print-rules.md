@@ -140,4 +140,4 @@ across a page turn are pointed out after a build. Press also keeps words whole a
 | Curly quotes everywhere, and every quote paired | Quote check |
 | No character falls back to another font | Missing-glyph check (stops the build) |
 | Page numbers on the outside edge | Folio position |
-| A page frame stays clear of the spine | Frame clearance (0.625 in by default) |
+| A page frame stays clear of the spine | Frame clearance (0.625 in by default; never less than KDP's inside margin for the page count). 1.1, [frames](frames.md) |

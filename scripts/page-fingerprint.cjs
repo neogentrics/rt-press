@@ -39,6 +39,7 @@ const BOOKS = [
   ...STARTER_THEMES.map((theme) => ({ name: `theme ${theme.id}`, settings: { ...theme.design, book_theme: theme.id, contents: true, page_turns: 'keep' } })),
   { name: 'hardcover, pinned, pages may be added', settings: { format: 'hardcover', paper: 'black-cream', bleed: false, pin_pages: 120, page_turns: 'grow', contents: true } },
   { name: 'a custom size, in French', settings: { trim: { width_in: 5.2, height_in: 8.1, custom: true }, language: 'fr', running_heads: 'chapter', contents: true } },
+  { name: 'framed, with running heads', settings: { frame_style: 'double', running_heads: 'book', contents: true, page_turns: 'keep' } },
 ];
 
 // Every line of a page as [height, start, words], to a tenth of a point.

@@ -3,6 +3,7 @@
 // choosing one fills the settings in, any of them can then be changed, and the result can be saved as the author's own. The
 // settings a book keeps are always the values themselves: a theme that is later changed or deleted never changes a book.
 const { CHAPTER_LABELS } = require('./languages');
+const { FRAME_STYLES } = require('./page-frame');
 
 const number = (min, max) => (value) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 const whole = (min, max) => (value) => Number.isInteger(value) && value >= min && value <= max;
@@ -33,6 +34,10 @@ const DESIGN = {
   folio_dashes: [false, onOff, 'dashes round the page number is on or off'],
   running_heads: ['off', oneOf('off', 'book', 'chapter'), 'running heads are off, or name the book or the chapter'],
   head_style: ['caps', oneOf('caps', 'italic'), 'running heads are set in capitals or italic'],
+  frame_style: ['none', oneOf(...FRAME_STYLES), 'a page frame is none, one line, two lines or corners'],
+  frame_weight_pt: [1, number(0.75, 4), 'a frame’s line is 0.75 to 4 points'],
+  frame_spine_in: [0.625, number(0.375, 1.25), 'a frame stands 0.375 to 1.25 in from the spine'],
+  frame_edge_in: [0.375, number(0.25, 1.25), 'a frame stands 0.25 to 1.25 in from the other edges'],
 };
 
 const DESIGN_KEYS = Object.keys(DESIGN);

@@ -7,6 +7,12 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+### Towards 1.1
+- **Page frames, in the engine only: there is nothing to choose them with in the window yet.** One line, two lines or
+  corners, mirrored on left and right pages and kept clear of the spine, with the margins widened as far as the words need.
+  See [the design](docs/design/frames.md).
+- **The margin checks measure a line to its full thickness**, not along its middle. No book made by 1.0 draws a line.
+
 ### Known problem
 - **Asked again once an update is ready, *Help → Check for Updates…* says it is still downloading.** The bar above the page
   is right: it says the version is ready, with *Restart to update*. Seen with beta.2's Linux AppImage; 1.0.0 has the same

@@ -5,7 +5,9 @@
 const { DEFAULT_DESIGN, DESIGN_KEYS, designOf, validateDesign } = require('../../shared/book-themes');
 const { DEFAULT_FAMILY: FAMILY, ORNAMENT_FAMILY } = require('../../shared/font-catalog');
 const { BOOK_LANGUAGES } = require('../../shared/languages');
-const { BLEED_IN, FORMATS, PAPERS, insideMargin, isCustomPaperbackTrim, pageLimits } = require('../../shared/print-rules');
+const { BLEED_IN, FORMATS, PAPERS, insideMargin, isCustomPaperbackTrim, outsideMargin, pageLimits } = require('../../shared/print-rules');
+const { frameRoom } = require('../../shared/page-frame');
+const { HEAD_GAP_PT, LINE_TOP_EM } = require('../typeset/typst-source');
 const { withDefaults, validateTheme } = require('../../shared/theme');
 
 
@@ -24,6 +26,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   titles_on_right: true,
   end_blank_even: true,
   blank_folios: true,
+  frame_on_blank: true,
   dash_stays: true,
   title_page: true,
   contents: false,
@@ -92,12 +95,18 @@ function validateSettings(settings) {
   for (const problem of validateDesign(designOf(settings))) problems.push(problem);
   need('book_theme', typeof settings.book_theme === 'string' && settings.book_theme.length <= 60, 'a book theme is a name');
   need('language', BOOK_LANGUAGES.some((l) => l.code === settings.language), 'the book’s language is one of those listed');
-  for (const [key, what] of [['hyphenate', 'hyphenation'], ['titles_on_right', 'titles on right-hand pages'], ['end_blank_even', 'ending on a blank even page'], ['blank_folios', 'page numbers on blank pages'], ['dash_stays', 'keeping a dash with its word']]) {
+  for (const [key, what] of [['hyphenate', 'hyphenation'], ['titles_on_right', 'titles on right-hand pages'], ['end_blank_even', 'ending on a blank even page'], ['blank_folios', 'page numbers on blank pages'], ['frame_on_blank', 'the frame on blank pages'], ['dash_stays', 'keeping a dash with its word']]) {
     need(key, typeof settings[key] === 'boolean', `${what} is on or off`);
   }
   need('inside_in', settings.inside_in === null || number(settings.inside_in, 0.375, 2), 'an inside margin is 0.375 to 2 in, or empty to take it from the page count');
   if (settings.inside_in !== null && Number.isFinite(width)) need('inside_in', width - OUTSIDE_IN - settings.inside_in >= 2, 'that inside margin leaves too little room for text at this size');
   need('bleed', typeof settings.bleed === 'boolean', 'bleed is on or off');
+  // What a frame asks for is looked at once its own settings, the size and the bleed make sense.
+  if (settings.frame_style !== 'none' && !problems.length) {
+    need('frame_edge_in', settings.frame_edge_in >= outsideMargin(settings.bleed), 'KDP keeps everything at least 0.375 in from the edge of a page with bleed, so the frame can’t stand nearer');
+    const room = frameRoom(frameFor(settings, ASSUMED_PAGES), textInMargins(settings));
+    need('frame_style', width - Math.max(OUTSIDE_IN, room.outside_in) - Math.max(settings.inside_in ?? automaticInside(ASSUMED_PAGES), room.inside_in) >= 2 && height - Math.max(TOP_IN, room.top_in) - Math.max(BOTTOM_IN, room.bottom_in) >= 3, 'that frame leaves too little room for text at this size');
+  }
   need('title_page', typeof settings.title_page === 'boolean', 'the title page is on or off');
   need('contents', typeof settings.contents === 'boolean', 'the contents page is on or off');
   need('pin_pages', settings.pin_pages === null || (Number.isInteger(settings.pin_pages) && settings.pin_pages >= 24 && settings.pin_pages <= 900), 'a pinned page count is a whole number from 24 to 900, or empty');
@@ -111,6 +120,19 @@ function validateSettings(settings) {
 // EB Garamond's capitals, as a part of the type size: what is assumed for a font that doesn't say.
 const CAP_HEIGHT = 0.65;
 
+// A running head's size, and any other small line's.
+const smallSize = (s, part, least = 7) => Math.max(least, Math.round(s.body_pt * part));
+
+// What stands in the top and bottom margins, which a frame has to keep clear of.
+const textInMargins = (s) => ({ body_pt: s.body_pt, line_height: s.line_height, lineTop_em: LINE_TOP_EM, head_pt: s.running_heads === 'off' ? 0 : smallSize(s, 0.75), headGap_pt: HEAD_GAP_PT });
+
+// The frame for a book of so many pages. It stands as far from the spine as was chosen, and never nearer than KDP lets
+// anything come to the binding of a book that thick.
+function frameFor(s, pages) {
+  const binding = s.frame_style === 'none' ? 0 : insideMargin(Math.min(828, Math.max(24, pages)));
+  return { style: s.frame_style, weight_pt: s.frame_weight_pt, spine_in: Math.max(s.frame_spine_in, binding), outside_in: s.frame_edge_in, top_in: s.frame_edge_in, bottom_in: s.frame_edge_in, onBlank: s.frame_on_blank };
+}
+
 // `pages` is the book's page count, which sets the inside margin unless the author has set one. `capHeights` says how tall the
 // capitals of the body font and of the large first letter's font are, so that the letter's top meets the first line's.
 // `details` are the book's title and author, which running heads name.
@@ -120,14 +142,19 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
   const lines = s.drop_cap_lines;
   // As deep as its lines: the pitches between them and the first line's own capitals.
   const capSize = Math.round(((lines - 1) * pitch + (capHeights.body ?? CAP_HEIGHT) * s.body_pt) / (capHeights.dropcap ?? CAP_HEIGHT));
-  const small = (part, least = 7) => Math.max(least, Math.round(s.body_pt * part));
+  const small = (part, least = 7) => smallSize(s, part, least);
+  // The margins are Press's own, made wider only where a frame needs the room. An inside margin the author set is left as set.
+  const count = pages ?? s.pin_pages ?? ASSUMED_PAGES;
+  const frame = frameFor(s, count);
+  const room = frameRoom(frame, textInMargins(s)) ?? { inside_in: 0, outside_in: 0, top_in: 0, bottom_in: 0 };
   const copyright = small(0.8);
   const centred = { align: 'center', first_line_indent_in: 0, space_after_pt: pitch / 2 };
   const theme = withDefaults({
     format: 1,
     name: s.book_theme,
     trim: { width_in: s.trim.width_in, height_in: s.trim.height_in },
-    margins: { inside_in: s.inside_in ?? automaticInside(pages ?? s.pin_pages ?? ASSUMED_PAGES), outside_in: OUTSIDE_IN, top_in: TOP_IN, bottom_in: BOTTOM_IN },
+    margins: { inside_in: s.inside_in ?? Math.max(automaticInside(count), room.inside_in), outside_in: Math.max(OUTSIDE_IN, room.outside_in), top_in: Math.max(TOP_IN, room.top_in), bottom_in: Math.max(BOTTOM_IN, room.bottom_in) },
+    frame,
     // The large first letter goes with the titles, as in the owner's books.
     fonts: { body: s.body_font, title: s.title_font, subtitle: s.subtitle_font, ornament: ORNAMENT_FAMILY, dropcap: s.title_font },
     body: { size_pt: s.body_pt, line_height: s.line_height, first_line_indent_in: Math.round((s.body_pt * 1.4) / 72 * 100) / 100, justify: true, hyphenate: s.hyphenate },
@@ -166,7 +193,14 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
   return theme;
 }
 
+// The inside margin a frame needs and the one the author set doesn't give, or null where there is room.
+function frameCrowds(given, theme) {
+  const s = withDefaultSettings(given);
+  const room = frameRoom(theme.frame, textInMargins(s));
+  return room && theme.margins.inside_in < room.inside_in ? room.inside_in : null;
+}
+
 // What a book's pages are limited to under these settings, for showing before a build.
 const limitsFor = (s) => pageLimits(s.format, s.trim.width_in, s.trim.height_in, s.paper);
 
-module.exports = { PAGE_TURNS, BLEED_IN, DEFAULT_SETTINGS, DESIGN_KEYS, FAMILY, PAPER_NAMES, automaticInside, choices, limitsFor, themeFromSettings, validateSettings, withDefaultSettings };
+module.exports = { PAGE_TURNS, BLEED_IN, DEFAULT_SETTINGS, DESIGN_KEYS, FAMILY, PAPER_NAMES, automaticInside, choices, frameCrowds, limitsFor, themeFromSettings, validateSettings, withDefaultSettings };

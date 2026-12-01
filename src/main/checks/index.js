@@ -41,6 +41,14 @@ function romanValue(text) {
   return digits.reduce((total, value, i) => total + (value < (digits[i + 1] ?? 0) ? -value : value), 0);
 }
 
+// Lines that keep to the edges of a page, as a frame's do: stroked and not filled, with every part of each wholly within this
+// far of one edge. A page that holds only such lines, and perhaps its number, is still a blank one.
+const BORDER_PT = 1.75 * POINTS_PER_INCH;
+function alongTheEdges(stroke, trim) {
+  const near = (part) => part.x1 <= trim[0] + BORDER_PT || part.x0 >= trim[2] - BORDER_PT || part.y1 <= trim[1] + BORDER_PT || part.y0 >= trim[3] - BORDER_PT;
+  return !stroke.filled && stroke.segments.length > 0 && stroke.segments.every(near);
+}
+
 // Words left in a file to be filled in later.
 const PLACEHOLDERS = [/lorem\s+ipsum/i, /dolor\s+sit\s+amet/i, /\[\s*(?:insert|add|your|todo|tbd|tk|placeholder|isbn|name|title|author|date|year|url|link)\b[^\]]{0,60}\]/i, /\bTK ?TK\b/, /\b(?:TODO|FIXME)\b/, /\bXXXX+\b/];
 
@@ -219,7 +227,7 @@ function runChecks(buffer, spec) {
       if (value !== page.number || (!isArabic && arabic)) wrongNumbers.push({ page: page.number, message: `numbered ${folio}` });
       if (isArabic) arabic = true;
     }
-    if (lines.length === foot.length && !marks.pictures.length && !marks.shapes) blank.push(page.number);
+    if (lines.length === foot.length && !marks.pictures.length && marks.shapes === marks.strokes.filter((s) => alongTheEdges(s, trim)).length) blank.push(page.number);
 
     if (marks.minTextPt !== null && marks.minTextPt < smallest) smallest = marks.minTextPt;
     if (marks.minTextPt !== null && marks.minTextPt < FILE.min_text_pt - 0.05) smallText.push({ page: page.number, message: `${Math.round(marks.minTextPt * 10) / 10} pt` });
