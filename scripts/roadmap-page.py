@@ -20,6 +20,18 @@ for a, b in {'--bg:#eef1f6': '--bg:#f4f1ef', '--accent:#1d55b8': '--accent:#9b1c
              '--line:#2a3345': '--line:#3a2e31', 'in a bookkeeper\'s blue': 'in printer\'s ink'}.items():
     style = style.replace(a, b)
 
+EXTRA_CSS = """/*state-colours*/
+details.rel.st-done { border-left:5px solid var(--ok); }
+details.rel.st-here { border-left:5px solid var(--accent); }
+details.rel.st-plan { border-left:5px dashed var(--muted); }
+.state { font:600 12px var(--font-mono); padding:2px 9px; border-radius:999px; margin-left:10px; white-space:nowrap; vertical-align:middle; }
+.state.done { background:var(--ok-soft); color:var(--ok); }
+.state.here { background:var(--accent); color:var(--on-accent); }
+.state.plan { border:1.5px dashed var(--muted); color:var(--ink-soft); }
+"""
+if '/*state-colours*/' not in style:
+    style = style.replace('</style>', EXTRA_CSS + '</style>')
+
 def inline(s):
     s = html.escape(s, quote=False)
     s = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', s)
@@ -64,10 +76,23 @@ def rel_html(r, kind, opened=False):
     test = f'<p class="test"><b>Test:</b> {inline(r["test"])}</p>' if r['test'] else ''
     # A release's state is the one the roadmap's first table gives it, so it is written in one place.
     sub = 'Not a release' if r['ver'] == 'Step zero' else ('Ideas' if kind == 'idea' else ('Ongoing' if r['ver'] == 'Ongoing' else states.get(r['ver'], 'Planned')))
-    return (f'<details class="rel {kind}" id="{anchor(r["ver"])}"{" open" if opened else ""}><summary><span class="ver">{short(r["ver"])}</span>'
-            f'<span class="rel-text"><b>{inline(r["theme"])}</b><span>{sub}</span></span><span class="rel-count">{len(r["rows"])} items</span></summary>'
+    st = kind_of(r['ver']) if kind != 'idea' and r['ver'] not in ('Ongoing',) else None
+    if st == 'done' and r['ver'] != 'Step zero':
+        sub = 'Released'
+    elif st == 'here':
+        sub = 'In progress'
+    chip = {'done': '<span class="state done">Done</span>', 'here': '<span class="state here">In progress</span>', 'plan': '<span class="state plan">Planned</span>'}.get(st, '')
+    stc = f' st-{st}' if st else ''
+    return (f'<details class="rel {kind}{stc}" id="{anchor(r["ver"])}"{" open" if opened else ""}><summary><span class="ver">{short(r["ver"])}</span>'
+            f'<span class="rel-text"><b>{inline(r["theme"])}{chip}</b><span>{sub}</span></span><span class="rel-count">{len(r["rows"])} items</span></summary>'
             f'{intro}<div class="items">{"".join(items)}</div>{test}</details>')
 
+kinds = {}
+for m in re.finditer(r'^\| \[(Step zero|v\d+\.[\dx]+)\]\([^)]*\) \| [^|]+ \| ([^|]+) \|$', md, re.M):
+    raw = m.group(2).strip()
+    kinds[m.group(1)] = 'done' if raw.startswith('✅') else ('here' if raw.startswith('🔨') else 'plan')
+def kind_of(ver):
+    return kinds.get(ver) or kinds.get(re.sub(r'\.\d+$', '.x', ver))
 states = {m.group(1): re.sub(r'^\W+', '', m.group(2).split(':')[0]).strip() for m in re.finditer(r'^\| \[(Step zero|v1\.\d)\]\([^)]*\) \| [^|]+ \| ([^|]+) \|$', md, re.M)}
 main = [r for r in releases if r['ver'] == 'Step zero' or r['ver'].startswith('v')]
 later = [r for r in releases if r['ver'] in ('Later', 'Ongoing')]
@@ -110,7 +135,7 @@ for r in main:
         rail_groups.setdefault(major(r), []).append(r)
 rail = ''.join(
     '<div class="rail-group"><span class="rail-label">' + k + '.x</span><div class="rail-nodes">'
-    + ''.join(f'<a class="node {"here" if r["ver"] == HERE else "plan"}" href="#{anchor(r["ver"])}" title="{html.escape(r["theme"])}">{short(r["ver"])}</a>' for r in rs)
+    + ''.join(f'<a class="node {kind_of(r["ver"]) or "plan"}" href="#{anchor(r["ver"])}" title="{html.escape(r["theme"])}">{short(r["ver"])}</a>' for r in rs)
     + '</div></div>' for k, rs in rail_groups.items())
 
 def group_html(r):
@@ -182,7 +207,7 @@ page = f'''<!DOCTYPE html>
 {stand_html}
 <section aria-labelledby="railh"><div class="section-head"><h2 id="railh">Every version</h2></div>
 <div class="rail">{rail}
-<div class="key"><span><i class="k-now"></i>{HERE_MEANS}</span><span><i class="k-plan"></i>Planned</span></div></div></section>
+<div class="key"><span><i class="k-done"></i>Done</span><span><i class="k-now"></i>In progress</span><span><i class="k-plan"></i>Planned</span></div></div></section>
 <section id="ideas" aria-labelledby="ideash"><div class="section-head"><h2 id="ideash">Our own way of doing the job</h2><p>Three ideas the app is built around</p></div>
 <div class="ideas">
 <div class="card"><b>The checks read the file</b><p>Every check runs on the finished PDF, not on the settings, so nothing passes on a promise. A broken rule shows on the page it\'s on.</p></div>
