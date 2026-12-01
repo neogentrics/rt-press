@@ -34,24 +34,28 @@ books.
 <td width="50%"><img src="docs/screenshots/spread.png" alt="A chapter's first page, with its title and a drop cap, beside a blank left-hand page"><br><b>A chapter opens on the right.</b> A title, a drop cap, and a blank page where the book needs one.</td>
 </tr>
 <tr>
+<td><img src="docs/screenshots/spread-text.png" alt="Two facing pages of text, both ending on the same line, each with the wider margin at the spine"><br><b>Two pages, one book.</b> The margins mirror, the wider one at the spine, and full pages end on the same line.</td>
+<td><img src="docs/screenshots/checks.png" alt="The whole list of checks after a build, all passed, each with what it found, such as the page size, the fonts and the margins"><br><b>Every check, and what it found.</b> Open the list to see what was read in the finished file.</td>
+</tr>
+<tr>
 <td><img src="docs/screenshots/checks-fail.png" alt="The result for a book that is too short: the page count is marked as failed, and the whole list of checks is one click away"><br><b>Checked, not hoped.</b> Every check reads the finished file. A book that breaks a rule can't be saved.</td>
-<td><img src="docs/screenshots/settings.png" alt="The Interior tab: edition, trim size, paper and ink, bleed and the book theme, with groups that open for fonts and text, chapter openers, house rules, and pages, page turns and margins"><br><b>Only what KDP offers.</b> Pick a trim, and only the papers that come in it are listed.</td>
-</tr>
-<tr>
-<td><img src="docs/screenshots/go-to.png" alt="The command box, listing every command with its menu and shortcut"><br><b>Go to anything.</b> <code>Ctrl+K</code> jumps to a chapter. Start with <code>&gt;</code> to run any command by name.</td>
-<td><img src="docs/screenshots/help.png" alt="The Help Center, with the tutorial, quick links, common questions and a list of guides"><br><b>Help.</b> Short guides you can search, from the Help menu or <code>F1</code>.</td>
-</tr>
-<tr>
-<td><img src="docs/screenshots/tutorial.png" alt="The tutorial's first step, pointing at the chapters of a practice book"><br><b>A tour on a practice book.</b> Offered the first time, and never touching your own book.</td>
 <td><img src="docs/screenshots/page-turns.png" alt="The page turn report: sentences left split on purpose and sentences moved to the next page, each with its page and a button"><br><b>Every move on record.</b> What was moved, what couldn't be, and a list of the turns you keep for suspense.</td>
 </tr>
 <tr>
+<td><img src="docs/screenshots/settings.png" alt="The Interior tab: edition, trim size, paper and ink, bleed and the book theme, with groups that open for fonts and text, chapter openers, house rules, and pages, page turns and margins"><br><b>Only what KDP offers.</b> Pick a trim, and only the papers that come in it are listed.</td>
 <td><img src="docs/screenshots/pages.png" alt="The pages and their order: a title page and chapters, each with buttons to edit, move and remove it, and a list of kinds of page to add"><br><b>Your pages, your order.</b> Add a dedication, a part or an also-by page, and put it where you want it.</td>
-<td></td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/preferences.png" alt="Preferences in two columns: language and appearance on one side, updates and the tutorial on the other"><br><b>Your language and your look.</b> Preferences also says when Press asks about new versions, and lets you turn that off.</td>
+<td><img src="docs/screenshots/help.png" alt="The Help Center, with the tutorial, quick links, common questions and a list of guides"><br><b>Help.</b> Short guides you can search, from the Help menu or <code>F1</code>.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/go-to.png" alt="The command box, listing every command with its menu and shortcut"><br><b>Go to anything.</b> <code>Ctrl+K</code> jumps to a chapter. Start with <code>&gt;</code> to run any command by name.</td>
+<td><img src="docs/screenshots/tutorial.png" alt="The tutorial's first step, pointing at the chapters of a practice book"><br><b>A tour on a practice book.</b> Offered the first time, and never touching your own book.</td>
 </tr>
 </table>
 
-*The screenshots show a made-up book.*
+*The pictures are of RT Press 1.0.0, the published Linux build, with made-up books.*
 
 ## Download
 
@@ -134,7 +138,7 @@ npm run dist:linux
 | **Private by default** | Your book is kept in an encrypted project on your own computer |
 | **Works offline** | No account, no server, and your writing never leaves your computer. The one thing it asks the internet is whether there's a newer version, and you can turn that off |
 
-**Next:** fixes to 1.0 as they're found, then 1.1's page frames and ornaments. See the [roadmap](ROADMAP.md).
+**Next:** 1.1, page frames and ornaments, is being built. Faults found in 1.0 are being collected for a fix release. See the [roadmap](ROADMAP.md).
 
 ## What it won't do
 
@@ -185,7 +189,7 @@ npm run test:e2e
 `npm run fonts`.
 
 The icons are made from [docs/brand/icon.svg](docs/brand/icon.svg) by `npm run icons`, the screenshots on this page by
-`npm run screenshots` (with a made-up book; under `xvfb-run -a` on a machine with no screen), and the banner by
+`npm run screenshots` (with made-up books; under `xvfb-run -a` on a machine with no screen, and from a packaged build when `RTPRESS_SHOTS_EXECUTABLE` names one), and the banner by
 `npm run banner`. The suite's window themes are taken in with `npm run theme:sync -- --tag <version>`, which needs access to
 the repo they live in. What it copies is committed in `src/theme` with a `theme.lock`, so building never needs that access.
 
