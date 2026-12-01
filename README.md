@@ -70,7 +70,8 @@ anyway*), and macOS will ask you to open the app from *System Settings → Priva
 ### If you have a test build
 
 - **1.0.0-beta.2 on Windows or the Linux AppImage:** *Help → Check for Updates…* should find 1.0.0 and offer *Restart to
-  update*. That has only been tested on a made-up list of releases, so if it doesn't work, install 1.0.0 by hand.
+  update*. The Linux AppImage has done this in one trial. Windows hasn't been tried, so if it doesn't work, install 1.0.0 by
+  hand.
 - **On a Mac or with the `.deb`:** install it by hand. Press never installs an update itself there.
 - **1.0.0-beta.1 or 0.1.0-alpha.0:** install 1.0.0 by hand. Beta.1 can't find updates on Windows or the Linux AppImage.
 
@@ -82,7 +83,9 @@ date, and Preferences showed in two columns. What that and the tests don't cover
 
 - **KDP's own previewer has seen no file** Press made.
 - **No printed copy** of a book Press set has been seen.
-- **No update has been installed from a real release**, on any system.
+- **Updating from a real release has been tried once, on Linux:** the beta.2 AppImage installed 1.0.0 as it quit, and kept a
+  made-up book. Nothing has been updated on Windows, and *Restart to update* hasn't been pressed. Asked again once an update
+  is ready, *Check for Updates* wrongly says it is still downloading; the bar above the page is right.
 - **Real Windows hasn't been checked at small window sizes or on more than one monitor**, nor across its display scaling.
 - **No 1.0.0 installer has been run by hand**, and no Mac or Linux installer ever has. Installing on a clean computer, or
   over an older build with a project to keep, hasn't been checked. The tests run the app as packaged for each system (on a
@@ -125,7 +128,7 @@ npm run dist:linux
 | **Menus, and every command by name** | File, Edit, View and Help, kept short, with an icon toolbar. `Ctrl+K` jumps to a chapter, and `>` there runs any command |
 | **Help and a tutorial** | A Help Center of searchable guides, and a hands-on tour on a practice book that can be put aside, picked up again, or refused |
 | **Your language** | The app's own words in English, Spanish, French or German, following your system or as you choose in Preferences. The guides are in English. The other three haven't been checked by a native speaker yet |
-| **Looks for updates** | On a Mac and the `.deb` it tells you where to get a new version. On Windows and the Linux AppImage it downloads one and offers *Restart to update*, which [hasn't been tried against a real release](#what-hasnt-been-checked). You can turn the check off |
+| **Looks for updates** | On a Mac and the `.deb` it tells you where to get a new version. On Windows and the Linux AppImage it downloads one and offers *Restart to update*, which [has been tried against a real release only on Linux](#what-hasnt-been-checked). You can turn the check off |
 | **The suite's themes** | Ten themes from the theme button, or *Auto* to follow your system, each with a *Solid*, *Metallic* or *Glass* look, and colour-safe colours. The page preview stays plain white paper |
 | **For everyone** | Every button is named, the text meets WCAG AA contrast in every theme with every look, and everything can be reached from the keyboard, all checked by the tests |
 | **Private by default** | Your book is kept in an encrypted project on your own computer |

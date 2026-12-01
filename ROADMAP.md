@@ -54,8 +54,8 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 As of 30 November 2026. **1.0.0, the first stable release, is a book's whole interior for KDP.**
 [1.0.0](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0) follows two betas the owner tested on Windows, the
 second with a full-length book: it was imported and built, all 21 checks passed, and the saved file had its fonts and no
-metadata. **KDP's previewer has seen no file, no printed copy has been seen, and no update has been installed from a real
-release.** The build brief asked for the previewer to take real files, and for the app to have been opened on Windows and a
+metadata. **KDP's previewer has seen no file and no printed copy has been seen. An update from a real release has been
+installed once, on Linux.** The build brief asked for the previewer to take real files, and for the app to have been opened on Windows and a
 Mac, before 1.0.0. Only the Windows half had been reported when the owner said yes ([decisions](docs/decisions.md#the-first-stable-release-100)).
 It was built milestone by milestone ([the build brief](docs/design/v1-build.md)) on the `v1.0` branch. What was and wasn't
 verified is below, row by row. Step zero is on the `step-zero` branch
@@ -97,7 +97,7 @@ the 1.0 work below.
 | About and Preferences | Built | |
 | The window at any size | Built | Checked at 880 by 590, 1166 by 773, 1280 by 720 and the smallest, 760 by 480, as the space under the menu bar. On real Windows, Preferences was seen in two columns. **Small window sizes weren't checked there**, with its title bar, menu and scaling. Reopening on more than one monitor wasn't tried |
 | App themes and the toolbar | Built | *Customize Theme* is 1.1 |
-| Updates, access and languages | **Built, not tried on a real update** | On Windows, beta.2's *Check for Updates* said it was up to date. The update library, with Press's settings, picks the right release from a made-up list, including 1.0.0 for beta.2. **No system has downloaded and installed an update from a real release.** 1.0.0-beta.1 can't find updates on Windows or the Linux AppImage. Windows high contrast is imitated in the tests, not tried on Windows' own. The tests tab to the main controls, not to every action. Spanish, French and German haven't been read by a native speaker |
+| Updates, access and languages | **Built, a real update tried only on Linux** | On Windows, beta.2's *Check for Updates* said it was up to date. The update library, with Press's settings, picks the right release from a made-up list, including 1.0.0 for beta.2. Since the release, the published beta.2 Linux AppImage has downloaded 1.0.0 and installed it as it quit. **No Windows computer has installed an update, and *Restart to update* hasn't been pressed.** Asked again once an update is ready, *Check for Updates* wrongly says it is still downloading. 1.0.0-beta.1 can't find updates on Windows or the Linux AppImage. Windows high contrast is imitated in the tests, not tried on Windows' own. The tests tab to the main controls, not to every action. Spanish, French and German haven't been read by a native speaker |
 
 **1.0's own test, and what every release must do:**
 
@@ -107,7 +107,7 @@ the 1.0 work below.
 | One word changed in RT Story Tracker moves only its page | Passed in the tests with an `.rtbook` made by the test. Story Tracker can't send one yet |
 | Menus, Help and About in RT Markdown Reader's words, and every theme with every look passing contrast | Passes in CI on all three systems |
 | Installs on a clean computer with nothing else | **Not shown.** Both betas were installed on Windows; whether that computer was a clean one isn't recorded. No 1.0.0 installer has been run by hand. No Mac or Linux installer has been tried by hand. CI builds all three and runs the app as built for each (on a Mac, the Apple silicon one); it doesn't run an installer |
-| Updates from the release before without losing anything | A project made by 0.1.0-alpha.0's own code opened with every chapter, word and setting. The code that keeps a project hasn't changed since beta.1. Opening a project after installing over an old install hasn't been checked |
+| Updates from the release before without losing anything | A project made by 0.1.0-alpha.0's own code opened with every chapter, word and setting. The code that keeps a project hasn't changed since beta.1. When the beta.2 Linux AppImage updated itself to 1.0.0, a made-up book, its details and its changed settings stayed. Opening a project after running an installer over an old install hasn't been checked |
 | Tests pass on Windows, Mac and Linux | They run in CI on every push |
 
 | Step zero | State |
