@@ -7,10 +7,10 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
-### Known problem
-- **Asked again once an update is ready, *Help → Check for Updates…* says it is still downloading.** The bar above the page
-  is right: it says the version is ready, with *Restart to update*. Seen with beta.2's Linux AppImage; 1.0.0 has the same
-  code, which Windows runs too.
+### Fixed
+- **Asked again once an update is ready, *Help → Check for Updates…* now says it is ready.** In 1.0.0 it says the version is
+  still downloading, though the bar above the page is right. The checks Press makes by itself no longer turn that bar back
+  to *downloading* for a moment either.
 
 ### Checked since 1.0.0 was released
 - **An update from a real release has been installed once, on Linux.** The published beta.2 AppImage, run without FUSE in
