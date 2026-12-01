@@ -12,6 +12,10 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   still downloading, though the bar above the page is right. The checks Press makes by itself no longer turn that bar back
   to *downloading* for a moment either.
 
+### Security
+- **`cross-spawn` 7.1.2, from 7.0.6** (GHSA-ghv9-86vm-4v8m, a way to run commands through a Windows batch file). It is used
+  only by the tool that builds the installers, and isn't part of the app.
+
 ### Checked since 1.0.0 was released
 - **An update from a real release has been installed once, on Linux.** The published beta.2 AppImage, run without FUSE in
   the AppImage's extract-and-run mode, found 1.0.0, downloaded it and installed it as it quit. The new file matched the
