@@ -1,7 +1,7 @@
 // The report of the page-turn repair: what it moved, what it couldn't and why, what was left split on purpose, and which pages
 // still end above or below the bottom line. Beside each sentence is the button that puts it on the list of turns to leave split,
 // or takes it off. The list is the author's; a change shows in the pages at the next build.
-import { keepMatcher, sameWords } from '../shared/keep-list.js';
+import { hasOwnMarks, keepMatcher, sameWords } from '../shared/keep-list.js';
 import { h } from './dom.js';
 
 function reason(entry, mode) {
@@ -23,7 +23,7 @@ export function turnsReport({ build, keepList, change, showPage }) {
   const row = (entry, extra) => h('li', null,
     entry.page ? h('button', { type: 'button', class: 'link to-page', onclick: () => showPage(entry.page) }, `Page ${entry.page}`) : null,
     entry.title ? h('span', { class: 'where', translate: 'no' }, entry.title) : null,
-    entry.sentence ? h('q', { translate: 'no' }, entry.sentence) : entry.line ? h('span', { class: 'line', translate: 'no' }, `…${entry.line}`) : null,
+    entry.sentence ? h('q', { translate: 'no', class: hasOwnMarks(entry.sentence) ? 'bare' : null }, entry.sentence) : entry.line ? h('span', { class: 'line', translate: 'no' }, `…${entry.line}`) : null,
     extra ? h('span', { class: 'why' }, extra) : null,
     entry.sentence ? toggle(entry.sentence) : null);
   const group = (id, title, entries, draw, note) => (entries.length

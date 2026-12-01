@@ -12,6 +12,8 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   answers that the version is still downloading, and the check Press makes every six hours does the same behind it, which
   turns the bar above the page back to *downloading* for a moment. (Once an update is ready, the Help menu offers *Restart
   to Update* in place of *Check for Updates…*.)
+- **The page turn report no longer shows two quotation marks together.** It put its own marks round each sentence, so one
+  that ended a speech showed two closing marks. A sentence with a mark of its own at either end is now shown as it is.
 
 ### Security
 - **`cross-spawn` 7.1.2, from 7.0.6** (GHSA-ghv9-86vm-4v8m, a way to run commands through a Windows batch file). It is used

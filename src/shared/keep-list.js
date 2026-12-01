@@ -7,6 +7,12 @@ const MAX_LENGTH = 4000;
 
 const sameWords = (sentence) => String(sentence).replace(/[“”"]/g, '"').replace(/[‘’']/g, "'").replace(/­/g, '').replace(/\s+/gu, ' ').trim();
 
+// Whether a sentence opens or closes with a quotation mark of its own, in any of the languages' kinds. Shown with marks added
+// round it, it would seem to have two.
+const MARK = '[“”„‟"«»‹›‘’‚‛\']';
+const OWN_MARKS = new RegExp(`^\\s*${MARK}|${MARK}\\s*$`, 'u');
+const hasOwnMarks = (sentence) => OWN_MARKS.test(String(sentence));
+
 // A list with a sentence put on it or taken off. Throws if what it is given can't be an entry.
 function changeKeepList(list, sentence, keep) {
   if (typeof sentence !== 'string' || !sentence.trim() || sentence.length > MAX_LENGTH) throw new Error('That isn’t a sentence that can be kept.');
@@ -21,4 +27,4 @@ function keepMatcher(list) {
   return (sentence) => Boolean(sentence) && wanted.has(sameWords(sentence));
 }
 
-module.exports = { changeKeepList, keepMatcher, sameWords };
+module.exports = { changeKeepList, hasOwnMarks, keepMatcher, sameWords };
