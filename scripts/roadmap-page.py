@@ -175,7 +175,7 @@ page = f'''<!DOCTYPE html>
 <li><b>Updating</b><span>Beta.2 on Windows or the Linux AppImage should find 1.0.0 by itself, which has only been tested on a made-up list. From beta.1, or on a Mac or the .deb, install 1.0.0 by hand.</span></li></ul>
 </section>
 <div class="glance">
-<div class="card next"><span class="label">First release</span><b><a href="#r-v10">v1.0: Interiors for KDP</a></b><p>Paperback and hardcover interiors with themes, page-turn repair, even page bottoms, a pinned page count and every check.</p></div>
+<div class="card next"><span class="label">Building now</span><b><a href="#r-v11">v1.1: Page frames and ornaments</a></b><p>A frame on every page, the way your books are framed, part-page frames, ornaments, and the suite shared themes made your own. 1.0 is released: paperback and hardcover interiors with every check.</p></div>
 <div class="card ok"><span class="label">The goal</span><b><a href="#r-v14">v1.4: The hardcover case wrap</a></b><p>From here Press does everything your build script does, with nothing else installed.</p></div>
 <div class="card you"><span class="label">Waiting on you</span><b>Checking 1.0.0</b><p>An upload to KDP\'s previewer, a printed proof, a Mac install, your judgement of the pages, and the page repair rule.</p></div>
 </div>

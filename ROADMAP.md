@@ -34,7 +34,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 |---|---|---|
 | [Step zero](#step-zero--prove-the-typesetter) | Prove the typesetter | ✅ Done: the owner went on to 1.0 |
 | [v1.0](#v10--interiors-for-kdp) | Interiors for KDP | ✅ 1.0.0. What isn't verified is [listed](#where-it-stands) |
-| [v1.1](#v11--page-frames-and-ornaments) | Page frames and ornaments | Planned |
+| [v1.1](#v11--page-frames-and-ornaments) | Page frames and ornaments | 🔨 Building: started 30 November, on the `v1.1` branch |
 | [v1.2](#v12--art-on-the-page) | Art on the page | Planned |
 | [v1.3](#v13--the-paperback-cover-wrap) | The paperback cover wrap | Planned |
 | [v1.4](#v14--the-hardcover-case-wrap) | The hardcover case wrap | Planned |
