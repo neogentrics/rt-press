@@ -8,9 +8,10 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 ## [Unreleased]
 
 ### Fixed
-- **Asked again once an update is ready, *Help → Check for Updates…* now says it is ready.** In 1.0.0 it says the version is
-  still downloading, though the bar above the page is right. The checks Press makes by itself no longer turn that bar back
-  to *downloading* for a moment either.
+- **A downloaded update stays ready when Press looks again.** In 1.0.0, the *Check for Updates…* button in Preferences
+  answers that the version is still downloading, and the check Press makes every six hours does the same behind it, which
+  turns the bar above the page back to *downloading* for a moment. (Once an update is ready, the Help menu offers *Restart
+  to Update* in place of *Check for Updates…*.)
 
 ### Security
 - **`cross-spawn` 7.1.2, from 7.0.6** (GHSA-ghv9-86vm-4v8m, a way to run commands through a Windows batch file). It is used
