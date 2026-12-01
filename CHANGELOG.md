@@ -7,6 +7,17 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+### Known problem
+- **Asked again once an update is ready, *Help → Check for Updates…* says it is still downloading.** The bar above the page
+  is right: it says the version is ready, with *Restart to update*. Seen with beta.2's Linux AppImage; 1.0.0 has the same
+  code, which Windows runs too.
+
+### Checked since 1.0.0 was released
+- **An update from a real release has been installed once, on Linux.** The published beta.2 AppImage, run without FUSE in
+  the AppImage's extract-and-run mode, found 1.0.0, downloaded it and installed it as it quit. The new file matched the
+  release's checksum. 1.0.0 then opened with the same made-up book, details and changed settings, built the same 24 pages
+  with all 21 checks passing, and said it was up to date. *Restart to update* wasn't pressed, and Windows wasn't tried.
+
 ## [1.0.0] - 2026-11-30
 
 **The first stable release of RT Press.** It lays out a book's whole interior for KDP, paperback and hardcover, on your own
