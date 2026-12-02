@@ -150,7 +150,8 @@ async function picture(app, window) {
   }
 }
 
-module.exports = async function measureContrast(app, window) {
+// `margin` asks for that much more than WCAG does, so that a pass here still passes where fonts and layout differ a little.
+module.exports = async function measureContrast(app, window, { margin = 0 } = {}) {
   const found = new Map(); // by element, keeping the lower of the two passes
   for (const toEnd of [false, true]) {
     await window.evaluate(scrollAll, toEnd);
@@ -165,6 +166,6 @@ module.exports = async function measureContrast(app, window) {
     }
   }
   await window.evaluate(scrollAll, false);
-  const failures = [...found.values()].filter((f) => f.value < f.needs).map((f) => `${f.value.toFixed(2)} of ${f.needs} ${f.what}`);
+  const failures = [...found.values()].filter((f) => f.value < f.needs + margin).map((f) => `${f.value.toFixed(2)} of ${f.needs + margin} ${f.what}`);
   return { measured: found.size, failures };
 };

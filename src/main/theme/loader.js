@@ -9,9 +9,10 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { orderLooks, orderThemes } = require('../../shared/themes');
+const { orderLooks, readThemeList } = require('../../shared/themes');
 
 const LOCK = 'theme.lock';
+const LIST = 'themes.json';
 const FOLDER = path.join(__dirname, '..', '..', 'theme');
 const MAX_FILE = 2 * 1024 * 1024;
 
@@ -46,11 +47,12 @@ function checkStylesheet(name, css) {
 function offered(css) {
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const values = (attribute) => [...bare.matchAll(new RegExp(`\\[data-${attribute}\\s*[~|^]?=\\s*["']?([a-z0-9][a-z0-9-]{0,39})["']?\\s*\\]`, 'g'))].map((m) => m[1]);
-  return { themes: orderThemes(values('theme')), looks: orderLooks(values('surface')), colorSafe: values('colors').includes('safe') };
+  return { coloured: new Set(values('theme')), looks: orderLooks(values('surface')), colorSafe: values('colors').includes('safe') };
 }
 
 // Returns { state: 'absent' } when Press carries no themes yet, { state: 'refused', reason } when what it carries can't be
-// trusted, or { state: 'ready', source, tag, css, themes, looks, colorSafe }.
+// trusted, or { state: 'ready', source, tag, css, themes, groups, looks, colorSafe }. The themes on offer are those the list
+// (themes.json) names, in its order; each has to have its colours.
 function readSharedTheme(folder = FOLDER) {
   if (!fs.existsSync(folder)) return { state: 'absent' };
   try {
@@ -84,9 +86,13 @@ function readSharedTheme(folder = FOLDER) {
     const sheets = [...contents.keys()].filter((n) => n.endsWith('.css')).sort((a, b) => Number(path.basename(b) === 'theme.css') - Number(path.basename(a) === 'theme.css') || a.localeCompare(b));
     if (!sheets.length) refuse('it holds no stylesheet');
     const css = sheets.map((name) => { const text = contents.get(name).toString('utf8'); checkStylesheet(name, text); return `/* ${name} */\n${text}`; }).join('\n');
-    const found = offered(css);
-    if (!found.themes.length) refuse('its stylesheets name no theme');
-    return { state: 'ready', source: lock.source, tag: lock.tag, css, ...found };
+    const { coloured, ...found } = offered(css);
+    if (!contents.has(LIST)) refuse('it holds no list of themes');
+    const list = readThemeList(contents.get(LIST).toString('utf8'));
+    if (list.problem) refuse(list.problem);
+    const bare = list.themes.find((t) => !coloured.has(t.id));
+    if (bare) refuse(`${bare.id} is listed in themes.json and has no colours`);
+    return { state: 'ready', source: lock.source, tag: lock.tag, css, themes: list.themes, groups: list.groups, ...found };
   } catch (error) {
     return { state: 'refused', reason: error instanceof Refused ? error.message : `it can’t be read (${error.code ?? error.message})` };
   }
