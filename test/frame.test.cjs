@@ -13,7 +13,7 @@ const { readPdf } = require('../src/main/pdf/read');
 const { textLines } = require('../src/main/pdf/text');
 const { buildBook } = require('../src/main/press/pipeline');
 const { DETAILS, practiceBook } = require('../src/main/press/practice');
-const { themeFromSettings, validateSettings, withDefaultSettings } = require('../src/main/press/settings');
+const { automaticInside, themeFromSettings, validateSettings, withDefaultSettings } = require('../src/main/press/settings');
 const { ThemeShelf } = require('../src/main/press/theme-shelf');
 const { prepare, sources } = require('../src/main/typeset/bundled-fonts');
 const { typesetBook } = require('../src/main/typeset/typeset-book');
@@ -98,6 +98,8 @@ for (const [name, settings] of BOOKS) {
     assert.equal(result.ok, true, result.messages);
     assert.deepEqual(result.checks.filter((c) => !c.ok).map((c) => c.summary), []);
     const { frame } = themeFromSettings(settings, { pages: result.pages });
+    // The build says what set the inside margin, since a frame may need more than the page count gives.
+    assert.equal(result.margins.from, result.margins.inside_in > automaticInside(result.pages) ? 'frame' : 'page-count');
     const depth = frameDepth(frame);
     for (const { number, trim, marks, lines } of pagesOf(result.pdf)) {
       const recto = number % 2 === 1;

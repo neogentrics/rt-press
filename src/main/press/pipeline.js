@@ -19,7 +19,7 @@ const { typesetBook } = require('../typeset/typeset-book');
 const { BLEED_IN } = require('../../shared/print-rules');
 const { BOOK_LANGUAGES, bookLanguage, knownLanguage } = require('../../shared/languages');
 const { curlBook } = require('./book-quotes');
-const { frameCrowds, themeFromSettings, validateSettings, withDefaultSettings } = require('./settings');
+const { automaticInside, frameCrowds, themeFromSettings, validateSettings, withDefaultSettings } = require('./settings');
 
 const PREVIEW_PPI = 80;
 
@@ -257,7 +257,8 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
     repair,
     even,
     fonts: found.fonts,
-    margins: { inside_in: theme.margins.inside_in, from: automatic ? 'page-count' : 'own' },
+    // What set the inside margin: the author, a frame that needed more than the page count gives, or the page count.
+    margins: { inside_in: theme.margins.inside_in, from: !automatic ? 'own' : theme.frame.style !== 'none' && theme.margins.inside_in > automaticInside(raw.pages) ? 'frame' : 'page-count' },
     checks: [...report.results, ...houseChecks({ book, units: raw.units, splitWords })].map(({ id, title, ok, advice, house, summary, parts, pages: at, findings }) => ({ id, title, ok, summary, parts, pages: at, findings: findings ?? [], ...(advice ? { advice } : {}), ...(house ? { house } : {}) })),
     ready: report.ok,
     preview: pictures.ok ? { dir: previewDir, files: pictures.files } : null,

@@ -1,8 +1,8 @@
 # Page frames
 
 The design for 1.1's page frames ([roadmap](../../ROADMAP.md#v11--page-frames-and-ornaments)). **Built so far:** frames drawn
-from lines, in the engine. **Not yet:** the window's controls, frames from an author's own artwork, Part-page frames,
-ornaments from artwork, and *Customize Theme*, which waits for a yes from the planning session.
+from lines, chosen on the *Interior* tab under *Page frame*. **Not yet:** frames from an author's own artwork, Part-page
+frames, ornaments from artwork, and *Customize Theme*, which waits for a yes from the planning session.
 
 ## What a frame is
 
@@ -47,13 +47,24 @@ as blank. **Artwork brought in as a picture will not be recognised this way;** t
 - **Never a picture the size of the page.** KDP's previewer has been found to treat one as reaching into the margins, even
   where it is white. Artwork is to be placed as the box round its ink.
 - **Pictures** must reach 300 dpi at the size they are drawn, and must not be transparent: both are checks already.
-- **Thin lines are an open question.** A drawing with lines under 0.75 pt fails the line check as a vector drawing. Made into
-  a picture, its lines are no longer read as lines, but KDP's rule is about the printed line either way.
+- **Lines are at least 0.75 pt, in artwork too.** The owner chose on 2 December 2026 that thinner frame lines are thickened to
+  KDP's least, and that there is to be no way of keeping them thin by making a picture of them. For a drawing, Press can read
+  each line and thicken it. **A drawing supplied already as a picture has no lines Press can read**, so the artwork step has
+  to settle what it asks of one.
+
+## In the window
+
+*Page frame* is a group on the *Interior* tab: the style, and once there is one, its line's thickness, its distance from the
+spine and from the other edges, and whether blank pages carry it. A choice KDP won't take is refused beside the settings.
+After a build, the summary says when the frame set the inside margin rather than the page count. Choosing a book theme sets
+the frame too, since a frame is part of the design.
 
 ## How it's tested
 
 `test/frame.test.cjs` builds made-up books and reads every page of the finished file: the frame where it was set, mirrored,
-the words clear of it, and every check passing. CI also compares a framed book line for line across Windows, Mac and Linux.
+the words clear of it, and every check passing. The window test chooses a frame, is refused a distance KDP won't take, saves
+the file and reads the lines in it. The theme and layout tests open the group with the others. CI also compares a framed book
+line for line across Windows, Mac and Linux.
 
 **1.1's own test, that a framed book passes KDP's previewer with no warning about content near the edge, can't be run
 here.** It needs the owner's KDP account.

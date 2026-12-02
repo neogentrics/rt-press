@@ -127,3 +127,14 @@ the frame on blank pages is on or off	el marco en las páginas en blanco se acti
 KDP keeps everything at least 0.375 in from the edge of a page with bleed, so the frame can’t stand nearer	KDP exige que todo quede al menos a 0,375 pulg. del borde de una página con sangrado, así que el marco no puede estar más cerca	KDP garde tout à au moins 0,375 po du bord d’une page avec fond perdu, le cadre ne peut donc pas être plus près	KDP verlangt bei Seiten mit Beschnitt mindestens 0,375 Zoll Abstand zum Rand, näher kann der Rahmen daher nicht stehen
 that frame leaves too little room for text at this size	ese marco deja muy poco sitio para el texto en este tamaño	ce cadre laisse trop peu de place au texte à ce format	dieser Rahmen lässt bei diesem Format zu wenig Platz für den Text
 The frame needs an inside margin of at least {0} in. Set one that wide, or leave it empty to take it from the page count.	El marco necesita un margen interior de al menos {0} pulg. Ponga uno así de ancho, o déjelo vacío para que salga del número de páginas.	Le cadre demande une marge intérieure d’au moins {0} po. Choisissez-en une de cette largeur, ou laissez le champ vide pour qu’elle vienne du nombre de pages.	Der Rahmen braucht einen Bundsteg von mindestens {0} Zoll. Stellen Sie ihn so breit ein, oder lassen Sie das Feld leer, damit er sich aus der Seitenzahl ergibt.
+Page frame	Marco de página	Cadre de page	Seitenrahmen
+Frame	Marco	Cadre	Rahmen
+One line	Una línea	Un filet	Eine Linie
+Two lines	Dos líneas	Deux filets	Zwei Linien
+Corners	Esquinas	Coins	Ecken
+Line thickness (pt)	Grosor de la línea (pt)	Épaisseur du filet (pt)	Linienstärke (pt)
+From the spine (in)	Desde el lomo (pulg.)	Depuis le dos (po)	Vom Bund (Zoll)
+From other edges (in)	Desde los otros bordes (pulg.)	Depuis les autres bords (po)	Von den anderen Rändern (Zoll)
+Frame on blank pages	Marco en las páginas en blanco	Cadre sur les pages blanches	Rahmen auf Leerseiten
+Distances run from the edge of the page to the frame. The margins widen where the words need room, and in a thick book the frame stands as far from the spine as KDP asks.	Las distancias van del borde de la página al marco. Los márgenes se ensanchan donde el texto necesita sitio, y en un libro grueso el marco se aparta del lomo cuanto pide KDP.	Les distances vont du bord de la page au cadre. Les marges s’élargissent là où le texte a besoin de place, et dans un livre épais le cadre s’écarte du dos autant que KDP le demande.	Die Abstände reichen vom Seitenrand bis zum Rahmen. Die Ränder werden breiter, wo der Text Platz braucht, und in einem dicken Buch steht der Rahmen so weit vom Bund, wie KDP verlangt.
+Inside margin: {0} in, to clear the frame.	Margen interior: {0} pulg., para dejar libre el marco.	Marge intérieure : {0} po, pour dégager le cadre.	Bundsteg: {0} Zoll, damit der Rahmen frei bleibt.

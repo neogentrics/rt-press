@@ -128,6 +128,26 @@
               </select>
             </label>
           </details>
+          <details id="frame-box" class="group">
+            <summary>Page frame</summary>
+            <label>Frame
+              <select id="frame-style">
+                <option value="none">None</option>
+                <option value="line">One line</option>
+                <option value="double">Two lines</option>
+                <option value="corners">Corners</option>
+              </select>
+            </label>
+            <div id="frame-more" hidden>
+              <label>Line thickness (pt) <input id="frame-weight" type="number" min="0.75" max="4" step="0.25" /></label>
+              <div class="pair">
+                <label>From the spine (in) <input id="frame-spine" type="number" min="0.375" max="1.25" step="0.025" /></label>
+                <label>From other edges (in) <input id="frame-edge" type="number" min="0.25" max="1.25" step="0.025" /></label>
+              </div>
+              <label class="check"><input id="frame-on-blank" type="checkbox" /> Frame on blank pages</label>
+              <p class="hint">Distances run from the edge of the page to the frame. The margins widen where the words need room, and in a thick book the frame stands as far from the spine as KDP asks.</p>
+            </div>
+          </details>
           <details id="rules-box" class="group">
             <summary>House rules</summary>
             <label class="check"><input id="titles-on-right" type="checkbox" /> Every title starts on a right-hand page</label>

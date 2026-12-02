@@ -1,6 +1,6 @@
 # Setting the interior
 
-These settings are on the **Interior** tab, beside your pages. The ones changed less often are in groups that open: **Fonts and text**, **Chapter openers and running heads**, **House rules** and **Pages, page turns and margins**. The groups you leave open stay open next time.
+These settings are on the **Interior** tab, beside your pages. The ones changed less often are in groups that open: **Fonts and text**, **Chapter openers and running heads**, **Page frame**, **House rules** and **Pages, page turns and margins**. The groups you leave open stay open next time.
 
 ## The book you're printing
 
@@ -38,6 +38,17 @@ These are in **Fonts and text** and **Pages, page turns and margins**, apart fro
 - A chapter's heading, a scene break and a document inside the story each take a whole number of lines, so full pages end on the same line.
 - **Inside margin** is the one at the spine. Left empty, it comes from the page count: what KDP asks the binding of that many pages to have, and 0.375 in more. A book of 151 to 300 pages gets 0.875 in. You can set your own; a build then fails its check if it is narrower than KDP allows. The other margins are 0.625 in outside, 0.8 in at the top and 0.9 in at the bottom.
 - **Pin the page count** keeps a published page count, so an existing cover still fits. RT Press adds blank pages to reach it, and says so if the book is too long.
+
+## Page frame
+
+**Frame** draws lines round every page: **One line**, **Two lines** or **Corners**, or **None**. Left-hand and right-hand pages mirror each other.
+
+- **Line thickness** is in points. 0.75 pt is the thinnest KDP prints.
+- **From the spine** and **From other edges** run from the edge of the finished page to the frame. With bleed, KDP keeps everything at least 0.375 in from the edge; without it, 0.25 in. In a thick book the frame stands as far from the spine as KDP asks, even if you chose less.
+- **The margins widen where the words need room.** The build says when the frame has set the inside margin. An inside margin you set yourself is left as it is, and the build says how much the frame needs.
+- **Frame on blank pages** can be turned off. Page numbers on blank pages are a house rule of their own.
+
+A frame is part of the book's design, so choosing a book theme sets it too. The themes that come with RT Press have none. Frames made from your own artwork aren't here yet.
 
 ## House rules
 

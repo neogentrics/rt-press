@@ -290,6 +290,12 @@ hyphen is published as a full release.
 - **A frame belongs to the book's design,** so a book theme can hold one. None of the five that come with RT Press does.
 - **Frames on blank pages are a house rule of their own,** beside page numbers on blank pages.
 
+### Lines in a frame are at least 0.75 pt
+
+✅ **The owner's choice, 2 December 2026,** passed on by the planning session. A frame whose lines are thinner than KDP's
+0.75 pt is thickened to it, a frame from artwork too. There is no option to keep thin lines by putting them in the file as a
+picture, though Press's line check would not read them there.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind

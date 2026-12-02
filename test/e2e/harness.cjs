@@ -66,7 +66,7 @@ async function interiorTab(window, ...groups) {
     if (!(await window.$eval(`#${id}`, (group) => group.open))) await window.click(`#${id} > summary`);
   }
 }
-const GROUPS = ['fonts-box', 'openers-box', 'rules-box', 'turns-settings'];
+const GROUPS = ['fonts-box', 'openers-box', 'frame-box', 'rules-box', 'turns-settings'];
 
 // Every button a person can reach has a name a screen reader can say.
 const unnamed = (window) => window.evaluate(() => [...document.querySelectorAll('button, input, select')].filter((el) => !el.closest('[hidden]'))

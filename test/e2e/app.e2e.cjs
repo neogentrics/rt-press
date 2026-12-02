@@ -16,6 +16,7 @@ const { toText } = require('../../src/shared/page-text');
 const { fileIn, prepare } = require('../../src/main/typeset/bundled-fonts');
 const { bundledFamily } = require('../../src/shared/font-catalog');
 const { madeUpFont } = require('../helpers/font.cjs');
+const { pageMarks } = require('../../src/main/pdf/content');
 const { GROUPS, base, bookTab, command, configHome, crowdedLabels, gone, interiorTab, launch, madeUpChapters, opened, packaged, profile, root, shared, textIs, unnamed, visible } = require('./harness.cjs');
 
 // A book from one file, in a profile of its own: opened, corrected, opened again, replaced by an .rtbook, and refreshed.
@@ -519,6 +520,51 @@ function pretendFonts() {
     await window.waitForFunction(async () => (await window.rtPress.getState()).settings.chapter_label === 'none');
     await previewed();
 
+    // A page frame, chosen in the window: its own settings come with it, a choice KDP won't take is refused beside them, and
+    // the build sets it, says what it did to the margin, and saves it in the file.
+    const typed = async (box, value) => {
+      await window.fill(box, value);
+      await window.press(box, 'Tab');
+    };
+    await interiorTab(window, 'frame-box');
+    assert.equal(await window.isVisible('#frame-weight'), false, 'nothing to set until there is a frame');
+    await window.selectOption('#frame-style', 'double');
+    await visible(window, '#frame-weight');
+    assert.deepEqual([await window.inputValue('#frame-weight'), await window.inputValue('#frame-spine'), await window.inputValue('#frame-edge'), await window.isChecked('#frame-on-blank')], ['1', '0.625', '0.375', true]);
+    await typed('#frame-edge', '0.25');
+    await textIs(window, '#settings-error', /KDP keeps everything at least 0\.375 in/);
+    assert.equal(await window.isVisible('#frame-edge'), true, 'the settings stay while the choice is put right');
+    await typed('#frame-edge', '0.4');
+    await window.waitForSelector('#settings-error', { state: 'hidden' });
+    await typed('#frame-weight', '2');
+    await typed('#frame-spine', '0.7');
+    await window.uncheck('#frame-on-blank');
+    await window.waitForFunction(async () => {
+      const s = (await window.rtPress.getState()).settings;
+      return [s.frame_style, s.frame_weight_pt, s.frame_spine_in, s.frame_edge_in, s.frame_on_blank].join() === 'double,2,0.7,0.4,false';
+    });
+    assert.deepEqual(await unnamed(window), []);
+    assert.deepEqual(await crowdedLabels(window, '#settings'), [], 'no focus ring among the frame’s settings reaches a name');
+    assert.deepEqual((await measureContrast(app, window)).failures, [], 'the frame’s settings meet WCAG AA');
+    await rebuild();
+    assert.match(await window.textContent('#build-summary'), /all 21 checks passed.*Inside margin: [\d.]+ in, to clear the frame\./s);
+    await window.click('#export');
+    await window.waitForFunction(() => /^Saved /.test(document.getElementById('step').textContent));
+    const framed = readPdf(fs.readFileSync(saved));
+    const drawn = framed.pages().map((page) => pageMarks(framed, page).strokes.length);
+    assert.ok(drawn.filter((count) => count === 2).length > 20 && drawn.every((count) => count === 2 || count === 0) && drawn.includes(0), `two lines on every page but the blank ones: ${drawn.join('')}`);
+    await window.selectOption('#frame-style', 'none');
+    await window.waitForSelector('#frame-weight', { state: 'hidden' });
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.frame_style === 'none');
+    await rebuild();
+    assert.match(await window.textContent('#build-summary'), /from the page count\./, 'without it the margin is the page count’s again');
+    // The design as the theme has it, for what follows.
+    await window.selectOption('#book-theme', 'modern');
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.chapter_label === 'number');
+    await window.selectOption('#book-theme', 'classic');
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.chapter_label === 'none');
+    await previewed();
+
     // The book's pages: added where such a page goes, written, moved and taken out.
     const rows = () => window.$$eval('#pages-list li', (all) => all.map((li) => li.dataset.kind));
     await bookTab(window);
@@ -824,7 +870,9 @@ function pretendFonts() {
     await textIs(window, '#theme-saving .problem', /^Ponle un nombre al tema\.$/);
     await window.click('#theme-save-no');
     await gone(window, '#theme-saving');
-    await window.evaluate(() => { for (const id of ['openers-box', 'rules-box']) document.getElementById(id).open = true; });
+    await window.evaluate(() => { for (const id of ['openers-box', 'frame-box', 'rules-box']) document.getElementById(id).open = true; });
+    await window.selectOption('#frame-style', 'corners');
+    await visible(window, '#frame-more');
     await window.selectOption('#running-heads', 'book');
     await textIs(window, '#theme-about', /Ha cambiado desde que lo elegiste/);
     await textIs(window, '#preview-note', /^Vista previa rápida/);

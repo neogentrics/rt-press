@@ -77,6 +77,7 @@ const CONTROLS = [
   ['chapter_label', 'chapter-label', 'value'], ['title_align', 'title-align', 'value'], ['title_caps', 'title-caps', 'checked'], ['subtitle_italic', 'subtitle-italic', 'checked'],
   ['title_scale', 'title-scale', 'number'], ['title_sink', 'title-sink', 'number'], ['title_gap', 'title-gap', 'number'], ['opener_ornament', 'opener-ornament', 'value'],
   ['running_heads', 'running-heads', 'value'], ['head_style', 'head-style', 'value'],
+  ['frame_style', 'frame-style', 'value'], ['frame_weight_pt', 'frame-weight', 'number'], ['frame_spine_in', 'frame-spine', 'number'], ['frame_edge_in', 'frame-edge', 'number'], ['frame_on_blank', 'frame-on-blank', 'checked'],
   ['language', 'language', 'value'], ['hyphenate', 'hyphenate', 'checked'], ['titles_on_right', 'titles-on-right', 'checked'], ['end_blank_even', 'end-blank-even', 'checked'],
   ['blank_folios', 'blank-folios', 'checked'], ['dash_stays', 'dash-stays', 'checked'],
   ['bleed', 'bleed', 'checked'], ['title_page', 'title-page', 'checked'], ['contents', 'contents', 'checked'], ['page_turns', 'page-turns', 'value'], ['even_bottoms', 'even-bottoms', 'checked'],
@@ -349,6 +350,7 @@ function showSettings() {
     if (kind === 'checked') $(id).checked = s[key];
     else put(id, s[key]);
   }
+  showFrame();
   showBookThemes();
   put('pin-pages', s.pin_pages ?? '');
   put('inside-margin', s.inside_in ?? '');
@@ -357,6 +359,12 @@ function showSettings() {
   if (l) notes.push(l.custom ? `Press holds this custom size to ${l.min} to ${l.max} pages: KDP publishes no limits for it, and its previewer has the last word.` : `KDP takes ${l.min} to ${l.max} pages at this trim and paper.`);
   if (isLargeTrim(s.trim.width_in, s.trim.height_in)) notes.push('This is a large trim size, which costs more to print.');
   $('limits').replaceChildren(...notes.flatMap((note) => [h('span', null, note), ' ']));
+}
+
+// A frame's own settings show once there is a frame to set. This follows the box itself, so they show at once, and stay while
+// a choice that can't be had is being put right.
+function showFrame() {
+  $('frame-more').hidden = $('frame-style').value === 'none';
 }
 
 // ---- the book ----
@@ -450,6 +458,7 @@ function showBuild(build) {
     if (name) sentences.push(`No paragraph look is called “${name}”, so those paragraphs are set as ordinary text.`);
   }
   if (build.margins?.from === 'page-count') sentences.push(`Inside margin: ${build.margins.inside_in} in, from the page count.`);
+  if (build.margins?.from === 'frame') sentences.push(`Inside margin: ${build.margins.inside_in} in, to clear the frame.`);
   if (r?.kept?.length) sentences.push(`Left split on purpose: ${r.kept.length}.`);
   const uneven = build.even ? build.even.running - build.even.onLine : 0;
   if (build.even?.running > 0) sentences.push(uneven ? `Pages that carry on but end above or below the bottom line: ${uneven} of ${build.even.running}.` : 'Every page that carries on ends on the same line.');
@@ -784,6 +793,7 @@ function wire() {
   }
   for (const id of ['title', 'subtitle', 'author']) $(id).addEventListener('change', saveDetails);
   $('pages-open').addEventListener('click', () => run('book-pages'));
+  $('frame-style').addEventListener('change', showFrame);
   $('leave-out-empty').addEventListener('click', leaveOutEmpty);
   $('book-theme').addEventListener('change', () => chooseBookTheme($('book-theme').value));
   $('theme-save').addEventListener('click', saveTheme);
