@@ -339,6 +339,15 @@ async function suiteThemes(chapters) {
     await withBook(window);
     // The book theme's settings are shown in full, so their words are measured too.
     await window.evaluate(() => { for (const id of ['openers-box', 'rules-box']) document.getElementById(id).open = true; });
+    // A change of design brings a quick preview and the note about it, which is then measured in every theme with the rest.
+    await window.evaluate(() => {
+      const mark = document.getElementById('scene-break');
+      mark.value = '~ ~';
+      mark.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await textIs(window, '#preview-note', /^A quick preview/);
+    await window.waitForFunction(() => document.getElementById('page-right').naturalWidth > 0);
     // The picker holds the whole list under its headings, and a theme chosen far down it stays in sight there.
     await window.click('#btn-theme');
     await visible(window, '#theme-menu');

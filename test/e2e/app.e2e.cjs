@@ -543,6 +543,10 @@ function pretendFonts() {
       const s = (await window.rtPress.getState()).settings;
       return [s.frame_style, s.frame_weight_pt, s.frame_spine_in, s.frame_edge_in, s.frame_on_blank].join() === 'double,2,0.7,0.4,false';
     });
+    // The quick preview of those changes begins a moment after the last one. Nothing is measured until it has been shown, since
+    // the note about it changes as it goes.
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await previewed();
     assert.deepEqual(await unnamed(window), []);
     assert.deepEqual(await crowdedLabels(window, '#settings'), [], 'no focus ring among the frame’s settings reaches a name');
     assert.deepEqual((await measureContrast(app, window)).failures, [], 'the frame’s settings meet WCAG AA');
