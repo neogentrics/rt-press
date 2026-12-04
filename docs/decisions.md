@@ -276,6 +276,22 @@ hyphen is published as a full release.
   them out doesn't count as correcting the book, since no words go with them. Chapters added in Press and books from RT
   Story Tracker aren't offered. Which headings count as front or back matter is unchanged.
 
+## Since 1.0.0
+
+### The suite's themes from recon-theme v0.4.0
+
+✅ Taken in on 2 December 2026 at the planning session's request, following the theme repo's guide for apps. Not in a
+release yet.
+
+- **The picker is built from the suite's list** (`themes.json`): names, groups, light or dark, which theme takes no look,
+  and the colours of the small picture beside each name. Press names no theme of its own, except the system's light and
+  dark where there is no list, and for *Follow System*. A listed theme without colours makes Press refuse the whole copy.
+- **The list's names replace Reader's older menu names,** so *Paper (light)* is *Paper*.
+- **In View → Theme the suite's first group stands in the menu,** light then dark as before, and each other group has a menu
+  of its own. The theme button's list scrolls, with the looks kept in sight under it.
+- **No saved choice needed moving.** The guide lists none for Press, and a test holds every name 1.0 could save to a theme.
+- **The themes added since the ten are asked for 4.7 to 1,** not 4.5, in the contrast test, as the suite asks.
+
 ## 1.1
 
 ### Page frames, the first step

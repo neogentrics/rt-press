@@ -14,6 +14,15 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   your own artwork aren't here yet. See [the design](docs/design/frames.md).
 - **The margin checks measure a line to its full thickness**, not along its middle. No book made by 1.0 draws a line.
 
+### Changed
+- **Twenty-six window themes**, from the ten: the suite's shared themes v0.4.0 add sixteen. The theme button, *Preferences*
+  and *View → Theme* list them under headings, the ten first, and the theme button shows each one's colours. A theme the
+  suite adds later will be listed with no change to Press. *Paper (light)* and *Night (dark)*, and Forest and Dusk, are now
+  named as the suite's list names them: *Paper*, *Night*, *Forest*, *Dusk*. The theme you chose is kept.
+
+### Fixed
+- **View → Theme ticks only the theme you chose.** In 1.0.0, opening the menu also ticked *Follow System* and others.
+
 ### Known problem
 - **Asked again once an update is ready, *Help → Check for Updates…* says it is still downloading.** The bar above the page
   is right: it says the version is ready, with *Restart to update*. Seen with beta.2's Linux AppImage; 1.0.0 has the same
