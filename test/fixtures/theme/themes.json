@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "groups": [
+    { "id": "shared", "label": "The shared ten" },
+    { "id": "light", "label": "More light themes" }
+  ],
+  "themes": [
+    { "id": "light", "label": "Paper", "tone": "light", "group": "shared", "flat": false, "aliases": [], "swatch": { "desk": "#eeeeee", "page": "#ffffff", "accent": "#000080" } },
+    { "id": "dark", "label": "Night", "tone": "dark", "group": "shared", "flat": false, "aliases": ["night-before"], "swatch": { "desk": "#111111", "page": "#000000", "accent": "#ffff00" } },
+    { "id": "contrast", "label": "High Contrast", "tone": "dark", "group": "shared", "flat": true, "aliases": [], "swatch": { "desk": "#111111", "page": "#000000", "accent": "#00ffff" } },
+    { "id": "unreadable", "label": "Unreadable", "tone": "light", "group": "light", "flat": false, "aliases": [], "swatch": { "desk": "#eeeeee", "page": "#ffffff", "accent": "#000080" } }
+  ]
+}

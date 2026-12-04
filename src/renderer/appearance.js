@@ -2,7 +2,7 @@
 // data-tone, data-surface and data-colors on the root element, which the shared stylesheets answer to. The same choices are offered by the theme button (a
 // pop-up with Theme, Look and Colour-safe colours, in RT Markdown Reader's words) and by Preferences → Appearance. Nothing here
 // names a colour.
-import { effectiveLook, effectiveTheme } from '../shared/themes.js';
+import { effectiveLook, effectiveTheme, resolveTheme } from '../shared/themes.js';
 import { h, toast } from './dom.js';
 
 const QUERIES = {
@@ -13,7 +13,7 @@ const QUERIES = {
 };
 
 export function createAppearance({ changed }) {
-  let info = { state: 'absent', themes: [], looks: [], colorSafe: false, settings: { theme: 'system', surface: 'solid', colorSafe: false } };
+  let info = { state: 'absent', themes: [], groups: [], looks: [], colorSafe: false, settings: { theme: 'system', surface: 'solid', colorSafe: false } };
   const media = Object.fromEntries(Object.entries(QUERIES).map(([key, query]) => [key, window.matchMedia(query)]));
   const views = new Set(); // the pop-up and the Preferences section, redrawn whenever a choice changes
 
@@ -21,10 +21,11 @@ export function createAppearance({ changed }) {
     const root = document.documentElement;
     const theme = info.state === 'ready' ? effectiveTheme(info.settings.theme, info.themes, media.dark.matches) : null;
     const set = (name, value) => (value ? root.setAttribute(name, value) : root.removeAttribute(name));
-    const tone = info.themes.find((t) => t.id === theme)?.tone ?? null;
+    const found = info.themes.find((t) => t.id === theme) ?? null;
+    const tone = found?.tone ?? null;
     set('data-theme', theme);
     set('data-tone', theme ? (tone === 'dark' ? 'dark' : 'light') : null);
-    set('data-surface', theme ? effectiveLook(info.settings.surface, theme, info.looks, Object.fromEntries(Object.entries(media).map(([k, q]) => [k, q.matches]))) : null);
+    set('data-surface', theme ? effectiveLook(info.settings.surface, found, info.looks, Object.fromEntries(Object.entries(media).map(([k, q]) => [k, q.matches]))) : null);
     set('data-colors', theme ? (info.colorSafe && info.settings.colorSafe ? 'safe' : 'normal') : null);
     // The system's own parts (lists, scroll bars) follow the theme's light or dark.
     root.style.colorScheme = theme ? tone ?? '' : '';
@@ -48,14 +49,36 @@ export function createAppearance({ changed }) {
 
   for (const query of Object.values(media)) query.addEventListener('change', apply);
 
-  // A row of buttons of which one is pressed.
-  const segment = (labelId, label, options, current, pick) => h('div', { class: 'pop-row' },
-    h('div', { class: 'pop-label', id: labelId }, label),
-    h('div', { class: 'seg', role: 'group', 'aria-labelledby': labelId },
-      options.map((o) => h('button', { type: 'button', class: current === o.value ? 'active' : null, 'data-value': o.value, 'aria-pressed': String(current === o.value), title: o.title ?? null, onclick: () => pick(o.value) }, o.text))));
+  // A small picture of a theme: its desk, its page and its accent, as the suite's list gives them.
+  function swatch({ desk, page, accent }) {
+    const dot = h('span', { class: 'swatch', 'aria-hidden': 'true' });
+    dot.style.background = `linear-gradient(135deg, ${desk} 0 42%, ${page} 42% 66%, ${accent} 66%)`;
+    return dot;
+  }
+
+  // Buttons of which one at most is pressed.
+  const buttons = (labelId, options, current, pick) => h('div', { class: 'seg', role: 'group', 'aria-labelledby': labelId },
+    options.map((o) => h('button', { type: 'button', class: current === o.value ? 'active' : null, 'data-value': o.value, 'aria-pressed': String(current === o.value), onclick: () => pick(o.value) },
+      o.swatch ? [swatch(o.swatch), h('span', null, o.text)] : o.text)));
+  const segment = (labelId, label, options, current, pick) => h('div', { class: 'pop-row' }, h('div', { class: 'pop-label', id: labelId }, label), buttons(labelId, options, current, pick));
+
+  // The themes under the suite's headings, in the order of its list. Without the suite's list there is only one run of them.
+  const grouped = () => (info.groups.length ? info.groups.map((g) => ({ ...g, themes: info.themes.filter((t) => t.group === g.id) })).filter((g) => g.themes.length) : [{ id: null, label: null, themes: info.themes }]);
+
+  // Auto first, then every theme under its group's heading. The list scrolls by itself, so the looks stay in sight beneath it.
+  function themeChoices(current, pick) {
+    const option = (t) => ({ value: t.id, text: t.label, swatch: t.swatch });
+    return h('div', { class: 'pop-row' },
+      h('div', { class: 'pop-label', id: 'pop-theme-label' }, 'Theme'),
+      h('div', { class: 'theme-list' },
+        buttons('pop-theme-label', [{ value: 'system', text: 'Auto' }], current, pick),
+        grouped().flatMap((g) => (g.label
+          ? [h('div', { class: 'pop-group', id: `pop-group-${g.id}` }, g.label), buttons(`pop-group-${g.id}`, g.themes.map(option), current, pick)]
+          : [buttons('pop-theme-label', g.themes.map(option), current, pick)]))));
+  }
 
   // The theme shown as chosen: Auto when the saved one isn't among those offered.
-  const chosenTheme = () => (info.themes.some((t) => t.id === info.settings.theme) ? info.settings.theme : 'system');
+  const chosenTheme = () => resolveTheme(info.settings.theme, info.themes) ?? 'system';
 
   // The theme button's pop-up.
   function popover() {
@@ -63,12 +86,15 @@ export function createAppearance({ changed }) {
     const draw = () => {
       if (!info.themes.length) return;
       const focused = box.contains(document.activeElement) ? [document.activeElement.closest('.seg')?.getAttribute('aria-labelledby'), document.activeElement.dataset.value, document.activeElement.id] : null;
+      const scrolled = box.querySelector('.theme-list')?.scrollTop ?? 0;
       const check = h('input', { type: 'checkbox', id: 'pop-colorsafe', checked: info.settings.colorSafe, onchange: (event) => choose({ colorSafe: event.target.checked }) });
       box.replaceChildren(...[
-        segment('pop-theme-label', 'Theme', [{ value: 'system', text: 'Auto' }, ...info.themes.map((t) => ({ value: t.id, text: t.short, title: t.title }))], chosenTheme(), (value) => choose({ theme: value })),
+        themeChoices(chosenTheme(), (value) => choose({ theme: value })),
         info.looks.length > 1 ? segment('pop-look-label', 'Look', info.looks.map((l) => ({ value: l.id, text: l.label })), info.settings.surface, (value) => choose({ surface: value })) : null,
         info.colorSafe ? h('label', { class: 'check' }, check, 'Colour-safe colours') : null,
       ].filter(Boolean));
+      const list = box.querySelector('.theme-list');
+      if (list) list.scrollTop = scrolled;
       if (focused) (focused[2] ? box.querySelector(`#${focused[2]}`) : box.querySelector(`[aria-labelledby="${focused[0]}"] [data-value="${focused[1]}"]`))?.focus();
     };
     views.add(draw);
@@ -80,8 +106,9 @@ export function createAppearance({ changed }) {
   function section() {
     const box = h('section', { id: 'prefs-appearance' });
     const draw = () => {
+      const option = (t) => h('option', { value: t.id }, t.label);
       const theme = h('select', { id: 'pref-theme', onchange: (event) => choose({ theme: event.target.value }) },
-        h('option', { value: 'system' }, 'Follow System'), info.themes.map((t) => h('option', { value: t.id }, t.label)));
+        h('option', { value: 'system' }, 'Follow System'), grouped().map((g) => (g.label ? h('optgroup', { label: g.label }, g.themes.map(option)) : g.themes.map(option))));
       theme.value = chosenTheme();
       const rows = [h('h3', null, 'Appearance'), h('label', null, 'Theme', theme)];
       if (info.looks.length > 1) {
