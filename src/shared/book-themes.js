@@ -3,7 +3,7 @@
 // choosing one fills the settings in, any of them can then be changed, and the result can be saved as the author's own. The
 // settings a book keeps are always the values themselves: a theme that is later changed or deleted never changes a book.
 const { CHAPTER_LABELS } = require('./languages');
-const { FRAME_STYLES } = require('./page-frame');
+const { FRAME_STYLES, PART_FRAME_STYLES } = require('./page-frame');
 
 const number = (min, max) => (value) => typeof value === 'number' && Number.isFinite(value) && value >= min && value <= max;
 const whole = (min, max) => (value) => Number.isInteger(value) && value >= min && value <= max;
@@ -38,6 +38,7 @@ const DESIGN = {
   frame_weight_pt: [1, number(0.75, 4), 'a frame’s line is 0.75 to 4 points'],
   frame_spine_in: [0.625, number(0.375, 1.25), 'a frame stands 0.375 to 1.25 in from the spine'],
   frame_edge_in: [0.375, number(0.25, 1.25), 'a frame stands 0.25 to 1.25 in from the other edges'],
+  frame_part_style: ['same', oneOf(...PART_FRAME_STYLES), 'a Part page’s frame is the same as the others, none, one line, two lines or corners'],
 };
 
 const DESIGN_KEYS = Object.keys(DESIGN);

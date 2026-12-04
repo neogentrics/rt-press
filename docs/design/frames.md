@@ -1,8 +1,9 @@
 # Page frames
 
 The design for 1.1's page frames ([roadmap](../../ROADMAP.md#v11--page-frames-and-ornaments)). **Built so far:** frames drawn
-from lines, chosen on the *Interior* tab under *Page frame*. **Not yet:** frames from an author's own artwork, Part-page
-frames, ornaments from artwork, and *Customize Theme*, which waits for a yes from the planning session.
+from lines, chosen on the *Interior* tab under *Page frame*, with a frame of their own for Part pages if wanted. **Not
+yet:** frames or extra artwork from an author's own files, ornaments from artwork, and *Customize Theme*, which waits for a
+yes from the planning session.
 
 ## What a frame is
 
@@ -14,6 +15,13 @@ frames, ornaments from artwork, and *Customize Theme*, which waits for a yes fro
 - **Defaults:** 0.625 in from the spine (the house rule in [print rules](print-rules.md#house-rules)) and 0.375 in from the
   other edges, which is KDP's least with bleed.
 - **On every page,** blank ones too unless turned off for them. Page numbers on blank pages have their own switch, as before.
+
+## Part pages
+
+A Part's title page carries the book's frame, none, or a drawn style of its own, whether or not the other pages have one. A
+style of its own shares the thickness and the distances. **Where it needs more room than the book's margins give, only that
+page's margins widen,** so the running text is set exactly as without it, and an inside margin the author set is no obstacle.
+The blank page that may follow a Part is an ordinary blank page.
 
 ## KDP's rules stay hard
 

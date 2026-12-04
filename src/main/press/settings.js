@@ -6,7 +6,7 @@ const { DEFAULT_DESIGN, DESIGN_KEYS, designOf, validateDesign } = require('../..
 const { DEFAULT_FAMILY: FAMILY, ORNAMENT_FAMILY } = require('../../shared/font-catalog');
 const { BOOK_LANGUAGES } = require('../../shared/languages');
 const { BLEED_IN, FORMATS, PAPERS, insideMargin, isCustomPaperbackTrim, outsideMargin, pageLimits } = require('../../shared/print-rules');
-const { frameRoom } = require('../../shared/page-frame');
+const { frameRoom, framed, partFrameOf } = require('../../shared/page-frame');
 const { HEAD_GAP_PT, LINE_TOP_EM } = require('../typeset/typst-source');
 const { withDefaults, validateTheme } = require('../../shared/theme');
 
@@ -102,10 +102,14 @@ function validateSettings(settings) {
   if (settings.inside_in !== null && Number.isFinite(width)) need('inside_in', width - OUTSIDE_IN - settings.inside_in >= 2, 'that inside margin leaves too little room for text at this size');
   need('bleed', typeof settings.bleed === 'boolean', 'bleed is on or off');
   // What a frame asks for is looked at once its own settings, the size and the bleed make sense.
-  if (settings.frame_style !== 'none' && !problems.length) {
+  if (anyFrame(settings.frame_style, settings.frame_part_style) && !problems.length) {
     need('frame_edge_in', settings.frame_edge_in >= outsideMargin(settings.bleed), 'KDP keeps everything at least 0.375 in from the edge of a page with bleed, so the frame can’t stand nearer');
-    const room = frameRoom(frameFor(settings, ASSUMED_PAGES), textInMargins(settings));
-    need('frame_style', width - Math.max(OUTSIDE_IN, room.outside_in) - Math.max(settings.inside_in ?? automaticInside(ASSUMED_PAGES), room.inside_in) >= 2 && height - Math.max(TOP_IN, room.top_in) - Math.max(BOTTOM_IN, room.bottom_in) >= 3, 'that frame leaves too little room for text at this size');
+    const frame = frameFor(settings, ASSUMED_PAGES);
+    const cramped = [frame, partFrameOf(frame, settings.frame_part_style)].filter(framed).some((one) => {
+      const room = frameRoom(one, textInMargins(settings));
+      return !(width - Math.max(OUTSIDE_IN, room.outside_in) - Math.max(settings.inside_in ?? automaticInside(ASSUMED_PAGES), room.inside_in) >= 2 && height - Math.max(TOP_IN, room.top_in) - Math.max(BOTTOM_IN, room.bottom_in) >= 3);
+    });
+    need('frame_style', !cramped, 'that frame leaves too little room for text at this size');
   }
   need('title_page', typeof settings.title_page === 'boolean', 'the title page is on or off');
   need('contents', typeof settings.contents === 'boolean', 'the contents page is on or off');
@@ -126,10 +130,13 @@ const smallSize = (s, part, least = 7) => Math.max(least, Math.round(s.body_pt *
 // What stands in the top and bottom margins, which a frame has to keep clear of.
 const textInMargins = (s) => ({ body_pt: s.body_pt, line_height: s.line_height, lineTop_em: LINE_TOP_EM, head_pt: s.running_heads === 'off' ? 0 : smallSize(s, 0.75), headGap_pt: HEAD_GAP_PT });
 
+// Whether any page carries a frame: the book's pages, or only its Part pages.
+const anyFrame = (style, partStyle) => framed({ style }) || framed(partFrameOf({ style }, partStyle));
+
 // The frame for a book of so many pages. It stands as far from the spine as was chosen, and never nearer than KDP lets
 // anything come to the binding of a book that thick.
 function frameFor(s, pages) {
-  const binding = s.frame_style === 'none' ? 0 : insideMargin(Math.min(828, Math.max(24, pages)));
+  const binding = anyFrame(s.frame_style, s.frame_part_style) ? insideMargin(Math.min(828, Math.max(24, pages))) : 0;
   return { style: s.frame_style, weight_pt: s.frame_weight_pt, spine_in: Math.max(s.frame_spine_in, binding), outside_in: s.frame_edge_in, top_in: s.frame_edge_in, bottom_in: s.frame_edge_in, onBlank: s.frame_on_blank };
 }
 
@@ -167,7 +174,7 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
     sceneBreak: { text: s.scene_break.trim(), size_pt: s.body_pt, color: '#000000', space_before_pt: pitch / 2, space_after_pt: pitch / 2 },
     folio: { place: s.folio, text: s.folio_dashes ? '— {n} —' : '{n}', size_pt: small(0.8, 8), onBlank: s.blank_folios },
     matterTitle: { size_pt: Math.round(s.body_pt * 1.9), space_before_pt: Math.round(pitch * 6), space_after_pt: Math.round(pitch * 1.2) },
-    part: { caption: '', size_pt: Math.round(s.body_pt * 2), space_before_pt: Math.round(pitch * 8), space_after_pt: 0, caption_size_pt: s.body_pt, caption_color: '#000000', caption_space_before_pt: 12 },
+    part: { caption: '', size_pt: Math.round(s.body_pt * 2), space_before_pt: Math.round(pitch * 8), space_after_pt: 0, caption_size_pt: s.body_pt, caption_color: '#000000', caption_space_before_pt: 12, frame: s.frame_part_style },
     matterLooks: {
       dedication: { ...centred, italic: true },
       copyright: { align: 'left', size_pt: copyright, first_line_indent_in: 0, space_after_pt: Math.round(copyright * 0.6), line_pt: Math.round(copyright * 1.3 * 10) / 10 },
@@ -203,4 +210,4 @@ function frameCrowds(given, theme) {
 // What a book's pages are limited to under these settings, for showing before a build.
 const limitsFor = (s) => pageLimits(s.format, s.trim.width_in, s.trim.height_in, s.paper);
 
-module.exports = { PAGE_TURNS, BLEED_IN, DEFAULT_SETTINGS, DESIGN_KEYS, FAMILY, PAPER_NAMES, automaticInside, choices, frameCrowds, limitsFor, themeFromSettings, validateSettings, withDefaultSettings };
+module.exports = { PAGE_TURNS, BLEED_IN, DEFAULT_SETTINGS, DESIGN_KEYS, FAMILY, PAPER_NAMES, anyFrame, automaticInside, choices, frameCrowds, limitsFor, themeFromSettings, validateSettings, withDefaultSettings };

@@ -6,6 +6,8 @@
 const { POINTS_PER_INCH } = require('./print-rules');
 
 const FRAME_STYLES = ['none', 'line', 'double', 'corners'];
+// What a Part's title page carries: the same frame as the other pages, or a style of its own.
+const PART_FRAME_STYLES = ['same', ...FRAME_STYLES];
 
 // The least space between the frame and the words of the text, and between the frame and a page number or a running head,
 // which stand in the margins and may come closer.
@@ -25,6 +27,9 @@ const HEAD_RISE = 1;
 const FOOTER_DROP = 0.3;
 
 const framed = (frame) => Boolean(frame) && frame.style !== 'none';
+
+// The frame of a Part's page: the book's own, or a style of its own with the same thickness and distances.
+const partFrameOf = (frame, style) => (!style || style === 'same' ? frame : { ...frame, style });
 
 // How far the frame's ink reaches inward from its outer edge.
 function frameDepth(frame) {
@@ -78,4 +83,4 @@ function frameShapes(frame, { width_in, height_in }, recto) {
     .map(([x, y, across, down]) => ({ points: [[x, y + down * arm], [x, y], [x + across * arm, y]], closed: false, weight_pt: frame.weight_pt }));
 }
 
-module.exports = { FRAME_STYLES, NEAR_GAP_PT, TEXT_GAP_PT, frameDepth, frameRoom, frameShapes, framed };
+module.exports = { FRAME_STYLES, NEAR_GAP_PT, PART_FRAME_STYLES, TEXT_GAP_PT, frameDepth, frameRoom, frameShapes, framed, partFrameOf };

@@ -22,7 +22,7 @@
 //   roles       a look for each role a paragraph may carry (see book-model.js): { align, size_pt, font, italic, color,
 //               space_before_pt, space_after_pt, first_line_indent_in, letter_spacing_pt, line_pt, keep_with_next }; all optional
 const { CHAPTER_LABELS } = require('./languages');
-const { FRAME_STYLES } = require('./page-frame');
+const { FRAME_STYLES, PART_FRAME_STYLES } = require('./page-frame');
 
 const FORMAT = 1;
 
@@ -44,7 +44,7 @@ const DEFAULT_THEME = Object.freeze({
   document: { indent_in: 0.3, italic: true, space_before_pt: 6, space_after_pt: 6 },
   folio: { place: 'outside', text: '{n}', size_pt: 10, onBlank: true },
   matterTitle: { size_pt: 24, space_before_pt: 120, space_after_pt: 24 },
-  part: { caption: '', size_pt: 24, space_before_pt: 190, space_after_pt: 0, caption_size_pt: 11, caption_color: '#000000', caption_space_before_pt: 14 },
+  part: { caption: '', size_pt: 24, space_before_pt: 190, space_after_pt: 0, caption_size_pt: 11, caption_color: '#000000', caption_space_before_pt: 14, frame: 'same' },
   roles: {},
   matterLooks: {},
   dashStays: true,
@@ -101,6 +101,7 @@ function validateTheme(theme) {
   need('matterTitle.space_before_pt', isNumber(theme.matterTitle?.space_before_pt, 0, 400), 'space before is 0 to 400 points');
   need('matterTitle.space_after_pt', isNumber(theme.matterTitle?.space_after_pt, 0, 400), 'space after is 0 to 400 points');
   need('part.caption', typeof theme.part?.caption === 'string', 'a caption is text (it may be empty)');
+  need('part.frame', PART_FRAME_STYLES.includes(theme.part?.frame), `a Part page’s frame is ${PART_FRAME_STYLES.join(', ')}`);
   need('part.size_pt', isNumber(theme.part?.size_pt, 6, 72), 'a part title is 6 to 72 points');
   need('part.space_before_pt', isNumber(theme.part?.space_before_pt, 0, 400), 'space before is 0 to 400 points');
   need('part.space_after_pt', isNumber(theme.part?.space_after_pt, 0, 400), 'space after is 0 to 400 points');

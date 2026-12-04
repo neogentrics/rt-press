@@ -19,7 +19,7 @@ const { typesetBook } = require('../typeset/typeset-book');
 const { BLEED_IN } = require('../../shared/print-rules');
 const { BOOK_LANGUAGES, bookLanguage, knownLanguage } = require('../../shared/languages');
 const { curlBook } = require('./book-quotes');
-const { automaticInside, frameCrowds, themeFromSettings, validateSettings, withDefaultSettings } = require('./settings');
+const { anyFrame, automaticInside, frameCrowds, themeFromSettings, validateSettings, withDefaultSettings } = require('./settings');
 
 const PREVIEW_PPI = 80;
 
@@ -146,7 +146,7 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
     return { ok: true, quick: true, pages: set.pages, units: set.units, preview: { dir: path.join(workDir, 'preview'), files: pictures.files } };
   }
   let theme = themeFor(settings.pin_pages ?? 24);
-  if ((automatic || theme.frame.style !== 'none') && !settings.pin_pages) {
+  if ((automatic || anyFrame(theme.frame.style, theme.part.frame)) && !settings.pin_pages) {
     const t0 = Date.now();
     onStep('Counting the pages');
     for (let attempt = 0; attempt < 6; attempt += 1) {

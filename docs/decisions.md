@@ -312,6 +312,15 @@ release yet.
 0.75 pt is thickened to it, a frame from artwork too. There is no option to keep thin lines by putting them in the file as a
 picture, though Press's line check would not read them there.
 
+### Frames on Part pages
+
+✅ The build session's choices, 4 December 2026, open to the owner.
+
+- **A Part page takes a style, not a whole second set of figures:** one thickness and one set of distances serve both, so
+  that the window stays short. A different design for Part pages is artwork's job.
+- **Only the Part page's margins make way for its frame.** Widening the whole book for a few title pages would have moved
+  every line.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind

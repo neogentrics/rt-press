@@ -556,6 +556,13 @@ function pretendFonts() {
     await window.selectOption('#frame-style', 'none');
     await window.waitForSelector('#frame-weight', { state: 'hidden' });
     await window.waitForFunction(async () => (await window.rtPress.getState()).settings.frame_style === 'none');
+    // Part pages alone may have a frame, and then its settings are there to set.
+    await window.selectOption('#frame-part', 'corners');
+    await visible(window, '#frame-weight');
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.frame_part_style === 'corners');
+    await window.selectOption('#frame-part', 'same');
+    await window.waitForSelector('#frame-weight', { state: 'hidden' });
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.frame_part_style === 'same');
     await rebuild();
     assert.match(await window.textContent('#build-summary'), /from the page count\./, 'without it the margin is the page count’s again');
     // The design as the theme has it, for what follows.

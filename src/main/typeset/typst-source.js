@@ -16,7 +16,7 @@
 const { validateBook } = require('../../shared/book-model');
 const { chapterLabel } = require('../../shared/languages');
 const { validateTheme, withDefaults } = require('../../shared/theme');
-const { frameShapes, framed } = require('../../shared/page-frame');
+const { frameRoom, frameShapes, framed, partFrameOf } = require('../../shared/page-frame');
 
 // A line box is this much of the type size above the baseline and the rest of the pitch below it, so every line is one pitch
 // tall and lines, paragraphs and blocks stack on the pitch with no leading or spacing to add up.
@@ -31,24 +31,46 @@ const inch = (n) => `${round(n)}in`;
 const color = (hex) => `rgb("${hex}")`;
 
 // The frame behind each page, as Typst code. Its lines are given from the corner of the trimmed page; the typesetter draws a
-// page's background from the corner of the whole page, so the bleed is added.
+// page's background from the corner of the whole page, so the bleed is added. A Part's title page may have a frame of its own.
 function frameBackground(theme, bleed_in) {
-  if (!framed(theme.frame)) return '';
+  const part = partFrameOf(theme.frame, theme.part.frame);
+  const differs = part.style !== theme.frame.style;
+  if (!framed(theme.frame) && !framed(part)) return '';
   const offset = bleed_in * 72;
   const at = ([x, y]) => `(${pt(x + offset)}, ${pt(y + offset)})`;
-  const drawn = (recto) => frameShapes(theme.frame, theme.trim, recto).map(({ points, closed, weight_pt }) => {
+  const drawn = (frame, recto) => frameShapes(frame, theme.trim, recto).map(({ points, closed, weight_pt }) => {
     const [first, ...rest] = points;
     return `place(top + left, curve(stroke: ${pt(weight_pt)} + black, curve.move(${at(first)}), ${rest.map((p) => `curve.line(${at(p)})`).join(', ')}${closed ? ', curve.close()' : ''}))`;
   }).join('\n    ');
-  const shown = theme.frame.onBlank ? 'true' : 'not place-of(here().page()).blank';
-  return `
-  background: context if ${shown} {
-    if calc.odd(here().page()) {
-    ${drawn(true)}
+  const sides = (frame) => `if calc.odd(here().page()) {
+    ${drawn(frame, true)}
     } else {
-    ${drawn(false)}
-    }
+    ${drawn(frame, false)}
+    }`;
+  // The book's own frame, on every page, or on all but its blank ones.
+  const usual = framed(theme.frame) ? `if ${theme.frame.onBlank ? 'true' : 'not place-of(here().page()).blank'} {
+    ${sides(theme.frame)}
+    }` : '';
+  if (!differs) return `
+  background: context ${usual},`;
+  return `
+  background: context {
+    let at = place-of(here().page())
+    if at.unit != none and at.unit.kind == "part" and not at.blank {
+    ${framed(part) ? sides(part) : ''}
+    }${usual ? ` else ${usual}` : ''}
   },`;
+}
+
+// The margins of a Part's page whose own frame needs more room than the book's margins give, or null where they will do. They
+// change that page only, so the running text stays where it is.
+function partMargins(theme) {
+  const part = partFrameOf(theme.frame, theme.part.frame);
+  if (part.style === theme.frame.style) return null;
+  const room = frameRoom(part, { body_pt: theme.body.size_pt, line_height: theme.body.line_height, lineTop_em: LINE_TOP_EM });
+  if (!room) return null;
+  const wider = Object.fromEntries(Object.entries(theme.margins).map(([side, value]) => [side, Math.max(value, room[side])]));
+  return Object.entries(wider).some(([side, value]) => value > theme.margins[side]) ? wider : null;
 }
 
 // A Typst string. Inside one, only a backslash and a double quote need care; every other character is itself.
@@ -581,6 +603,11 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
       lines.push(marker(section, section.title), heading(1, section.title), stack(parts, { before: theme.part.space_before_pt, after: theme.part.space_after_pt, where: section.title, wholeLines: false }));
       if (theme.part.caption) lines.push(`#styled(${captionLook})[${run(theme.part.caption)}]`);
       lines.push(markEnd(section));
+      const wider = partMargins(theme);
+      if (wider) {
+        const turns = lines.findIndex((line) => line.startsWith('#mark('));
+        lines.splice(turns, lines.length - turns, `#page(margin: (inside: ${inch(wider.inside_in)}, outside: ${inch(wider.outside_in)}, top: ${inch(wider.top_in)}, bottom: ${inch(wider.bottom_in)}))[\n${lines.slice(turns).join('\n')}\n]`);
+      }
       out.push(lines.join('\n'));
     } else if (section.type === 'chapter' || AS_CHAPTERS.has(section.kind)) {
       listedTitle(section.title);

@@ -46,6 +46,7 @@ These are in **Fonts and text** and **Pages, page turns and margins**, apart fro
 - **Line thickness** is in points. 0.75 pt is the thinnest KDP prints.
 - **From the spine** and **From other edges** run from the edge of the finished page to the frame. With bleed, KDP keeps everything at least 0.375 in from the edge; without it, 0.25 in. In a thick book the frame stands as far from the spine as KDP asks, even if you chose less.
 - **The margins widen where the words need room.** The build says when the frame has set the inside margin. An inside margin you set yourself is left as it is, and the build says how much the frame needs.
+- **On Part pages** gives a Part's title page the same frame as the others, none, or a style of its own, even in a book with no frame elsewhere. Its thickness and distances are the ones set here. Where it needs more room than the book's margins give, only the Part's page changes.
 - **Frame on blank pages** can be turned off. Page numbers on blank pages are a house rule of their own.
 
 A frame is part of the book's design, so choosing a book theme sets it too. The themes that come with RT Press have none. Frames made from your own artwork aren't here yet.

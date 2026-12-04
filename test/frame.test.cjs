@@ -75,7 +75,7 @@ const sample = () => {
   return { ...practice, sections: [{ type: 'part', id: 'part-one', title: 'Over the Water' }, ...practice.sections, ...again] };
 };
 let built = 0;
-const build = (settings) => buildBook({ book: sample(), settings: withDefaultSettings({ contents: true, page_turns: 'off', even_bottoms: false, ...settings }), details: DETAILS, workDir: path.join(scratch, `book-${(built += 1)}`), fontFolder: prepare({ folder: path.join(scratch, 'fonts') }), now: () => new Date(Date.UTC(2026, 11, 1)) });
+const build = (settings, book = sample()) => buildBook({ book, settings: withDefaultSettings({ contents: true, page_turns: 'off', even_bottoms: false, ...settings }), details: DETAILS, workDir: path.join(scratch, `book-${(built += 1)}`), fontFolder: prepare({ folder: path.join(scratch, 'fonts') }), now: () => new Date(Date.UTC(2026, 11, 1)) });
 
 // Every page of a finished file: what is drawn, where its words are, and its trim.
 function pagesOf(pdf) {
@@ -181,6 +181,46 @@ test('a frame that can’t be had is refused with the reason', { skip }, async (
   assert.match(result.messages, /^The frame needs an inside margin of at least 0\.\d+ in\./);
   const needed = Number(/at least ([\d.]+) in/.exec(result.messages)[1]);
   assert.equal((await build({ frame_style: 'line', inside_in: needed })).ok, true);
+});
+
+test('a Part’s page can have the book’s frame, none, or one of its own, and only that page’s margins make way', { skip }, async () => {
+  const name = 'The Long Way Round the Water and Home Again by the Northern Road';
+  const book = () => ({ ...sample(), sections: sample().sections.map((s) => (s.type === 'part' ? { ...s, title: name } : s)) });
+  const made = async (settings) => {
+    const result = await build(settings, book());
+    assert.equal(result.ok, true, result.messages);
+    assert.deepEqual(result.checks.filter((c) => !c.ok).map((c) => c.summary), []);
+    const parts = new Set(result.units.filter((u) => u.kind === 'part').map((u) => u.page));
+    assert.ok(parts.size > 0);
+    return { result, pages: pagesOf(result.pdf), parts };
+  };
+  const lines = ({ pages, parts }) => ({ part: [...new Set(pages.filter((p) => parts.has(p.number)).map((p) => p.marks.strokes.length))], other: [...new Set(pages.filter((p) => !parts.has(p.number)).map((p) => p.marks.strokes.length))] });
+  const plain = await made({});
+  const only = await made({ frame_part_style: 'double', frame_weight_pt: 4, frame_spine_in: 0.9, frame_edge_in: 0.6 });
+  assert.deepEqual(lines(only), { part: [2], other: [0] });
+  // The rest of the book is set exactly as without it.
+  const words = ({ pages, parts }) => pages.filter((p) => !parts.has(p.number)).map((p) => p.lines.map((l) => `${l.x?.toFixed(1)} ${l.y.toFixed(1)} ${l.text}`).join('\n'));
+  assert.deepEqual(words(only), words(plain));
+  const { frame } = themeFromSettings({ frame_part_style: 'double', frame_weight_pt: 4, frame_spine_in: 0.9, frame_edge_in: 0.6 }, { pages: only.result.pages });
+  const depth = frameDepth({ ...frame, style: 'double' });
+  for (const { number, trim, marks, lines: onPage } of only.pages.filter((p) => only.parts.has(p.number))) {
+    const [left, bottom, right, top] = inkOf(marks.strokes.map((s) => ({ ...s.box, weight: s.widthPt })));
+    const [fromLeft, fromRight] = number % 2 === 1 ? [frame.spine_in, frame.outside_in] : [frame.outside_in, frame.spine_in];
+    close(left - trim[0], fromLeft * 72, `page ${number}, left`);
+    close(trim[2] - right, fromRight * 72, `page ${number}, right`);
+    // The lowest words are the page number, which has nothing below the line it stands on.
+    for (const [gap, where] of [[top - depth - marks.textBox.y1, 'above'], [Math.min(...onPage.map((l) => l.y)) - (bottom + depth), 'below']]) assert.ok(gap >= NEAR_GAP_PT - HALF, `page ${number}: ${gap.toFixed(2)} pt ${where} the words`);
+    assert.ok(marks.textBox.x0 - (left + depth) >= TEXT_GAP_PT - HALF && right - depth - marks.textBox.x1 >= TEXT_GAP_PT - HALF, 'a long name stays clear of the frame at the sides');
+  }
+  assert.deepEqual(lines(await made({ frame_style: 'line', frame_part_style: 'none' })), { part: [0], other: [1] });
+  const both = lines(await made({ frame_style: 'double', frame_part_style: 'corners' }));
+  assert.deepEqual(both, { part: [4], other: [2] });
+  // The printer's rules and the author's own margin are treated as they are for any frame, except that a frame on Part pages
+  // alone asks nothing of the margin the author set.
+  assert.deepEqual(validateSettings(withDefaultSettings({ frame_part_style: 'line', frame_edge_in: 0.25 })).map((p) => p.path), ['frame_edge_in']);
+  assert.deepEqual(validateSettings(withDefaultSettings({ frame_part_style: 'wavy' })).map((p) => p.message), ['a Part page’s frame is the same as the others, none, one line, two lines or corners']);
+  assert.equal((await made({ frame_part_style: 'line', inside_in: 0.6 })).result.margins.inside_in, 0.6);
+  assert.equal(themeFromSettings({ frame_part_style: 'line' }, { pages: 800 }).frame.spine_in, 0.875);
 });
 
 test('a theme saved before there were frames still loads, with none', () => {

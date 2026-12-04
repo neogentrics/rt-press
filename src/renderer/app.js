@@ -77,7 +77,7 @@ const CONTROLS = [
   ['chapter_label', 'chapter-label', 'value'], ['title_align', 'title-align', 'value'], ['title_caps', 'title-caps', 'checked'], ['subtitle_italic', 'subtitle-italic', 'checked'],
   ['title_scale', 'title-scale', 'number'], ['title_sink', 'title-sink', 'number'], ['title_gap', 'title-gap', 'number'], ['opener_ornament', 'opener-ornament', 'value'],
   ['running_heads', 'running-heads', 'value'], ['head_style', 'head-style', 'value'],
-  ['frame_style', 'frame-style', 'value'], ['frame_weight_pt', 'frame-weight', 'number'], ['frame_spine_in', 'frame-spine', 'number'], ['frame_edge_in', 'frame-edge', 'number'], ['frame_on_blank', 'frame-on-blank', 'checked'],
+  ['frame_style', 'frame-style', 'value'], ['frame_weight_pt', 'frame-weight', 'number'], ['frame_spine_in', 'frame-spine', 'number'], ['frame_edge_in', 'frame-edge', 'number'], ['frame_on_blank', 'frame-on-blank', 'checked'], ['frame_part_style', 'frame-part', 'value'],
   ['language', 'language', 'value'], ['hyphenate', 'hyphenate', 'checked'], ['titles_on_right', 'titles-on-right', 'checked'], ['end_blank_even', 'end-blank-even', 'checked'],
   ['blank_folios', 'blank-folios', 'checked'], ['dash_stays', 'dash-stays', 'checked'],
   ['bleed', 'bleed', 'checked'], ['title_page', 'title-page', 'checked'], ['contents', 'contents', 'checked'], ['page_turns', 'page-turns', 'value'], ['even_bottoms', 'even-bottoms', 'checked'],
@@ -364,7 +364,8 @@ function showSettings() {
 // A frame's own settings show once there is a frame to set. This follows the box itself, so they show at once, and stay while
 // a choice that can't be had is being put right.
 function showFrame() {
-  $('frame-more').hidden = $('frame-style').value === 'none';
+  // Part pages alone may have one.
+  $('frame-more').hidden = $('frame-style').value === 'none' && ['same', 'none'].includes($('frame-part').value);
 }
 
 // ---- the book ----
@@ -793,7 +794,7 @@ function wire() {
   }
   for (const id of ['title', 'subtitle', 'author']) $(id).addEventListener('change', saveDetails);
   $('pages-open').addEventListener('click', () => run('book-pages'));
-  $('frame-style').addEventListener('change', showFrame);
+  for (const id of ['frame-style', 'frame-part']) $(id).addEventListener('change', showFrame);
   $('leave-out-empty').addEventListener('click', leaveOutEmpty);
   $('book-theme').addEventListener('change', () => chooseBookTheme($('book-theme').value));
   $('theme-save').addEventListener('click', saveTheme);

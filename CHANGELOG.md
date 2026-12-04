@@ -12,6 +12,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   distance from the spine and from the other edges, and a switch for blank pages. Left-hand and right-hand pages mirror each
   other, the margins widen as far as the words need, and the build says when the frame set the inside margin. Frames from
   your own artwork aren't here yet. See [the design](docs/design/frames.md).
+- **Part pages can have a frame of their own**, or none, whatever the other pages have.
 - **The margin checks measure a line to its full thickness**, not along its middle. No book made by 1.0 draws a line.
 
 ### Changed
