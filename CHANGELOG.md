@@ -23,6 +23,8 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ### Fixed
 - **View → Theme ticks only the theme you chose.** In 1.0.0, opening the menu also ticked *Follow System* and others.
+- **The status line can be read under Glass in Sepia and Blue.** The toolbar's shadow fell on it, and a message such as
+  *The settings changed* measured 4.35 to 4.47 to 1, where 4.5 is needed. 1.0.0 and 1.0.1 have the fault.
 
 ### Known problem
 - **Asked again once an update is ready, *Help → Check for Updates…* says it is still downloading.** The bar above the page

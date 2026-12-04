@@ -376,7 +376,11 @@ details {
   font-size: 0.85rem;
   color: var(--muted);
 }
+/* Drawn above its neighbours: under the Glass look the toolbar throws a long shadow, which took these words just under the
+   contrast they need on two of the themes. */
 .step:not(:empty) {
+  position: relative;
+  z-index: 1;
   width: fit-content;
   padding: 0.1rem 0.5rem;
   border-radius: 6px;
