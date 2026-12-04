@@ -895,6 +895,8 @@ dialog.prefs {
   inset-block-start: 3.2rem;
   inset-inline-end: 0.75rem;
   width: min(22rem, calc(100vw - 1.5rem));
+  max-height: calc(100vh - 4rem);
+  overflow-y: auto;
   margin: 0;
   padding: 0.8rem 0.9rem;
   border: 1px solid var(--rule-strong);
@@ -910,6 +912,36 @@ dialog.prefs {
   letter-spacing: 0.07em;
   /* The softer of the text colours, not the faintest: in dark themes the looks' shading takes the faintest just under AA here. */
   color: var(--text-soft);
+}
+/* The themes, under the suite's headings. They scroll by themselves, so the looks stay in sight under them. */
+.theme-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  max-height: clamp(8rem, calc(100vh - 15rem), 24rem);
+  overflow-y: auto;
+}
+.theme-list > * {
+  flex: none;
+}
+.pop-group {
+  margin-top: 0.3rem;
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+.theme-list .seg button {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+.swatch {
+  flex: none;
+  width: 0.85rem;
+  height: 0.85rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 50%;
 }
 .seg {
   display: flex;

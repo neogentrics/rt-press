@@ -17,8 +17,9 @@ jobs:
   test:
     name: Test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    # The theme test measures every theme with every look, which takes several minutes by itself.
-    timeout-minutes: 30
+    # The theme test measures every theme with every look, 156 combinations with the suite's 26 themes: about 18 minutes by
+    # itself on the build machine.
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -42,11 +43,11 @@ jobs:
           path: pages-${{ matrix.os }}.json
       - name: End-to-end test (real app)
         if: runner.os != 'Linux'
-        timeout-minutes: 20
+        timeout-minutes: 55
         run: npm run test:e2e
       - name: End-to-end test (real app, virtual display)
         if: runner.os == 'Linux'
-        timeout-minutes: 20
+        timeout-minutes: 55
         run: xvfb-run -a npm run test:e2e
 
   # The installers, built as the Release workflow builds them but never published or kept, and the app inside each one run

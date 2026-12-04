@@ -17,14 +17,8 @@ Blue	Azul	Bleu	Blau
 Red	Rojo	Rouge	Rot
 Yellow	Amarillo	Jaune	Gelb
 High Contrast	Alto contraste	Contraste élevé	Hoher Kontrast
-Contrast	Contraste	Contraste	Kontrast
-High contrast	Alto contraste	Contraste élevé	Hoher Kontrast
-Paper (light)	Papel (claro)	Papier (clair)	Papier (hell)
-Night (dark)	Noche (oscuro)	Nuit (sombre)	Nacht (dunkel)
 Theme & layout	Tema y diseño	Thème et mise en page	Design und Layout
 Theme and layout	Tema y diseño	Thème et mise en page	Design und Layout
-Forest (dark)	Bosque (oscuro)	Forêt (sombre)	Wald (dunkel)
-Dusk (dark)	Crepúsculo (oscuro)	Crépuscule (sombre)	Dämmerung (dunkel)
 Colour-Safe Colours	Colores seguros	Couleurs adaptées	Farbenblind-Farben
 Paper and Night are your system’s own light and dark colours. The suite’s other themes and looks come in a later version.	Papel y Noche son los colores claro y oscuro de su sistema. Los demás temas y aspectos de la suite llegarán en una versión posterior.	Papier et Nuit sont les couleurs claires et sombres de votre système. Les autres thèmes et apparences de la suite viendront dans une version ultérieure.	Papier und Nacht sind die hellen und dunklen Farben Ihres Systems. Die übrigen Designs und Optiken der Suite folgen in einer späteren Version.
 The suite’s themes weren’t loaded.	No se cargaron los temas de la suite.	Les thèmes de la suite n’ont pas été chargés.	Die Designs der Suite wurden nicht geladen.
@@ -41,5 +35,30 @@ theme.lock does not match its own list	theme.lock no coincide con su propia list
 it holds no stylesheet	no contiene ninguna hoja de estilo	ils ne contiennent aucune feuille de style	sie enthalten kein Stylesheet
 {0} imports another file	{0} importa otro archivo	{0} importe un autre fichier	{0} importiert eine andere Datei
 {0} reaches for something outside itself	{0} pide algo de fuera de sí mismo	{0} va chercher un élément extérieur	{0} greift auf etwas außerhalb zu
-its stylesheets name no theme	sus hojas de estilo no nombran ningún tema	leurs feuilles de style ne nomment aucun thème	ihre Stylesheets nennen kein Design
 it can’t be read ({0})	no se pueden leer ({0})	impossible de les lire ({0})	sie können nicht gelesen werden ({0})
+The shared ten	Los diez comunes	Les dix communs	Die gemeinsamen zehn
+More dark themes	Más temas oscuros	Autres thèmes sombres	Weitere dunkle Designs
+More colours	Más colores	Autres couleurs	Weitere Farben
+More light themes	Más temas claros	Autres thèmes clairs	Weitere helle Designs
+Blue and orange, and colour-blind friendly	Azul y naranja, y aptos para daltonismo	Bleu et orange, et adaptés au daltonisme	Blau und Orange, auch bei Farbenblindheit
+Cyber	Cíber	Cyber	Cyber
+Obsidian	Obsidiana	Obsidienne	Obsidian
+Slate	Pizarra	Ardoise	Schiefer
+Plum	Ciruela	Prune	Pflaume
+Ocean	Océano	Océan	Ozean
+Azure	Azur	Azur	Azur
+Evergreen	Perenne	Sapin	Immergrün
+Evergreen Soft	Perenne suave	Sapin doux	Immergrün sanft
+Crimson	Carmesí	Cramoisi	Karmesin
+Scarlet	Escarlata	Écarlate	Scharlach
+Solar	Solar	Solaire	Solar
+Aero	Aero	Aero	Aero
+Aero Sky	Aero cielo	Aero ciel	Aero Himmel
+Blue/Orange	Azul/Naranja	Bleu/Orange	Blau/Orange
+Blue-Orange (colour-blind)	Azul y naranja (daltonismo)	Bleu et orange (daltonisme)	Blau-Orange (farbenblind)
+Cyan-Magenta (colour-blind)	Cian y magenta (daltonismo)	Cyan et magenta (daltonisme)	Cyan-Magenta (farbenblind)
+it holds no list of themes	no contiene ninguna lista de temas	ils ne contiennent aucune liste de thèmes	sie enthalten keine Liste der Designs
+themes.json can’t be read	no se puede leer themes.json	impossible de lire themes.json	themes.json kann nicht gelesen werden
+themes.json is a version RT Press doesn’t read	themes.json es de una versión que RT Press no lee	themes.json est d’une version que RT Press ne lit pas	themes.json hat eine Fassung, die RT Press nicht liest
+themes.json lists something that is not a theme	themes.json incluye algo que no es un tema	themes.json mentionne autre chose qu’un thème	themes.json führt etwas auf, das kein Design ist
+{0} is listed in themes.json and has no colours	{0} figura en themes.json y no tiene colores	{0} figure dans themes.json et n’a pas de couleurs	{0} steht in themes.json und hat keine Farben

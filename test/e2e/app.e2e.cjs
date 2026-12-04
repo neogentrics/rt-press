@@ -311,7 +311,7 @@ function pretendFonts() {
     assert.deepEqual(await unnamed(window), []);
     assert.equal(await window.inputValue('#pref-theme'), 'system');
     if (!themed) {
-      assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System', 'Paper (light)', 'Night (dark)']);
+      assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System', 'Paper', 'Night']);
       assert.match(await window.textContent('#themes-state'), /your system’s own light and dark colours/);
     }
     assert.equal(await window.isChecked('#pref-updates'), true, 'looking for new versions is on until turned off');

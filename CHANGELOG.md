@@ -7,6 +7,15 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+### Changed
+- **Twenty-six window themes**, from the ten: the suite's shared themes v0.4.0 add sixteen. The theme button, *Preferences*
+  and *View → Theme* list them under headings, the ten first, and the theme button shows each one's colours. A theme the
+  suite adds later will be listed with no change to Press. *Paper (light)* and *Night (dark)*, and Forest and Dusk, are now
+  named as the suite's list names them: *Paper*, *Night*, *Forest*, *Dusk*. The theme you chose is kept.
+
+### Fixed
+- **View → Theme ticks only the theme you chose.** In 1.0.0, opening the menu also ticked *Follow System* and others.
+
 ## [1.0.1] - 2026-12-04
 
 ### Fixed

@@ -21,7 +21,7 @@ const { bundledFolder } = require('./typeset/bundled-fonts');
 const { fontFolders } = require('./typeset/computer-fonts');
 const { detailsText, osName } = require('../shared/about');
 const { createTranslator, pickLanguage, translateMenu } = require('../shared/i18n');
-const { orderThemes } = require('../shared/themes');
+const { SYSTEM_THEMES } = require('../shared/themes');
 
 // A test gets its own profile, so it can never touch an author's files.
 if (process.env.RTPRESS_USER_DATA) app.setPath('userData', process.env.RTPRESS_USER_DATA);
@@ -33,10 +33,6 @@ let ownBook = null; // the person's own session, set aside while the tutorial's 
 let sessionError = null;
 let commands = new Map();
 let sharedTheme = { state: 'absent' };
-
-// Without the suite's themes there are still two to choose between, under the suite's names for its light and dark: the
-// system's own colours, light or dark. Their ids are the suite's, so a choice carries over when its themes arrive.
-const SYSTEM_LIGHT_AND_DARK = orderThemes(['light', 'dark']);
 
 // With no shared themes, a choice of light or dark is the system's own, asked of Electron. With them, the theme's stylesheet
 // does the colouring, and the system is left as it is so that Auto can follow it.
@@ -53,7 +49,8 @@ function appearance() {
     state: sharedTheme.state,
     reason: sharedTheme.reason ?? null,
     tag: sharedTheme.tag ?? null,
-    themes: ready ? sharedTheme.themes : SYSTEM_LIGHT_AND_DARK,
+    themes: ready ? sharedTheme.themes : SYSTEM_THEMES,
+    groups: ready ? sharedTheme.groups : [],
     looks: ready ? sharedTheme.looks : [],
     colorSafe: ready ? sharedTheme.colorSafe : false,
     settings: { theme, surface, colorSafe },

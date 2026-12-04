@@ -7,15 +7,23 @@
 const NAME = 'RT Press';
 
 // View → Theme, Look and Colour-Safe Colours, as RT Markdown Reader has them. They are there only when this build carries the
-// suite's themes: Follow System, the light themes, then the dark ones.
+// suite's themes: Follow System; the first group of the suite's list, its light themes and then its dark ones; and each other
+// group in a menu of its own, under the list's heading for it.
 function appearanceItems(appearance, change) {
   if (!appearance?.themes?.length) return [];
-  const { themes, looks, colorSafe, settings } = appearance;
+  const { themes, groups = [], looks, colorSafe, settings } = appearance;
   const radio = (id, label, checked, changes) => ({ id, label, type: 'radio', checked, click: () => change(changes) });
-  const theme = (t) => radio(`theme-${t.id}`, t.label, settings.theme === t.id, { theme: t.id });
-  const dark = themes.filter((t) => t.tone === 'dark');
+  // A tick and not a radio button for the themes: they are in several menus and parts of menus, and a menu that is about to
+  // show ticks the first radio button of any part that has none ticked.
+  const tick = (id, label, checked, changes) => ({ ...radio(id, label, checked, changes), type: 'checkbox' });
+  const theme = (t) => tick(`theme-${t.id}`, t.label, settings.theme === t.id, { theme: t.id });
+  const [first, ...others] = groups.length ? groups : [{ id: null }];
+  const shared = themes.filter((t) => t.group === first.id);
+  const [light, dark] = [shared.filter((t) => t.tone !== 'dark'), shared.filter((t) => t.tone === 'dark')];
+  const rest = others.map((g) => ({ label: g.label, submenu: themes.filter((t) => t.group === g.id).map(theme) })).filter((g) => g.submenu.length);
+  const parts = [[tick('theme-system', 'Follow System', settings.theme === 'system', { theme: 'system' })], light.map(theme), dark.map(theme), rest].filter((part) => part.length);
   return [
-    { label: 'Theme', submenu: [radio('theme-system', 'Follow System', settings.theme === 'system', { theme: 'system' }), { type: 'separator' }, ...themes.filter((t) => t.tone !== 'dark').map(theme), ...(dark.length ? [{ type: 'separator' }, ...dark.map(theme)] : [])] },
+    { label: 'Theme', submenu: parts.flatMap((part, i) => (i ? [{ type: 'separator' }, ...part] : part)) },
     ...(looks.length > 1 ? [{ label: 'Look', submenu: looks.map((l) => radio(`look-${l.id}`, l.label, settings.surface === l.id, { surface: l.id })) }] : []),
     ...(colorSafe ? [{ id: 'color-safe', label: 'Colour-Safe Colours', type: 'checkbox', checked: settings.colorSafe, click: () => change({ colorSafe: !settings.colorSafe }) }] : []),
     { type: 'separator' },

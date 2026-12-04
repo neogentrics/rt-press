@@ -1,11 +1,12 @@
 {
   "source": "neogentrics/recon-theme",
-  "tag": "v0.2.0",
-  "hash": "d9eadbc94d11ec0acbc8d177b9f262434e847c59e40ec27483802d2e698587de",
+  "tag": "v0.4.0",
+  "hash": "46d0b6639592c07e00c08f52705405586142f0b18c9a9a5e0b7cee87ea748d5a",
   "files": {
-    "brand.js": "59e56a4a513dc31c07420f34f20006c4daf7815d0ec4b34d256626c733dc2782",
+    "brand.js": "897975c50b9098217d2a48950a17b68c1eb83c5b061209e1c14c3e9792ce0750",
     "glass.css": "1e7bc2abe9094cf44666482558110fd4ace8fdaa907e9bfbbae736c338f212d1",
     "metallic.css": "5ef548dda65fca39c99768c675a1db045ff111e534fc96d904307be98e158f02",
-    "theme.css": "367d13b940a69c8366c33292d8b5ad71d6d53e63bf16d102f2c473b98f138a63"
+    "theme.css": "d7fa0046e75833279f17d71687d9cea620ad99527d1a6e41ecf5c2121498f661",
+    "themes.json": "46b80aa14e10a27752c83af77f8ccd51db18e1519f4e57719366977f732be9e0"
   }
 }

@@ -3,6 +3,8 @@
 //
 //   npm run build:renderer && xvfb-run -a node scripts/screenshots.cjs      (a desktop needs no xvfb-run)
 //
+// RTPRESS_SHOTS_EXECUTABLE photographs a packaged build, such as an unpacked release, in place of the source.
+//
 // Writes docs/screenshots/*.png. "npm run banner" then makes docs/brand/banner.png from one of them.
 const { _electron: electron } = require('playwright-core');
 const fs = require('node:fs');
@@ -13,6 +15,7 @@ const { tempDir, writeDocx } = require('../test/helpers/docx.cjs');
 const root = path.join(__dirname, '..');
 const out = path.join(root, 'docs', 'screenshots');
 const { ELECTRON_RUN_AS_NODE: _ignored, ...environment } = process.env;
+const packaged = process.env.RTPRESS_SHOTS_EXECUTABLE || null;
 
 const TITLES = ['The Long Road', 'A Letter Arrives', 'The Harbour', 'Winter Market', 'The Tower', 'Lanterns', 'Orchard Gate', 'The Bridge', 'Stormwatch', 'Home Again', 'The Quiet Hill', 'Candlelight'];
 const WORDS = ['river', 'hill', 'lantern', 'harbour', 'orchard', 'storm', 'letter', 'bridge', 'garden', 'winter', 'market', 'tower', 'road', 'window', 'candle'];
@@ -36,11 +39,12 @@ function madeUp(chapters, paragraphs) {
 async function withApp(chapters, title, work) {
   const base = tempDir('rtpress-shots-app-');
   const app = await electron.launch({
-    executablePath: require('electron'),
-    args: [root, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+    executablePath: packaged ?? require('electron'),
+    args: [...(packaged ? [] : [root]), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
     env: { ...environment, RTPRESS_USER_DATA: path.join(base, 'profile'), XDG_CONFIG_HOME: path.join(base, 'config'), NMR_LINK_DIR: path.join(base, 'shared'), RTPRESS_DISABLE_UPDATES: '1', RTPRESS_TEST_PICK_FOLDER: chapters },
   });
   try {
+    console.log(`Photographing RT Press ${await app.evaluate(({ app: running }) => `${running.getVersion()}${running.isPackaged ? ', packaged' : ', from the source'}`)}`);
     const window = await app.firstWindow();
     await window.setViewportSize({ width: 1180, height: 760 });
     await window.waitForSelector('body[data-state="ready"]');
@@ -77,6 +81,17 @@ const built = (window, ready) => window.waitForSelector(`#results-title:has-text
     await shot(window.locator('.side'), 'settings');
     await window.click('#tab-book');
     await shot(window.locator('.spread'), 'spread');
+    // The whole list of checks, opened.
+    await window.click('#checks-box summary');
+    await window.waitForSelector('#checks li');
+    await settle();
+    await shot(window, 'checks');
+    await window.click('#checks-box summary');
+    await run(window, 'preferences');
+    await window.waitForSelector('#prefs-sections');
+    await settle();
+    await shot(window, 'preferences');
+    await window.keyboard.press('Escape');
     await run(window, 'book-pages');
     await window.waitForSelector('#pages-list li');
     await settle();
@@ -117,6 +132,17 @@ const built = (window, ready) => window.waitForSelector(`#results-title:has-text
     await built(window, 'Not ready');
     await settle();
     await shot(window.locator('#results'), 'checks-fail');
+  });
+  // Two full pages of text facing each other, with the wider margin at the spine on both. The chapters are longer here, so
+  // that neither page is a chapter's last.
+  await withApp(madeUp(5, 30), 'The Lantern Road', async (window) => {
+    await window.click('#build');
+    await built(window, 'Ready to save');
+    await window.fill('#goto', '4');
+    await window.locator('#goto').blur();
+    await window.waitForFunction(() => document.getElementById('spread-label').textContent.includes('4–5') && ['page-left', 'page-right'].every((id) => document.getElementById(id).complete && document.getElementById(id).naturalWidth > 0));
+    await settle();
+    await shot(window.locator('.spread'), 'spread-text');
   });
   console.log(`Pictures are in ${out}`);
 })().catch((error) => {

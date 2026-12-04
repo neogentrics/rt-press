@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { FOLDER, readSharedTheme, writeLock } = require('../../src/main/theme/loader');
-const { TOKENS, describeTheme, effectiveLook } = require('../../src/shared/themes');
+const { TOKENS, effectiveLook } = require('../../src/shared/themes');
 const measureContrast = require('./contrast.cjs');
 const { GROUPS, base, command, gone, interiorTab, launch, madeUpChapters, opened, packaged, root, textIs, unnamed, visible } = require('./harness.cjs');
 
@@ -36,13 +36,20 @@ const smallWindow = (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.g
 // The attributes the shared themes' guide asks for on the root element. `safe` is whether the colour-safe colours are on.
 const ATTRIBUTES = ['data-theme', 'data-tone', 'data-surface', 'data-colors'];
 const onRoot = (window) => window.evaluate((names) => names.map((name) => document.documentElement.getAttribute(name)), ATTRIBUTES);
+// Each theme's tone, as the list it came from gives it: the suite's, then the made-up one.
+const tones = new Map([FOLDER, path.join(root, 'test', 'fixtures', 'theme')].flatMap((folder) => JSON.parse(fs.readFileSync(path.join(folder, 'themes.json'), 'utf8')).themes.map((t) => [t.id, t.tone])));
 const rootIs = async (window, theme, look, safe = false) => {
-  const wanted = theme ? [theme, describeTheme(theme).tone === 'dark' ? 'dark' : 'light', look, safe ? 'safe' : 'normal'] : [null, null, null, null];
+  const wanted = theme ? [theme, tones.get(theme), look, safe ? 'safe' : 'normal'] : [null, null, null, null];
   await window.waitForFunction(([names, values]) => names.every((name, i) => document.documentElement.getAttribute(name) === values[i]), [ATTRIBUTES, wanted], { timeout: 5000 }).catch(() => {});
   assert.deepEqual(await onRoot(window), wanted);
 };
 const missingTokens = (window) => window.evaluate((tokens) => tokens.filter((t) => !getComputedStyle(document.documentElement).getPropertyValue(t).trim()), TOKENS);
 const checked = (app, id) => app.evaluate(({ Menu }, i) => Menu.getApplicationMenu().getMenuItemById(i)?.checked ?? null, id);
+// The themes ticked anywhere under View, Theme, once every menu there has been asked to show, as opening it asks.
+const ticked = (app) => app.evaluate(({ Menu }) => {
+  const all = (menu) => { menu._menuWillShow?.(); return menu.items.flatMap((item) => [item, ...(item.submenu ? all(item.submenu) : [])]); };
+  return all(Menu.getApplicationMenu().items.flatMap((m) => m.submenu?.items ?? []).find((i) => i.label === 'Theme').submenu).filter((i) => i.checked && /^theme-/.test(i.id ?? '')).map((i) => i.id);
+});
 const set = (window, changes) => window.evaluate(async (c) => { await window.rtPress.saveAppSettings(c); }, changes);
 
 // A book on screen, with its checks open, so there is real text of every kind to measure.
@@ -61,18 +68,21 @@ async function withBook(window) {
 async function matrix(app, window, offered, { except = [], windows = [], hinted = false } = {}) {
   const short = [];
   let combinations = 0;
-  for (const { id: theme } of offered.themes) {
+  for (const entry of offered.themes) {
+    const { id: theme } = entry;
     if (except.includes(theme)) continue;
+    // The themes added since the shared ten are asked for a margin, as the suite asks: 4.7 to 1 where 4.5 would pass.
+    const margin = entry.group && entry.group !== offered.groups?.[0]?.id ? 0.2 : 0;
     await command(window, `theme-${theme}`);
     for (const { id: look } of offered.looks) {
       if (offered.looks.length > 1) await command(window, `look-${look}`);
       for (const safe of offered.colorSafe ? [false, true] : [false]) {
         if (offered.colorSafe && (await checked(app, 'color-safe')) !== safe) await command(window, 'color-safe');
-        const drawn = effectiveLook(look, theme, offered.looks);
+        const drawn = effectiveLook(look, entry, offered.looks);
         const where = `${theme}, ${look}${safe ? ', colour-safe' : ''}`;
         await rootIs(window, theme, drawn, safe);
         assert.deepEqual(await missingTokens(window), [], `${where}: the theme defines every token`);
-        const found = await measureContrast(app, window);
+        const found = await measureContrast(app, window, { margin });
         assert.ok(found.measured > 60, `${where}: ${found.measured} pieces of text and icons measured`);
         short.push(...found.failures.map((f) => `${where}: ${f}`));
         combinations += 1;
@@ -81,9 +91,9 @@ async function matrix(app, window, offered, { except = [], windows = [], hinted 
         if (!safe) {
           await command(window, 'preferences');
           await visible(window, '#preferences');
-          short.push(...(await measureWholeDialog(app, window)).map((f) => `${where}, Preferences: ${f}`));
+          short.push(...(await measureWholeDialog(app, window, margin)).map((f) => `${where}, Preferences: ${f}`));
           if (hinted) {
-            const wanted = drawn === 'metallic' && theme !== 'contrast' ? 'soft' : 'muted';
+            const wanted = drawn === 'metallic' && !entry.flat ? 'soft' : 'muted';
             // In a theme where the two tokens are one colour, either name fits.
             for (const colour of await hintColours(window)) if (!colour.split('=').includes(wanted)) short.push(`${where}, Preferences: a hint is ${colour}, not ${wanted}`);
           }
@@ -92,12 +102,12 @@ async function matrix(app, window, offered, { except = [], windows = [], hinted 
           for (const [name, open, close] of hinted ? HINTED : []) {
             await open(window);
             await new Promise((resolve) => setTimeout(resolve, 150));
-            short.push(...(await measureWholeDialog(app, window)).map((f) => `${where}, ${name}: ${f}`));
+            short.push(...(await measureWholeDialog(app, window, margin)).map((f) => `${where}, ${name}: ${f}`));
             await close(window);
           }
           await window.click('#btn-theme');
           await visible(window, '#theme-menu');
-          short.push(...(await measureContrast(app, window)).failures.map((f) => `${where}, theme pop-up: ${f}`));
+          short.push(...(await measureContrast(app, window, { margin })).failures.map((f) => `${where}, theme pop-up: ${f}`));
           await window.keyboard.press('Escape');
           await window.waitForSelector('#theme-menu', { state: 'hidden' });
           // And the app's other windows, where they're asked for.
@@ -105,7 +115,7 @@ async function matrix(app, window, offered, { except = [], windows = [], hinted 
             await command(window, name);
             await visible(window, 'dialog[open]');
             await new Promise((resolve) => setTimeout(resolve, 150));
-            short.push(...(await measureContrast(app, window)).failures.map((f) => `${where}, ${name}: ${f}`));
+            short.push(...(await measureContrast(app, window, { margin })).failures.map((f) => `${where}, ${name}: ${f}`));
             await window.keyboard.press('Escape');
             await gone(window, 'dialog[open]');
           }
@@ -118,14 +128,14 @@ async function matrix(app, window, offered, { except = [], windows = [], hinted 
 
 // The small grey words in Press's dialogs (.hint). A dialog taller than the window is measured at its top and again scrolled
 // to its foot, so that none is passed over for being out of sight.
-async function measureWholeDialog(app, window) {
-  const failures = (await measureContrast(app, window)).failures;
+async function measureWholeDialog(app, window, margin = 0) {
+  const failures = (await measureContrast(app, window, { margin })).failures;
   const scrolled = await window.evaluate(() => {
     const dialog = [...document.querySelectorAll('dialog[open]')].at(-1);
     dialog.scrollTop = dialog.scrollHeight;
     return dialog.scrollTop > 0;
   });
-  return scrolled ? [...new Set([...failures, ...(await measureContrast(app, window)).failures])] : failures;
+  return scrolled ? [...new Set([...failures, ...(await measureContrast(app, window, { margin })).failures])] : failures;
 }
 
 // The colour a dialog's hints are given. The suite's themes set them one step stronger in Metallic (a rule for the name
@@ -192,9 +202,10 @@ async function fixtureThemes(chapters) {
     await window.click('#btn-theme');
     await visible(window, '#theme-menu');
     const row = (name) => window.locator(`#theme-menu [aria-labelledby="pop-${name}-label"] button`);
-    assert.deepEqual(await row('theme').allTextContents(), ['Auto', 'Paper', 'Night', 'Contrast', 'Unreadable']);
+    assert.deepEqual(await window.locator('#theme-menu .theme-list button').allTextContents(), ['Auto', 'Paper', 'Night', 'High Contrast', 'Unreadable']);
+    assert.deepEqual(await window.locator('#theme-menu .pop-group').allTextContents(), ['The shared ten', 'More light themes']);
+    assert.equal(await window.locator('#theme-menu .theme-list .swatch').count(), 4, 'each theme shows its colours');
     assert.deepEqual(await row('look').allTextContents(), ['Solid', 'Metallic', 'Glass']);
-    assert.equal(await window.getAttribute('#theme-menu button[data-value="contrast"]', 'title'), 'High contrast');
     assert.equal(await window.getAttribute('#theme-menu button[data-value="system"]', 'aria-pressed'), 'true');
     assert.deepEqual(await unnamed(window), []);
     await window.click('#theme-menu button[data-value="dark"]');
@@ -210,10 +221,12 @@ async function fixtureThemes(chapters) {
 
     // The menus and Preferences show the same choices.
     assert.deepEqual([await checked(app, 'theme-dark'), await checked(app, 'look-metallic'), await checked(app, 'color-safe')], [true, true, true]);
+    assert.deepEqual(await ticked(app), ['theme-dark'], 'one theme is ticked, in whatever part of the menu');
     await command(window, 'preferences');
     await visible(window, '#preferences');
     assert.deepEqual([await window.inputValue('#pref-theme'), await window.inputValue('#pref-surface'), await window.isChecked('#pref-colorsafe')], ['dark', 'metallic', true]);
-    assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System', 'Paper (light)', 'Night (dark)', 'High Contrast', 'Unreadable']);
+    assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System', 'Paper', 'Night', 'High Contrast', 'Unreadable']);
+    assert.deepEqual(await window.$$eval('#pref-theme optgroup', (groups) => groups.map((g) => g.label)), ['The shared ten', 'More light themes']);
     await window.selectOption('#pref-theme', 'light');
     await window.selectOption('#pref-surface', 'glass');
     await window.uncheck('#pref-colorsafe');
@@ -263,7 +276,8 @@ async function fixtureThemes(chapters) {
     await command(window, 'preferences');
     await window.selectOption('#pref-language', 'es');
     await textIs(window, '#prefs-title', /^Preferencias$/);
-    assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Igual que el sistema', 'Papel (claro)', 'Noche (oscuro)', 'Alto contraste', 'Unreadable']);
+    assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Igual que el sistema', 'Papel', 'Noche', 'Alto contraste', 'Unreadable']);
+    assert.deepEqual(await window.$$eval('#pref-theme optgroup', (groups) => groups.map((g) => g.label)), ['Los diez comunes', 'Más temas claros']);
     await window.click('#prefs-done');
     await window.click('#btn-theme');
     await textIs(window, '#pop-theme-label', /^Tema$/);
@@ -300,7 +314,7 @@ async function fixtureThemes(chapters) {
     await command(window, 'preferences');
     await visible(window, '#preferences');
     assert.match(await window.textContent('#themes-state'), /theme\.css does not match theme\.lock/);
-    assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System', 'Paper (light)', 'Night (dark)']);
+    assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System', 'Paper', 'Night']);
     assert.deepEqual(errors, []);
   } finally {
     await app.close();
@@ -325,6 +339,22 @@ async function suiteThemes(chapters) {
     await withBook(window);
     // The book theme's settings are shown in full, so their words are measured too.
     await window.evaluate(() => { for (const id of ['openers-box', 'rules-box']) document.getElementById(id).open = true; });
+    // The picker holds the whole list under its headings, and a theme chosen far down it stays in sight there.
+    await window.click('#btn-theme');
+    await visible(window, '#theme-menu');
+    assert.equal(await window.locator('#theme-menu .theme-list button').count(), offered.themes.length + 1);
+    assert.deepEqual(await window.locator('#theme-menu .pop-group').allTextContents(), offered.groups.map((g) => g.label));
+    const last = offered.themes.at(-1).id;
+    await window.click(`#theme-menu button[data-value="${last}"]`);
+    await rootIs(window, last, 'solid');
+    assert.equal(await window.evaluate((id) => {
+      const list = document.querySelector('#theme-menu .theme-list').getBoundingClientRect();
+      const button = document.querySelector(`#theme-menu button[data-value="${id}"]`).getBoundingClientRect();
+      return button.top >= list.top - 1 && button.bottom <= list.bottom + 1 && document.querySelector('#theme-menu [aria-labelledby="pop-look-label"]').getBoundingClientRect().bottom <= window.innerHeight;
+    }, last), true, 'the list keeps its place, with the looks in sight under it');
+    await window.keyboard.press('Escape');
+    await window.waitForSelector('#theme-menu', { state: 'hidden' });
+    assert.deepEqual(await ticked(app), [`theme-${last}`]);
     const all = await matrix(app, window, offered, { windows: ['help-center', 'go-to', 'about', 'book-pages'], hinted: true });
     assert.deepEqual(all.short, [], 'every one of the suite\'s themes meets WCAG AA with every look');
     assert.deepEqual(errors, [], 'the window reported no errors');

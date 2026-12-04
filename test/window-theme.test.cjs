@@ -13,7 +13,7 @@ const { syncTheme } = require('../scripts/theme-copy.cjs');
 const { menuTemplate } = require('../src/main/menu');
 const { FOLDER, LOCK, readSharedTheme, writeLock } = require('../src/main/theme/loader');
 const { createTranslator } = require('../src/shared/i18n');
-const { KNOWN_THEMES, TOKENS, describeTheme, effectiveLook, effectiveTheme, orderLooks, orderThemes } = require('../src/shared/themes');
+const { SYSTEM_THEMES, TOKENS, effectiveLook, effectiveTheme, orderLooks, resolveTheme } = require('../src/shared/themes');
 
 const root = path.join(__dirname, '..');
 const fixture = path.join(__dirname, 'fixtures', 'theme');
@@ -27,6 +27,14 @@ function copy({ lock = true } = {}) {
   if (lock) writeLock(folder, { source: 'made up', tag: 'test' });
   return folder;
 }
+// Changes a copy's list of themes, and locks it again.
+function relist(folder, change) {
+  const file = path.join(folder, 'themes.json');
+  const list = JSON.parse(fs.readFileSync(file, 'utf8'));
+  change(list);
+  fs.writeFileSync(file, JSON.stringify(list));
+  writeLock(folder, { source: 'x', tag: 't' });
+}
 const readLock = (folder) => JSON.parse(fs.readFileSync(path.join(folder, LOCK), 'utf8'));
 const writeJson = (folder, value) => fs.writeFileSync(path.join(folder, LOCK), JSON.stringify(value));
 
@@ -37,11 +45,12 @@ test('no themes at all is not a fault', () => {
   assert.deepEqual(readSharedTheme(empty), { state: 'absent' });
 });
 
-test('a copy that matches its lock offers what its stylesheets name', () => {
+test('a copy that matches its lock offers the themes its list names, in its order and under its headings', () => {
   const read = readSharedTheme(copy());
   assert.equal(read.state, 'ready', read.reason);
   assert.deepEqual([read.source, read.tag, read.colorSafe], ['made up', 'test', true]);
-  assert.deepEqual(read.themes.map((t) => t.id), ['light', 'dark', 'contrast', 'unreadable']);
+  assert.deepEqual(read.themes.map((t) => [t.id, t.label, t.group]), [['light', 'Paper', 'shared'], ['dark', 'Night', 'shared'], ['contrast', 'High Contrast', 'shared'], ['unreadable', 'Unreadable', 'light']]);
+  assert.deepEqual(read.groups.map((g) => g.label), ['The shared ten', 'More light themes']);
   assert.deepEqual(read.looks.map((l) => l.id), ['solid', 'metallic', 'glass']);
   assert.ok(read.css.startsWith('/* theme.css */'), 'the themes come before the looks that build on them');
 });
@@ -60,7 +69,13 @@ const WRONG = [
   ['no stylesheet', (f) => { for (const name of fs.readdirSync(f)) fs.rmSync(path.join(f, name)); fs.writeFileSync(path.join(f, 'notes.json'), '{}'); writeLock(f, { source: 'x', tag: 't' }); }, 'it holds no stylesheet'],
   ['an import', (f) => { fs.appendFileSync(path.join(f, 'looks.css'), '@import "more.css";'); writeLock(f, { source: 'x', tag: 't' }); }, 'looks.css imports another file'],
   ['a call to the internet', (f) => { fs.appendFileSync(path.join(f, 'looks.css'), 'a { background: url("https://example.invalid/x.png"); }'); writeLock(f, { source: 'x', tag: 't' }); }, 'looks.css reaches for something outside itself'],
-  ['stylesheets with no theme in them', (f) => { fs.writeFileSync(path.join(f, 'theme.css'), ':root { --text: black; }'); fs.rmSync(path.join(f, 'looks.css')); fs.rmSync(path.join(f, 'colorsafe.css')); writeLock(f, { source: 'x', tag: 't' }); }, 'its stylesheets name no theme'],
+  ['no list of themes', (f) => { fs.rmSync(path.join(f, 'themes.json')); writeLock(f, { source: 'x', tag: 't' }); }, 'it holds no list of themes'],
+  ['a list that is not JSON', (f) => { fs.writeFileSync(path.join(f, 'themes.json'), '{'); writeLock(f, { source: 'x', tag: 't' }); }, 'themes.json can’t be read'],
+  ['a list of a later shape', (f) => relist(f, (list) => { list.version = 2; }), 'themes.json is a version RT Press doesn’t read'],
+  ['a theme with a name that is not one', (f) => relist(f, (list) => { list.themes[0].id = 'Pa"per'; }), 'themes.json lists something that is not a theme'],
+  ['a colour that is not one', (f) => relist(f, (list) => { list.themes[0].swatch.page = 'url(x)'; }), 'themes.json lists something that is not a theme'],
+  ['a theme in no group of the list', (f) => relist(f, (list) => { list.themes[0].group = 'nowhere'; }), 'themes.json lists something that is not a theme'],
+  ['a listed theme with no colours', (f) => relist(f, (list) => { list.themes[3].id = 'unwritten'; }), 'unwritten is listed in themes.json and has no colours'],
 ];
 
 for (const [what, damage, reason] of WRONG) {
@@ -96,13 +111,19 @@ test('what Press carries in src/theme matches its lock and defines the looks and
   assert.notEqual(read.state, 'refused', read.reason);
 });
 
-test('Press carries the suite\'s ten themes, both looks and the colour-safe colours, as they were tagged', () => {
+test('Press carries every theme the suite\'s list names, both looks and the colour-safe colours, as they were tagged', () => {
   const read = readSharedTheme(FOLDER);
   assert.deepEqual([read.state, read.source], ['ready', 'neogentrics/recon-theme'], read.reason);
   assert.match(read.tag, /^v\d+\.\d+\.\d+$/);
-  assert.deepEqual(read.themes.map((t) => t.id), KNOWN_THEMES.map((t) => t.id));
+  const list = JSON.parse(fs.readFileSync(path.join(FOLDER, 'themes.json'), 'utf8'));
+  assert.deepEqual(read.themes.map((t) => t.id), list.themes.map((t) => t.id));
+  assert.deepEqual(read.groups, list.groups);
+  assert.ok(read.themes.length >= 26);
   assert.deepEqual(read.looks.map((l) => l.id), ['solid', 'metallic', 'glass']);
   assert.equal(read.colorSafe, true);
+  // Every theme name RT Press 1.0 could have saved still means the same theme, so no saved settings need moving.
+  for (const saved of ['light', 'sepia', 'mist', 'dark', 'forest', 'dusk', 'blue', 'red', 'yellow', 'contrast']) assert.equal(resolveTheme(saved, read.themes), saved);
+  assert.deepEqual(read.themes.filter((t) => t.flat).map((t) => t.id), ['contrast']);
 });
 
 test('the made-up themes define every one of the suite\'s tokens', () => {
@@ -113,42 +134,65 @@ test('the made-up themes define every one of the suite\'s tokens', () => {
 });
 
 test('Auto follows the system, and a theme the set no longer has falls back the same way', () => {
-  const set = orderThemes(['dark', 'light', 'sepia']);
-  assert.equal(effectiveTheme('system', set, false), 'light');
-  assert.equal(effectiveTheme('system', set, true), 'dark');
-  assert.equal(effectiveTheme('sepia', set, true), 'sepia');
-  assert.equal(effectiveTheme('gone', set, true), 'dark');
-  assert.equal(effectiveTheme('system', orderThemes(['sepia']), false), null);
+  const { themes } = readSharedTheme(copy());
+  assert.equal(effectiveTheme('system', themes, false), 'light');
+  assert.equal(effectiveTheme('system', themes, true), 'dark');
+  assert.equal(effectiveTheme('unreadable', themes, true), 'unreadable');
+  assert.equal(effectiveTheme('gone', themes, true), 'dark');
+  assert.equal(effectiveTheme('night-before', themes, false), 'dark', 'an older name the list gives a theme still means it');
+  assert.equal(effectiveTheme('system', themes.filter((t) => t.id === 'contrast'), false), null);
   assert.equal(effectiveTheme('system', [], false), null);
+  assert.equal(effectiveTheme('system', SYSTEM_THEMES, true), 'dark', 'without the suite’s themes there are the system’s two');
 });
 
 test('a look is switched off where the theming file says', () => {
   const looks = orderLooks(['glass', 'metallic']);
   assert.deepEqual(looks.map((l) => l.id), ['solid', 'metallic', 'glass']);
-  assert.equal(effectiveLook('glass', 'light', looks), 'glass');
-  for (const [theme, media] of [['contrast', {}], ['light', { forcedColors: true }], ['light', { moreContrast: true }], ['light', { reducedTransparency: true }], [null, {}]]) {
-    assert.equal(effectiveLook('glass', theme, looks, media), 'solid', `${theme} ${JSON.stringify(media)}`);
+  const plain = { id: 'any', flat: false };
+  assert.equal(effectiveLook('glass', plain, looks), 'glass');
+  for (const [theme, media] of [[{ id: 'any', flat: true }, {}], [plain, { forcedColors: true }], [plain, { moreContrast: true }], [plain, { reducedTransparency: true }], [null, {}]]) {
+    assert.equal(effectiveLook('glass', theme, looks, media), 'solid', `${JSON.stringify(theme)} ${JSON.stringify(media)}`);
   }
-  assert.equal(effectiveLook('metallic', 'light', looks, { reducedTransparency: true }), 'metallic');
-  assert.equal(effectiveLook('velvet', 'light', looks), 'solid');
+  assert.equal(effectiveLook('metallic', plain, looks, { reducedTransparency: true }), 'metallic');
+  assert.equal(effectiveLook('velvet', plain, looks), 'solid');
 });
 
-test('the ten keep the suite\'s order and names, and a theme added later is still offered', () => {
-  assert.deepEqual(orderThemes(['slate-blue', 'contrast', 'dark', 'light']).map((t) => t.short), ['Paper', 'Night', 'Contrast', 'Slate Blue']);
-  assert.equal(describeTheme('forest').label, 'Forest (dark)');
+// The View menu for a copy of the themes, with one chosen.
+function themeMenu(read, theme, chosen = []) {
+  const appearance = { themes: read.themes, groups: read.groups, looks: read.looks, colorSafe: read.colorSafe, settings: { theme, surface: 'solid', colorSafe: false } };
+  return menuTemplate({ send: () => {}, actions: { changeAppearance: (c) => chosen.push(c) }, platform: 'linux', state: { appearance } }).find((m) => m.label === '&View').submenu;
+}
+const everyItem = (items) => items.flatMap((item) => [item, ...everyItem(item.submenu ?? [])]);
+
+test('a theme added to the suite’s list is offered with no change to RT Press', () => {
+  const folder = copy();
+  fs.appendFileSync(path.join(folder, 'theme.css'), ':root[data-theme="brand-new"] { --text: #000000; }\n');
+  relist(folder, (list) => {
+    list.groups.push({ id: 'later', label: 'A later group' });
+    list.themes.push({ ...list.themes[0], id: 'brand-new', label: 'Brand New', group: 'later' });
+  });
+  const read = readSharedTheme(folder);
+  assert.equal(read.state, 'ready', read.reason);
+  const theme = themeMenu(read, 'brand-new').find((i) => i.label === 'Theme').submenu;
+  assert.deepEqual(theme.find((i) => i.label === 'A later group').submenu.map((i) => [i.label, i.checked]), [['Brand New', true]]);
 });
 
-test('the View menu offers themes only when there are some', () => {
-  const view = (appearance) => menuTemplate({ send: () => {}, state: { appearance }, platform: 'linux' }).find((m) => m.label === '&View').submenu;
+test('the View menu offers themes only when there are some: the suite’s first group, then each other group under its heading', () => {
   const labels = (items) => items.map((i) => i.label);
-  assert.ok(!labels(view({ themes: [], looks: [], settings: {} })).includes('Theme'));
+  assert.ok(!labels(menuTemplate({ send: () => {}, state: { appearance: { themes: [], looks: [], settings: {} } }, platform: 'linux' }).find((m) => m.label === '&View').submenu).includes('Theme'));
   const chosen = [];
-  const full = menuTemplate({ send: () => {}, actions: { changeAppearance: (c) => chosen.push(c) }, platform: 'linux', state: { appearance: { themes: orderThemes(['light', 'dark']), looks: orderLooks(['glass']), colorSafe: true, settings: { theme: 'dark', surface: 'solid', colorSafe: false } } } }).find((m) => m.label === '&View').submenu;
-  assert.deepEqual(full.find((i) => i.label === 'Theme').submenu.filter((i) => i.label).map((i) => [i.label, i.checked]), [['Follow System', false], ['Paper (light)', false], ['Night (dark)', true]]);
-  assert.deepEqual(labels(full.find((i) => i.label === 'Look').submenu), ['Solid', 'Glass']);
-  full.find((i) => i.label === 'Colour-Safe Colours').click();
-  full.find((i) => i.label === 'Look').submenu[1].click();
-  assert.deepEqual(chosen, [{ colorSafe: true }, { surface: 'glass' }]);
+  const view = themeMenu(readSharedTheme(copy()), 'dark', chosen);
+  const theme = view.find((i) => i.label === 'Theme').submenu;
+  assert.deepEqual(theme.map((i) => (i.type === 'separator' ? '—' : i.label)), ['Follow System', '—', 'Paper', '—', 'Night', 'High Contrast', '—', 'More light themes']);
+  // Ticks, never radio buttons: a menu about to show would tick the first radio button of each part with none ticked.
+  const choices = everyItem(theme).filter((i) => /^theme-/.test(i.id ?? ''));
+  assert.deepEqual(choices.map((i) => i.type), choices.map(() => 'checkbox'));
+  assert.deepEqual(choices.filter((i) => i.checked).map((i) => i.id), ['theme-dark']);
+  assert.deepEqual(labels(view.find((i) => i.label === 'Look').submenu), ['Solid', 'Metallic', 'Glass']);
+  view.find((i) => i.label === 'Colour-Safe Colours').click();
+  view.find((i) => i.label === 'Look').submenu[1].click();
+  choices.at(-1).click();
+  assert.deepEqual(chosen, [{ colorSafe: true }, { surface: 'metallic' }, { theme: 'unreadable' }]);
 });
 
 test('the window\'s stylesheet takes every colour from the suite\'s tokens', () => {
@@ -207,8 +251,8 @@ test('taking themes in copies one version, with LF lines and a lock that holds, 
   assert.throws(() => syncTheme({ repo, tag: 'v0', into }), /There are no theme files at v0 yet/);
   assert.equal(fs.existsSync(into), false);
   const result = syncTheme({ repo, tag: 'v1', into });
-  assert.deepEqual([result.tag, result.files], ['v1', 3]);
-  assert.deepEqual(fs.readdirSync(into).sort(), ['colorsafe.css', 'looks.css', LOCK, 'theme.css'].sort(), 'only what modules.json lists');
+  assert.deepEqual([result.tag, result.files], ['v1', 4]);
+  assert.deepEqual(fs.readdirSync(into).sort(), ['colorsafe.css', 'looks.css', LOCK, 'theme.css', 'themes.json'].sort(), 'only what modules.json lists');
   assert.ok(!fs.readFileSync(path.join(into, 'theme.css'), 'utf8').includes('\r'));
   const read = readSharedTheme(into);
   assert.deepEqual([read.state, read.tag, read.source], ['ready', 'v1', 'neogentrics/recon-theme']);
