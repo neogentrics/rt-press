@@ -7,6 +7,8 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-04
+
 ### Fixed
 - **A downloaded update stays ready when Press looks again.** In 1.0.0, the *Check for Updates…* button in Preferences
   answers that the version is still downloading, and the check Press makes every six hours does the same behind it, which
@@ -259,7 +261,8 @@ pre-release for testing, unsigned, with installers for Windows, Mac and Linux.
 - **The file KDP gets**, with the bleed trimmed from the inside edge and the checks Press can make run on the finished file.
 - **Steering a page**, with limits.
 
-[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/neogentrics/rt-press/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.2...v1.0.0
 [1.0.0-beta.2]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.1...v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/neogentrics/rt-press/compare/v0.1.0-alpha.0...v1.0.0-beta.1

@@ -1,7 +1,7 @@
 {
   "name": "rt-press",
   "productName": "RT Press",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Designed print interiors and cover wraps, checked against the printer's rules, for Windows, macOS and Linux.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
