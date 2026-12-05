@@ -62,3 +62,42 @@ themes.json can’t be read	no se puede leer themes.json	impossible de lire them
 themes.json is a version RT Press doesn’t read	themes.json es de una versión que RT Press no lee	themes.json est d’une version que RT Press ne lit pas	themes.json hat eine Fassung, die RT Press nicht liest
 themes.json lists something that is not a theme	themes.json incluye algo que no es un tema	themes.json mentionne autre chose qu’un thème	themes.json führt etwas auf, das kein Design ist
 {0} is listed in themes.json and has no colours	{0} figura en themes.json y no tiene colores	{0} figure dans themes.json et n’a pas de couleurs	{0} steht in themes.json und hat keine Farben
+Customize theme	Personalizar tema	Personnaliser le thème	Design anpassen
+Customize Theme…	Personalizar tema…	Personnaliser le thème…	Design anpassen…
+Customize colours & fonts…	Personalizar colores y fuentes…	Personnaliser couleurs et polices…	Farben und Schriften anpassen…
+Accent colour	Color de acento	Couleur d’accent	Akzentfarbe
+Panel colour	Color de los paneles	Couleur des panneaux	Bereichsfarbe
+Background colour	Color de fondo	Couleur de fond	Hintergrundfarbe
+Custom	Personalizado	Personnalisée	Eigene
+Theme default	Predeterminado del tema	Couleur du thème	Design-Standard
+Custom accent colour	Color de acento personalizado	Couleur d’accent personnalisée	Eigene Akzentfarbe
+Custom panel colour	Color de paneles personalizado	Couleur de panneaux personnalisée	Eigene Bereichsfarbe
+Custom background colour	Color de fondo personalizado	Couleur de fond personnalisée	Eigene Hintergrundfarbe
+Text font	Fuente del texto	Police du texte	Textschrift
+Heading font	Fuente de los títulos	Police des titres	Überschriftenschrift
+Reset to default	Restablecer	Rétablir par défaut	Auf Standard zurücksetzen
+Panels and the background stay in the app, and High Contrast keeps its own. Text on your panels changes to stay readable.	Los paneles y el fondo solo se aplican a la aplicación, y Alto contraste conserva los suyos. El texto de los paneles cambia para seguir siendo legible.	Les panneaux et le fond restent dans l’application, et Contraste élevé garde les siens. Le texte des panneaux change pour rester lisible.	Bereiche und Hintergrund gelten nur in der App, und Hoher Kontrast behält seine eigenen. Der Text auf den Bereichen ändert sich, damit er lesbar bleibt.
+Pick any colour	Elija cualquier color	Choisir une couleur	Beliebige Farbe wählen
+Accent {0}	Acento {0}	Accent {0}	Akzent {0}
+Panel {0}	Panel {0}	Panneau {0}	Bereich {0}
+Background {0}	Fondo {0}	Fond {0}	Hintergrund {0}
+Your accent colour and fonts apply to every theme. Your book’s pages are designed on the Interior tab, not here.	Tu color de acento y tus fuentes se aplican a todos los temas. Las páginas de tu libro se diseñan en la pestaña Interior, no aquí.	Votre couleur d’accent et vos polices s’appliquent à tous les thèmes. Les pages de votre livre se dessinent dans l’onglet Intérieur, pas ici.	Deine Akzentfarbe und deine Schriften gelten für jedes Design. Die Seiten deines Buchs werden auf dem Reiter Innenteil gestaltet, nicht hier.
+Your own themes	Tus propios temas	Vos propres thèmes	Deine eigenen Designs
+Saved themes	Temas guardados	Thèmes enregistrés	Gespeicherte Designs
+Use	Usar	Utiliser	Verwenden
+Save this theme	Guardar este tema	Enregistrer ce thème	Dieses Design speichern
+Load a theme file…	Cargar un archivo de tema…	Charger un fichier de thème…	Designdatei laden…
+Saved themes are kept once, in the folder the Recon Towers apps share.	Los temas guardados se conservan una sola vez, en la carpeta que comparten las aplicaciones de Recon Towers.	Les thèmes enregistrés sont conservés une seule fois, dans le dossier que partagent les applications Recon Towers.	Gespeicherte Designs werden nur einmal abgelegt, im Ordner, den die Apps von Recon Towers gemeinsam nutzen.
+Choose a theme file	Elige un archivo de tema	Choisissez un fichier de thème	Designdatei wählen
+Theme file	Archivo de tema	Fichier de thème	Designdatei
+That panel colour can’t be read under every look, so it wasn’t used. Choose a darker or a lighter one.	Ese color de panel no se puede leer con todos los aspectos, así que no se ha usado. Elige uno más oscuro o más claro.	Cette couleur de panneau ne se lit pas sous toutes les apparences : elle n’a pas été utilisée. Choisissez-en une plus foncée ou plus claire.	Diese Bereichsfarbe ist nicht in jeder Optik lesbar und wurde deshalb nicht verwendet. Wähle eine dunklere oder hellere.
+That isn’t a theme file.	Eso no es un archivo de tema.	Ce n’est pas un fichier de thème.	Das ist keine Designdatei.
+That theme file is in a form this version of RT Press doesn’t know.	Ese archivo de tema tiene una forma que esta versión de RT Press no conoce.	Ce fichier de thème a une forme que cette version de RT Press ne connaît pas.	Diese Designdatei hat eine Form, die diese Version von RT Press nicht kennt.
+That theme file holds more than colours and font names, so it isn’t used.	Ese archivo de tema contiene algo más que colores y nombres de fuentes, así que no se usa.	Ce fichier de thème contient autre chose que des couleurs et des noms de polices : il n’est pas utilisé.	Diese Designdatei enthält mehr als Farben und Schriftnamen und wird deshalb nicht verwendet.
+That theme file has no name.	Ese archivo de tema no tiene nombre.	Ce fichier de thème n’a pas de nom.	Diese Designdatei hat keinen Namen.
+A colour in that theme file isn’t written as #rrggbb.	Un color de ese archivo de tema no está escrito como #rrggbb.	Une couleur de ce fichier de thème n’est pas écrite sous la forme #rrggbb.	Eine Farbe in dieser Designdatei ist nicht als #rrggbb geschrieben.
+A font name in that theme file can’t be used.	Un nombre de fuente de ese archivo de tema no se puede usar.	Un nom de police de ce fichier de thème ne peut pas être utilisé.	Ein Schriftname in dieser Designdatei kann nicht verwendet werden.
+That theme’s panel colour can’t be read under every look, so it isn’t used.	El color de panel de ese tema no se puede leer con todos los aspectos, así que no se usa.	La couleur de panneau de ce thème ne se lit pas sous toutes les apparences : il n’est pas utilisé.	Die Bereichsfarbe dieses Designs ist nicht in jeder Optik lesbar, deshalb wird es nicht verwendet.
+That theme file sets no colour and no font.	Ese archivo de tema no define ningún color ni fuente.	Ce fichier de thème ne définit ni couleur ni police.	Diese Designdatei legt weder eine Farbe noch eine Schrift fest.
+Choose a colour or a font first.	Elige primero un color o una fuente.	Choisissez d’abord une couleur ou une police.	Wähle zuerst eine Farbe oder eine Schrift.
+That theme is no longer there.	Ese tema ya no está.	Ce thème n’existe plus.	Dieses Design ist nicht mehr da.

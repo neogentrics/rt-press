@@ -1,7 +1,9 @@
 // The window's theme and look, applied the way the suite's theming file and the shared themes' own guide say: data-theme,
 // data-tone, data-surface and data-colors on the root element, which the shared stylesheets answer to. The same choices are offered by the theme button (a
-// pop-up with Theme, Look and Colour-safe colours, in RT Markdown Reader's words) and by Preferences → Appearance. Nothing here
-// names a colour.
+// pop-up with Theme, Look and Colour-safe colours, in RT Markdown Reader's words) and by Preferences → Appearance. Both lead to
+// Customize theme (customize.js), whose colours and fonts are laid over the theme here. Nothing here names a colour.
+import { appCss } from '../theme/brand.js';
+import { cleanBrand, hasBrand, pressCss } from '../shared/custom-theme.js';
 import { effectiveLook, effectiveTheme, resolveTheme } from '../shared/themes.js';
 import { h, toast } from './dom.js';
 
@@ -12,10 +14,17 @@ const QUERIES = {
   reducedTransparency: '(prefers-reduced-transparency: reduce)',
 };
 
-export function createAppearance({ changed }) {
+export function createAppearance({ changed, customize }) {
   let info = { state: 'absent', themes: [], groups: [], looks: [], colorSafe: false, settings: { theme: 'system', surface: 'solid', colorSafe: false } };
   const media = Object.fromEntries(Object.entries(QUERIES).map(([key, query]) => [key, window.matchMedia(query)]));
-  const views = new Set(); // the pop-up and the Preferences section, redrawn whenever a choice changes
+  const views = new Set(); // the pop-up, the Preferences section and Customize theme, redrawn whenever a choice changes
+  // The person's own colours and fonts, in a stylesheet made in the window, which comes after the app's and the suite's.
+  const own = new CSSStyleSheet();
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, own];
+  function applyOwn() {
+    const brand = cleanBrand(info.settings.brand);
+    own.replaceSync(info.state === 'ready' && hasBrand(brand) ? `${appCss(brand)}\n${pressCss(brand)}` : '');
+  }
 
   function apply() {
     const root = document.documentElement;
@@ -29,6 +38,7 @@ export function createAppearance({ changed }) {
     set('data-colors', theme ? (info.colorSafe && info.settings.colorSafe ? 'safe' : 'normal') : null);
     // The system's own parts (lists, scroll bars) follow the theme's light or dark.
     root.style.colorScheme = theme ? tone ?? '' : '';
+    applyOwn();
     for (const view of views) view();
   }
 
@@ -38,10 +48,12 @@ export function createAppearance({ changed }) {
     changed?.(info);
   }
 
+  const refresh = async () => update(await window.rtPress.appearance());
+
   async function choose(changes) {
     try {
       await window.rtPress.saveAppSettings(changes);
-      update(await window.rtPress.appearance());
+      await refresh();
     } catch (error) {
       toast(error.message);
     }
@@ -92,6 +104,7 @@ export function createAppearance({ changed }) {
         themeChoices(chosenTheme(), (value) => choose({ theme: value })),
         info.looks.length > 1 ? segment('pop-look-label', 'Look', info.looks.map((l) => ({ value: l.id, text: l.label })), info.settings.surface, (value) => choose({ surface: value })) : null,
         info.colorSafe ? h('label', { class: 'check' }, check, 'Colour-safe colours') : null,
+        info.state === 'ready' ? h('button', { type: 'button', class: 'link pop-more', id: 'btn-customize', onclick: () => { box.hidePopover(); customize(); } }, 'Customize colours & fonts…') : null,
       ].filter(Boolean));
       const list = box.querySelector('.theme-list');
       if (list) list.scrollTop = scrolled;
@@ -116,7 +129,10 @@ export function createAppearance({ changed }) {
         look.value = info.looks.some((l) => l.id === info.settings.surface) ? info.settings.surface : 'solid';
         rows.push(h('label', null, 'Look', look));
       }
-      if (info.colorSafe) rows.push(h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'pref-colorsafe', checked: info.settings.colorSafe, onchange: (event) => choose({ colorSafe: event.target.checked }) }), 'Colour-safe colours'));
+      // Colour-safe colours and the way to Customize theme share a line, so that Preferences fits a small screen.
+      const safe = info.colorSafe ? h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'pref-colorsafe', checked: info.settings.colorSafe, onchange: (event) => choose({ colorSafe: event.target.checked }) }), 'Colour-safe colours') : null;
+      const own = info.state === 'ready' ? h('button', { type: 'button', class: 'link', id: 'prefs-customize', onclick: () => customize() }, 'Customize Theme…') : null;
+      if (safe || own) rows.push(h('div', { class: 'prefs-own' }, safe, own));
       if (info.state === 'absent') rows.push(h('p', { class: 'hint', id: 'themes-state' }, 'Paper and Night are your system’s own light and dark colours. The suite’s other themes and looks come in a later version.'));
       if (info.state === 'refused') rows.push(h('p', { class: 'problem', id: 'themes-state' }, h('span', null, 'The suite’s themes weren’t loaded.'), ' ', h('span', null, info.reason)));
       const focused = box.contains(document.activeElement) ? document.activeElement.id : null;
@@ -134,6 +150,13 @@ export function createAppearance({ changed }) {
     section,
     update,
     apply,
+    choose,
+    refresh,
+    // Called after every change until the function given back is.
+    watch(view) {
+      views.add(view);
+      return () => views.delete(view);
+    },
     get info() { return info; },
   };
 }

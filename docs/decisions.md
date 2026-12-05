@@ -104,7 +104,7 @@ Audio Studio. Press never records, edits or checks audio.
 ✅ **Decided 27 November 2026, by the planning session at the owner's invitation: 1.0 ships with light and dark, and the ten shared themes and the looks come in 1.1.** The shared themes file isn't ready (the repo holds only a README until RT Markdown Reader's look update merges), and a 1.0 shouldn't wait on another app. The loader, tokens and lock check are built in 1.0, so 1.1 adds the files, not a new design. If the shared file is ready before 1.0 is tagged, it goes into 1.0.
 
 ✅ **It was, the same day: `recon-theme` was tagged v0.1.0, so the ten themes and the looks are in 1.0.** *Customize Theme* and
-keeping themes in the shared folder are not built, and stay in 1.1.
+keeping themes in the shared folder weren't built for 1.0, and stayed in 1.1.
 
 ### The icon
 
@@ -350,6 +350,20 @@ are SVG drawings. A picture that can't be thickened is refused with a plain mess
 - **An ornament that won't fit a Part's page stops the build.** Moving it to the next page would have added a page nobody
   asked for.
 
+### Customize Theme
+
+✅ **In 1.1, the owner's yes,** passed on by the planning session on 4 December 2026, and a theme that fails contrast is
+refused. The build session's choices, open to the owner; the whole design is in [Customize Theme](design/customize-theme.md).
+
+- **What fails is a panel colour** whose words can't be read under Metallic and Glass. The limits come from measuring the
+  window, not from the flat colour alone, so mid greys and mid-strength colours are refused. The other way was to drop the
+  looks' shading over such a panel, and then nothing would be refused.
+- **An accent is never refused.** Where it has little to spare, its buttons lose their gloss and keep the colour.
+- **Reader's *Code font* and *Brand stylesheet* are left out:** Press has no Markdown page for them. A theme file is data
+  only.
+- **The shared folder and the theme file are a proposal for the suite:** `themes/` in the App Link folder, one small JSON
+  file for each. Nothing in the suite had settled them. **Open: the suite's yes, before 1.1 is released.**
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind
@@ -392,8 +406,8 @@ hand or no longer matches the lock. The files arrived on 27 November, as `recon-
   of being quietly filled in.
 - Contrast is measured as RT Markdown Reader measures its looks: each piece of text and each icon against the worst pixel
   behind it, in a picture of the real window, in every theme with every look.
-- Not built: *Customize Theme* (`brand.js` is copied but not used), *Typeface*, and themes kept in the suite's shared folder.
-  *Page width* has no use in a print preview.
+- Not built in 1.0: *Customize Theme*, themes kept in the suite's shared folder (both built for 1.1, see
+  [Customize Theme](#customize-theme)) and *Typeface*. *Page width* has no use in a print preview.
 - **29 November 2026: `recon-theme` v0.2.0,** which has Press's own fix for hints: in Metallic, a `.hint` in a dialog, pop-up
   or command box takes `--text-soft`. Press's rule for it is gone, so in Solid and Glass its hints are the quietest text
   colour again. Press keeps its rule for the other small words in dialogs, whose names RT Markdown Reader shares. The

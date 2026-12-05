@@ -715,6 +715,75 @@ dialog h3 {
   margin: 1rem 0 0.4rem;
   font-size: 0.95rem;
 }
+/* Customize theme, laid out as RT Markdown Reader's: swatches of the suite's colours, the person's own, two fonts and the
+   themes they have saved. */
+dialog.customize {
+  width: min(38rem, calc(100vw - 2rem));
+}
+.customize .pop-label {
+  margin-top: 0.7rem;
+}
+.accent-row,
+.saved-row {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.accent-row {
+  align-items: center;
+}
+.accent-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.sw-accent {
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--rule-strong);
+}
+/* The theme's own: a circle crossed through. */
+.sw-accent.none {
+  background: linear-gradient(135deg, var(--page) 46%, var(--text) 46% 54%, var(--page) 54%);
+}
+.sw-accent.active {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+.accent-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+.accent-pick input {
+  width: 2.4rem;
+  height: 1.9rem;
+  padding: 0;
+}
+.font-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+.font-grid label,
+.saved-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+}
+.saved-row {
+  margin-top: 0.6rem;
+}
+.saved-row label {
+  flex: 1;
+  min-width: 10rem;
+}
 .actions {
   display: flex;
   align-items: center;
@@ -816,6 +885,13 @@ dialog.prefs {
 #prefs-sections {
   columns: 2 17rem;
   column-gap: 1.75rem;
+}
+.prefs-own {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
 }
 .prefs section {
   break-inside: avoid;

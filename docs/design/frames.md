@@ -3,7 +3,7 @@
 The design for 1.1's page frames ([roadmap](../../ROADMAP.md#v11--page-frames-and-ornaments)). **Built so far:** frames drawn
 from lines, and frames from an author's own drawing, chosen on the *Interior* tab under *Page frame*, with a frame of their
 own for Part pages if wanted; and ornaments from a drawing, at scene breaks, under chapter titles and on Part pages.
-**Not yet:** *Customize Theme*.
+*Customize Theme*, the rest of 1.1, is about the window and has [a page of its own](customize-theme.md).
 
 ## What a frame is
 

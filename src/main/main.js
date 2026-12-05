@@ -7,6 +7,7 @@ const { AppSettings } = require('./app-settings');
 const { readGuides } = require('./help');
 const { launchPathFor, sharedFolder, writeInstalled } = require('./installed');
 const { buildMenu, commandList, runCommand } = require('./menu');
+const { SharedThemes } = require('./press/shared-themes');
 const { hardenWindow } = require('./security');
 const { storageSelfCheck } = require('./self-check');
 const { keepWindowState, readWindowState, startBounds } = require('./window-state');
@@ -43,7 +44,7 @@ function applySystemColours() {
 
 // The window's themes and looks: what the suite's shared file offers (if this build carries it), and what is chosen.
 function appearance() {
-  const { theme, surface, colorSafe } = appSettings.values;
+  const { theme, surface, colorSafe, brand } = appSettings.values;
   const ready = sharedTheme.state === 'ready';
   return {
     state: sharedTheme.state,
@@ -53,7 +54,7 @@ function appearance() {
     groups: ready ? sharedTheme.groups : [],
     looks: ready ? sharedTheme.looks : [],
     colorSafe: ready ? sharedTheme.colorSafe : false,
-    settings: { theme, surface, colorSafe },
+    settings: { theme, surface, colorSafe, brand },
   };
 }
 
@@ -168,6 +169,12 @@ function handleBook(channel, fn) {
 const pickFolder = async () => {
   if (process.env.RTPRESS_TEST_PICK_FOLDER) return process.env.RTPRESS_TEST_PICK_FOLDER;
   const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, { title: words('Choose the folder of chapters'), properties: ['openDirectory'] });
+  return canceled ? null : filePaths[0];
+};
+const pickThemeFile = async () => {
+  // A test names, in this file, the theme file to be chosen next.
+  if (process.env.RTPRESS_TEST_PICK_THEME) return fs.readFileSync(process.env.RTPRESS_TEST_PICK_THEME, 'utf8').trim() || null;
+  const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, { title: words('Choose a theme file'), properties: ['openFile'], filters: [{ name: words('Theme file'), extensions: ['json'] }] });
   return canceled ? null : filePaths[0];
 };
 const pickFile = async () => {
@@ -293,6 +300,33 @@ function registerFrame() {
     applySystemColours();
     rebuildMenu(); // the menus are in the chosen language
     return values;
+  });
+  // Customize Theme. A saved theme is a file in the folder the suite's apps share.
+  const savedThemes = () => new SharedThemes(sharedFolder({ home: app.getPath('home'), packaged: app.isPackaged }));
+  const useSaved = (themes, id) => {
+    const theme = themes.get(String(id));
+    if (!theme) throw new Error('That theme is no longer there.');
+    changeAppearance({ brand: theme.brand });
+    return { id: theme.id, list: themes.list() };
+  };
+  handle('press:saved-themes', () => savedThemes().list());
+  handle('press:saved-theme-save', (name) => {
+    const themes = savedThemes();
+    const id = themes.save(String(name), appSettings.values.brand);
+    return { id, list: themes.list() };
+  });
+  handle('press:saved-theme-use', (id) => useSaved(savedThemes(), id));
+  handle('press:saved-theme-delete', (id) => {
+    const themes = savedThemes();
+    themes.remove(String(id));
+    return { list: themes.list() };
+  });
+  // Loading a theme file keeps it and puts it on. Null when no file was chosen.
+  handle('press:saved-theme-load', async () => {
+    const file = await pickThemeFile();
+    if (!file) return null;
+    const themes = savedThemes();
+    return useSaved(themes, themes.load(file));
   });
   handle('press:commands', () => commandList(commands));
   handle('press:run-command', (key) => runCommand(commands, key));

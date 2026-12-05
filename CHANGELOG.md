@@ -18,6 +18,10 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **Part pages can have a frame of their own**, or none, whatever the other pages have.
 - **Ornaments from your own drawing** (SVG): at scene breaks and under chapter titles in place of the characters, and under
   the title on Part pages. Each is set at the width you choose with its own shape kept, in black, with no line under 0.75 pt.
+- **Customize Theme**: your own accent, panel and background colours and fonts for the window, from the theme button,
+  *Preferences* or the *View* menu. It works with every look, and a panel colour that couldn't be read under all of them is
+  refused. Themes you save, or load from a file, are kept once in the Recon Towers shared folder. No other app reads them
+  yet. Your book's pages aren't touched. See [the design](docs/design/customize-theme.md).
 - **The margin checks measure a line to its full thickness**, not along its middle. No book made by 1.0 draws a line.
 
 ### Changed

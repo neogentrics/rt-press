@@ -2,6 +2,7 @@
 // to, Help Center, tutorial, About, Preferences and updates). The menus live in the main process and send their commands here.
 import { openAbout } from './about.js';
 import { createAppearance } from './appearance.js';
+import { openCustomize } from './customize.js';
 import { turnsReport } from './turns-report.js';
 import { pageRanges } from '../shared/page-ranges.js';
 import { PAPERS, isLargeTrim, pageLimits } from '../shared/print-rules.js';
@@ -27,6 +28,7 @@ const numbers = (n) => n.toLocaleString(translator.lang);
 
 // The window's theme and look: light or dark, and the suite's own themes and looks when this build carries them.
 const appearance = createAppearance({
+  customize: () => openCustomize(appearance),
   changed: (next) => {
     const button = $('btn-theme');
     if (button) button.hidden = !next.themes.length;
@@ -812,9 +814,10 @@ const COMMANDS = {
   tutorial: () => tour.offer(),
   'check-updates': () => checkForUpdates(info.version),
   about: openAbout,
+  'customize-theme': () => openCustomize(appearance),
 };
 // These open a window of their own, so they work while another is open; the rest wait until it is closed.
-const OVER_A_DIALOG = new Set(['preferences', 'go-to', 'command-palette', 'help-center', 'about', 'check-updates', 'tutorial']);
+const OVER_A_DIALOG = new Set(['preferences', 'go-to', 'command-palette', 'help-center', 'about', 'check-updates', 'tutorial', 'customize-theme']);
 
 function run(command) {
   if (dialogOpen() && !OVER_A_DIALOG.has(command)) return;
