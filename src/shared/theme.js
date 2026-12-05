@@ -10,7 +10,7 @@
 //   subtitle    the line under a chapter's or a page's title, where it has one
 //   chapterLabel what stands over a chapter's title: nothing, its number, or the word and the number
 //   opener      a mark under a chapter's heading, and whether the heading takes a whole number of lines
-//   frame       lines round every page, mirrored on left and right pages (see page-frame.js)
+//   frame       lines or a drawing round every page, mirrored on left and right pages (see page-frame.js)
 //   runningHeads the line at the top of the pages that carry on: the author on the left, the book or the chapter on the right
 //   dropCap     the large first letter of a chapter
 //   sceneBreak  what stands between two scenes
@@ -37,7 +37,7 @@ const DEFAULT_THEME = Object.freeze({
   subtitle: { size_pt: 12, color: '#000000', italic: true, space_before_pt: 4 },
   chapterLabel: { format: 'none', size_pt: 11, color: '#000000', letter_spacing_pt: 2, uppercase: true, space_after_pt: 4 },
   opener: { ornament: '', wholeLines: true },
-  frame: { style: 'none', weight_pt: 1, spine_in: 0.625, outside_in: 0.375, top_in: 0.375, bottom_in: 0.375, onBlank: true },
+  frame: { style: 'none', weight_pt: 1, spine_in: 0.625, outside_in: 0.375, top_in: 0.375, bottom_in: 0.375, onBlank: true, drawing: '', partDrawing: '', mirror: true },
   runningHeads: { mode: 'off', style: 'caps', size_pt: 9, author: '', title: '' },
   dropCap: { enabled: false, lines: 3, size_pt: 40, color: '#000000' },
   sceneBreak: { text: '* * *', size_pt: 11, color: '#000000', space_before_pt: 6, space_after_pt: 6 },
@@ -161,6 +161,9 @@ function validateTheme(theme) {
   need('frame.weight_pt', isNumber(theme.frame?.weight_pt, 0.75, 4), 'a frame’s line is 0.75 to 4 points');
   for (const side of ['spine_in', 'outside_in', 'top_in', 'bottom_in']) need(`frame.${side}`, isNumber(theme.frame?.[side], 0, 1.5), 'a frame stands 0 to 1.5 in from an edge');
   need('frame.onBlank', typeof theme.frame?.onBlank === 'boolean', 'a frame on blank pages is on or off');
+  need('frame.mirror', typeof theme.frame?.mirror === 'boolean', 'turning a drawing over on left-hand pages is on or off');
+  need('frame.drawing', typeof theme.frame?.drawing === 'string' && (theme.frame.style !== 'drawing' || theme.frame.drawing !== ''), 'a frame from a drawing has its drawing');
+  need('frame.partDrawing', typeof theme.frame?.partDrawing === 'string' && (theme.part?.frame !== 'drawing' || theme.frame.partDrawing !== ''), 'a Part page’s frame from a drawing has its drawing');
   need('opener.wholeLines', typeof theme.opener?.wholeLines === 'boolean', 'whole lines is on or off');
   need('runningHeads.mode', HEAD_MODES.includes(theme.runningHeads?.mode), `running heads are ${HEAD_MODES.join(', ')}`);
   need('runningHeads.style', HEAD_STYLES.includes(theme.runningHeads?.style), `running heads are set in ${HEAD_STYLES.join(' or ')}`);

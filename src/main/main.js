@@ -181,6 +181,17 @@ const pickFile = async () => {
   return canceled ? null : filePaths[0];
 };
 
+const pickDrawing = async () => {
+  // A test names, in this file, the drawing to be chosen next.
+  if (process.env.RTPRESS_TEST_PICK_DRAWING) return fs.readFileSync(process.env.RTPRESS_TEST_PICK_DRAWING, 'utf8').trim() || null;
+  const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+    title: words('Choose a drawing'),
+    properties: ['openFile'],
+    filters: [{ name: words('SVG drawings'), extensions: ['svg'] }, { name: words('All files'), extensions: ['*'] }],
+  });
+  return canceled ? null : filePaths[0];
+};
+
 // A book that is brought in. When Press asks first, what was chosen waits here for the answer: the window never names a file.
 let waiting = null;
 async function bringIn(kind, confirmed) {
@@ -214,6 +225,10 @@ function registerBook() {
   handleBook('press:page-move', (id, by) => session.movePage(String(id), Number(by)));
   handleBook('press:page-remove', (id) => session.removePage(String(id)));
   handleBook('press:leave-out-empty', () => session.leaveOutEmpty());
+  handleBook('press:drawing', async (slot) => {
+    const file = await pickDrawing();
+    return file ? session.chooseArt(String(slot), file) : { cancelled: true };
+  });
   handleBook('press:theme-apply', (id) => session.applyBookTheme(String(id)));
   handleBook('press:theme-save', (name) => session.saveBookTheme(String(name)));
   handleBook('press:theme-delete', (id) => session.deleteBookTheme(String(id)));

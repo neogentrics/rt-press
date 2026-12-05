@@ -36,7 +36,7 @@ const shapeInk = (shapes) => inkOf(shapes.map((s) => ({ x0: Math.min(...s.points
 const close = (actual, wanted, what) => assert.ok(Math.abs(actual - wanted) <= HALF, `${what}: ${actual.toFixed(2)}, wanted ${wanted.toFixed(2)}`);
 
 test('each frame stands as far from each edge as it is told, and a left-hand page is the mirror of a right-hand one', () => {
-  for (const style of FRAME_STYLES.filter((s) => s !== 'none')) {
+  for (const style of FRAME_STYLES.filter((s) => !['none', 'drawing'].includes(s))) {
     for (const weight_pt of [0.75, 4]) {
       const frame = { ...FRAME, style, weight_pt, top_in: 0.5, bottom_in: 0.4 };
       const [recto, verso] = [true, false].map((side) => frameShapes(frame, TRIM, side));
@@ -174,7 +174,7 @@ test('a frame that can’t be had is refused with the reason', { skip }, async (
   assert.deepEqual(messages({ frame_style: 'line', frame_edge_in: 0.25 }), ['KDP keeps everything at least 0.375 in from the edge of a page with bleed, so the frame can’t stand nearer']);
   assert.deepEqual(messages({ frame_style: 'line', frame_edge_in: 0.25, bleed: false }), []);
   assert.deepEqual(messages({ frame_style: 'double', frame_spine_in: 1.25, frame_edge_in: 1.25, trim: { width_in: 4.5, height_in: 6.5, custom: true } }), ['that frame leaves too little room for text at this size']);
-  assert.deepEqual(messages({ frame_style: 'wavy', frame_weight_pt: 0.5 }), ['a page frame is none, one line, two lines or corners', 'a frame’s line is 0.75 to 4 points']);
+  assert.deepEqual(messages({ frame_style: 'wavy', frame_weight_pt: 0.5 }), ['a page frame is none, one line, two lines, corners or a drawing', 'a frame’s line is 0.75 to 4 points']);
   // An inside margin the author set is theirs: where the frame needs more, the build says how much rather than widening it.
   const result = await build({ frame_style: 'line', inside_in: 0.7 });
   assert.equal(result.ok, false);
@@ -218,7 +218,7 @@ test('a Part’s page can have the book’s frame, none, or one of its own, and 
   // The printer's rules and the author's own margin are treated as they are for any frame, except that a frame on Part pages
   // alone asks nothing of the margin the author set.
   assert.deepEqual(validateSettings(withDefaultSettings({ frame_part_style: 'line', frame_edge_in: 0.25 })).map((p) => p.path), ['frame_edge_in']);
-  assert.deepEqual(validateSettings(withDefaultSettings({ frame_part_style: 'wavy' })).map((p) => p.message), ['a Part page’s frame is the same as the others, none, one line, two lines or corners']);
+  assert.deepEqual(validateSettings(withDefaultSettings({ frame_part_style: 'wavy' })).map((p) => p.message), ['a Part page’s frame is the same as the others, none, one line, two lines, corners or a drawing']);
   assert.equal((await made({ frame_part_style: 'line', inside_in: 0.6 })).result.margins.inside_in, 0.6);
   assert.equal(themeFromSettings({ frame_part_style: 'line' }, { pages: 800 }).frame.spine_in, 0.875);
 });

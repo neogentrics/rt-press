@@ -6,7 +6,9 @@ const { DEFAULT_DESIGN, DESIGN_KEYS, designOf, validateDesign } = require('../..
 const { DEFAULT_FAMILY: FAMILY, ORNAMENT_FAMILY } = require('../../shared/font-catalog');
 const { BOOK_LANGUAGES } = require('../../shared/languages');
 const { BLEED_IN, FORMATS, PAPERS, insideMargin, isCustomPaperbackTrim, outsideMargin, pageLimits } = require('../../shared/print-rules');
-const { frameRoom, framed, partFrameOf } = require('../../shared/page-frame');
+const { framed, partFrameOf } = require('../../shared/page-frame');
+const { roomFor } = require('../artwork/frame-art');
+const { DrawingError } = require('../artwork/svg');
 const { HEAD_GAP_PT, LINE_TOP_EM } = require('../typeset/typst-source');
 const { withDefaults, validateTheme } = require('../../shared/theme');
 
@@ -102,14 +104,21 @@ function validateSettings(settings) {
   if (settings.inside_in !== null && Number.isFinite(width)) need('inside_in', width - OUTSIDE_IN - settings.inside_in >= 2, 'that inside margin leaves too little room for text at this size');
   need('bleed', typeof settings.bleed === 'boolean', 'bleed is on or off');
   // What a frame asks for is looked at once its own settings, the size and the bleed make sense.
+  need('frame_art', settings.frame_style !== 'drawing' || Boolean(settings.frame_art), 'choose a drawing for the frame');
+  need('frame_part_art', settings.frame_part_style !== 'drawing' || Boolean(settings.frame_part_art), 'choose a drawing for the Part pages’ frame');
   if (anyFrame(settings.frame_style, settings.frame_part_style) && !problems.length) {
     need('frame_edge_in', settings.frame_edge_in >= outsideMargin(settings.bleed), 'KDP keeps everything at least 0.375 in from the edge of a page with bleed, so the frame can’t stand nearer');
     const frame = frameFor(settings, ASSUMED_PAGES);
-    const cramped = [frame, partFrameOf(frame, settings.frame_part_style)].filter(framed).some((one) => {
-      const room = frameRoom(one, textInMargins(settings));
-      return !(width - Math.max(OUTSIDE_IN, room.outside_in) - Math.max(settings.inside_in ?? automaticInside(ASSUMED_PAGES), room.inside_in) >= 2 && height - Math.max(TOP_IN, room.top_in) - Math.max(BOTTOM_IN, room.bottom_in) >= 3);
-    });
-    need('frame_style', !cramped, 'that frame leaves too little room for text at this size');
+    try {
+      const cramped = [frame, partFrameOf(frame, settings.frame_part_style)].filter(framed).some((one) => {
+        const room = roomFor(one, settings.trim, textInMargins(settings));
+        return !(width - Math.max(OUTSIDE_IN, room.outside_in) - Math.max(settings.inside_in ?? automaticInside(ASSUMED_PAGES), room.inside_in) >= 2 && height - Math.max(TOP_IN, room.top_in) - Math.max(BOTTOM_IN, room.bottom_in) >= 3);
+      });
+      need('frame_style', !cramped, 'that frame leaves too little room for text at this size');
+    } catch (error) {
+      if (!(error instanceof DrawingError)) throw error;
+      need('frame_style', false, error.message);
+    }
   }
   need('title_page', typeof settings.title_page === 'boolean', 'the title page is on or off');
   need('contents', typeof settings.contents === 'boolean', 'the contents page is on or off');
@@ -137,7 +146,7 @@ const anyFrame = (style, partStyle) => framed({ style }) || framed(partFrameOf({
 // anything come to the binding of a book that thick.
 function frameFor(s, pages) {
   const binding = anyFrame(s.frame_style, s.frame_part_style) ? insideMargin(Math.min(828, Math.max(24, pages))) : 0;
-  return { style: s.frame_style, weight_pt: s.frame_weight_pt, spine_in: Math.max(s.frame_spine_in, binding), outside_in: s.frame_edge_in, top_in: s.frame_edge_in, bottom_in: s.frame_edge_in, onBlank: s.frame_on_blank };
+  return { style: s.frame_style, weight_pt: s.frame_weight_pt, spine_in: Math.max(s.frame_spine_in, binding), outside_in: s.frame_edge_in, top_in: s.frame_edge_in, bottom_in: s.frame_edge_in, onBlank: s.frame_on_blank, drawing: s.frame_art, partDrawing: s.frame_part_art, mirror: s.frame_art_mirror };
 }
 
 // `pages` is the book's page count, which sets the inside margin unless the author has set one. `capHeights` says how tall the
@@ -153,7 +162,7 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
   // The margins are Press's own, made wider only where a frame needs the room. An inside margin the author set is left as set.
   const count = pages ?? s.pin_pages ?? ASSUMED_PAGES;
   const frame = frameFor(s, count);
-  const room = frameRoom(frame, textInMargins(s)) ?? { inside_in: 0, outside_in: 0, top_in: 0, bottom_in: 0 };
+  const room = roomFor(frame, s.trim, textInMargins(s)) ?? { inside_in: 0, outside_in: 0, top_in: 0, bottom_in: 0 };
   const copyright = small(0.8);
   const centred = { align: 'center', first_line_indent_in: 0, space_after_pt: pitch / 2 };
   const theme = withDefaults({
@@ -203,7 +212,7 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
 // The inside margin a frame needs and the one the author set doesn't give, or null where there is room.
 function frameCrowds(given, theme) {
   const s = withDefaultSettings(given);
-  const room = frameRoom(theme.frame, textInMargins(s));
+  const room = roomFor(theme.frame, theme.trim, textInMargins(s));
   return room && theme.margins.inside_in < room.inside_in ? room.inside_in : null;
 }
 

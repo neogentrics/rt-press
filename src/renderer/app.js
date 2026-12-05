@@ -77,7 +77,7 @@ const CONTROLS = [
   ['chapter_label', 'chapter-label', 'value'], ['title_align', 'title-align', 'value'], ['title_caps', 'title-caps', 'checked'], ['subtitle_italic', 'subtitle-italic', 'checked'],
   ['title_scale', 'title-scale', 'number'], ['title_sink', 'title-sink', 'number'], ['title_gap', 'title-gap', 'number'], ['opener_ornament', 'opener-ornament', 'value'],
   ['running_heads', 'running-heads', 'value'], ['head_style', 'head-style', 'value'],
-  ['frame_style', 'frame-style', 'value'], ['frame_weight_pt', 'frame-weight', 'number'], ['frame_spine_in', 'frame-spine', 'number'], ['frame_edge_in', 'frame-edge', 'number'], ['frame_on_blank', 'frame-on-blank', 'checked'], ['frame_part_style', 'frame-part', 'value'],
+  ['frame_style', 'frame-style', 'value'], ['frame_weight_pt', 'frame-weight', 'number'], ['frame_spine_in', 'frame-spine', 'number'], ['frame_edge_in', 'frame-edge', 'number'], ['frame_on_blank', 'frame-on-blank', 'checked'], ['frame_part_style', 'frame-part', 'value'], ['frame_art_mirror', 'frame-mirror', 'checked'],
   ['language', 'language', 'value'], ['hyphenate', 'hyphenate', 'checked'], ['titles_on_right', 'titles-on-right', 'checked'], ['end_blank_even', 'end-blank-even', 'checked'],
   ['blank_folios', 'blank-folios', 'checked'], ['dash_stays', 'dash-stays', 'checked'],
   ['bleed', 'bleed', 'checked'], ['title_page', 'title-page', 'checked'], ['contents', 'contents', 'checked'], ['page_turns', 'page-turns', 'value'], ['even_bottoms', 'even-bottoms', 'checked'],
@@ -364,8 +364,37 @@ function showSettings() {
 // A frame's own settings show once there is a frame to set. This follows the box itself, so they show at once, and stay while
 // a choice that can't be had is being put right.
 function showFrame() {
+  const [style, part] = [$('frame-style').value, $('frame-part').value];
   // Part pages alone may have one.
-  $('frame-more').hidden = $('frame-style').value === 'none' && ['same', 'none'].includes($('frame-part').value);
+  $('frame-more').hidden = style === 'none' && ['same', 'none'].includes(part);
+  const used = [style, part === 'same' ? style : part];
+  $('frame-weight-row').hidden = !used.some((one) => ['line', 'double', 'corners'].includes(one));
+  for (const id of ['frame-mirror-row', 'frame-drawing-hint']) $(id).hidden = !used.includes('drawing');
+  for (const { box, chosen, setting } of DRAWING_SLOTS) {
+    $(`${box}-drawing`).hidden = $(chosen).value !== 'drawing';
+    $(`${box}-drawing-name`).textContent = state.settings[`${setting}_name`];
+  }
+}
+
+// The places a drawing goes: the box of the window it is chosen in, the list that puts it to use, and its setting.
+const DRAWING_SLOTS = [{ slot: 'frame', box: 'frame', chosen: 'frame-style', setting: 'frame_art' }, { slot: 'part', box: 'part', chosen: 'frame-part', setting: 'frame_part_art' }];
+
+// Choosing “Your drawing” with none yet asks for one at once; there is nothing to save until it is chosen.
+function frameChanged({ slot, chosen, setting }) {
+  showFrame();
+  if ($(chosen).value === 'drawing' && !state.settings[setting]) chooseDrawing(slot);
+  else saveSettings();
+}
+
+async function chooseDrawing(slot) {
+  const mine = (saves += 1);
+  const result = await window.rtPress.chooseDrawing(slot);
+  if (mine !== saves) return;
+  if (result.cancelled || result.error) showSettings();
+  if (result.cancelled) return;
+  if (result.error) return showSettingsError(result);
+  $('settings-error').hidden = true;
+  takeState(result);
 }
 
 // ---- the book ----
@@ -655,15 +684,16 @@ async function saveSettings() {
   const mine = (saves += 1);
   const result = await window.rtPress.setSettings(readSettings());
   if (mine !== saves) return;
-  if (result.error) {
-    $('settings-error').hidden = false;
-    $('settings-error').replaceChildren(...(result.problems?.map((p) => p.message) ?? [result.error]).flatMap((message) => [h('span', null, message), ' ']));
-    // It stands under the trim and paper, which may be out of sight when the change was made further down.
-    $('settings-error').scrollIntoView({ block: 'nearest' });
-    return;
-  }
+  if (result.error) return showSettingsError(result);
   $('settings-error').hidden = true;
   takeState(result);
+}
+
+function showSettingsError(result) {
+  $('settings-error').hidden = false;
+  $('settings-error').replaceChildren(...(result.problems?.map((p) => p.message) ?? [result.error]).flatMap((message) => [h('span', null, message), ' ']));
+  // It stands under the trim and paper, which may be out of sight when the change was made further down.
+  $('settings-error').scrollIntoView({ block: 'nearest' });
 }
 
 async function saveDetails() {
@@ -794,7 +824,10 @@ function wire() {
   }
   for (const id of ['title', 'subtitle', 'author']) $(id).addEventListener('change', saveDetails);
   $('pages-open').addEventListener('click', () => run('book-pages'));
-  for (const id of ['frame-style', 'frame-part']) $(id).addEventListener('change', showFrame);
+  for (const place of DRAWING_SLOTS) {
+    $(place.chosen).addEventListener('change', () => frameChanged(place));
+    $(`${place.box}-drawing-choose`).addEventListener('click', () => chooseDrawing(place.slot));
+  }
   $('leave-out-empty').addEventListener('click', leaveOutEmpty);
   $('book-theme').addEventListener('change', () => chooseBookTheme($('book-theme').value));
   $('theme-save').addEventListener('click', saveTheme);
@@ -816,7 +849,8 @@ function wire() {
       saveSettings();
     });
   }
-  for (const id of ['paper', 'pin-pages', 'inside-margin', ...CONTROLS.map(([, control]) => control)]) {
+  // The two lists that can ask for a drawing save for themselves, above.
+  for (const id of ['paper', 'pin-pages', 'inside-margin', ...CONTROLS.map(([, control]) => control)].filter((id) => !DRAWING_SLOTS.some((place) => place.chosen === id))) {
     if ($(id).matches('input[type="text"], input[type="number"]')) {
       $(id).addEventListener('input', () => typedIn.add($(id)));
       $(id).addEventListener('change', () => typedIn.delete($(id)));

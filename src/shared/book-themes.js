@@ -11,6 +11,9 @@ const oneOf = (...values) => (value) => values.includes(value);
 const onOff = (value) => typeof value === 'boolean';
 const fontName = (value) => typeof value === 'string' && value.trim() !== '' && value.length <= 100 && !/[\u0000-\u001f]/.test(value);
 const shortText = (value) => typeof value === 'string' && value.length <= 20 && !/[\u0000-\u001f]/.test(value);
+// An author's drawing, kept as the text of its file; what is in it is looked at where it is used. And the file's name.
+const drawingText = (value) => typeof value === 'string' && value.length <= 300 * 1024;
+const fileName = (value) => typeof value === 'string' && value.length <= 255 && !/[\u0000-\u001f]/.test(value);
 
 // Each design setting: what it is by default, whether a value is acceptable, and what to say when it isn't.
 const DESIGN = {
@@ -34,11 +37,16 @@ const DESIGN = {
   folio_dashes: [false, onOff, 'dashes round the page number is on or off'],
   running_heads: ['off', oneOf('off', 'book', 'chapter'), 'running heads are off, or name the book or the chapter'],
   head_style: ['caps', oneOf('caps', 'italic'), 'running heads are set in capitals or italic'],
-  frame_style: ['none', oneOf(...FRAME_STYLES), 'a page frame is none, one line, two lines or corners'],
+  frame_style: ['none', oneOf(...FRAME_STYLES), 'a page frame is none, one line, two lines, corners or a drawing'],
   frame_weight_pt: [1, number(0.75, 4), 'a frame’s line is 0.75 to 4 points'],
   frame_spine_in: [0.625, number(0.375, 1.25), 'a frame stands 0.375 to 1.25 in from the spine'],
   frame_edge_in: [0.375, number(0.25, 1.25), 'a frame stands 0.25 to 1.25 in from the other edges'],
-  frame_part_style: ['same', oneOf(...PART_FRAME_STYLES), 'a Part page’s frame is the same as the others, none, one line, two lines or corners'],
+  frame_part_style: ['same', oneOf(...PART_FRAME_STYLES), 'a Part page’s frame is the same as the others, none, one line, two lines, corners or a drawing'],
+  frame_art: ['', drawingText, 'a frame’s drawing is an SVG file of at most 300 KB'],
+  frame_art_name: ['', fileName, 'a drawing’s name is a file name'],
+  frame_art_mirror: [true, onOff, 'turning the drawing over on left-hand pages is on or off'],
+  frame_part_art: ['', drawingText, 'a Part page’s drawing is an SVG file of at most 300 KB'],
+  frame_part_art_name: ['', fileName, 'a drawing’s name is a file name'],
 };
 
 const DESIGN_KEYS = Object.keys(DESIGN);
@@ -50,7 +58,20 @@ function validateDesign(design) {
 }
 
 const designOf = (settings) => Object.fromEntries(DESIGN_KEYS.map((key) => [key, settings[key] ?? DEFAULT_DESIGN[key]]));
-const sameDesign = (a, b) => DESIGN_KEYS.every((key) => a[key] === b[key]);
+
+// The drawings a design can hold: the setting that holds each, its file's name, and whether a design puts it on a page. A
+// drawing that isn't used is kept, so that it is there when it is wanted again.
+const DRAWINGS = Object.freeze([
+  { art: 'frame_art', name: 'frame_art_name', used: (d) => d.frame_style === 'drawing' },
+  { art: 'frame_part_art', name: 'frame_part_art_name', used: (d) => d.frame_part_style === 'drawing' },
+]);
+
+// Whether two designs make the same pages. Drawings that neither uses don't count.
+const sameDesign = (a, b) => {
+  const idle = new Set(DRAWINGS.filter((d) => !d.used(a) && !d.used(b)).flatMap((d) => [d.art, d.name]));
+  if (idle.has('frame_art') && idle.has('frame_part_art')) idle.add('frame_art_mirror');
+  return DESIGN_KEYS.every((key) => idle.has(key) || a[key] === b[key]);
+};
 
 const starter = (id, name, about, design) => Object.freeze({ id, name, about, design: Object.freeze({ ...DEFAULT_DESIGN, ...design }) });
 
@@ -71,4 +92,4 @@ const STARTER_THEMES = Object.freeze([
   }),
 ]);
 
-module.exports = { DEFAULT_DESIGN, DESIGN_KEYS, STARTER_THEMES, designOf, sameDesign, validateDesign };
+module.exports = { DEFAULT_DESIGN, DESIGN_KEYS, DRAWINGS, STARTER_THEMES, designOf, sameDesign, validateDesign };

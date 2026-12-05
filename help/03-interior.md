@@ -49,7 +49,12 @@ These are in **Fonts and text** and **Pages, page turns and margins**, apart fro
 - **On Part pages** gives a Part's title page the same frame as the others, none, or a style of its own, even in a book with no frame elsewhere. Its thickness and distances are the ones set here. Where it needs more room than the book's margins give, only the Part's page changes.
 - **Frame on blank pages** can be turned off. Page numbers on blank pages are a house rule of their own.
 
-A frame is part of the book's design, so choosing a book theme sets it too. The themes that come with RT Press have none. Frames made from your own artwork aren't here yet.
+- **Your drawing…** frames the pages with an SVG drawing of your own, for the whole book, Part pages or both. It is placed between the distances you set and stretched to fit them, so draw it close to the shape of your page, and leave the middle clear. The words keep inside the clear space.
+- **Mirror the drawing on left-hand pages** can be turned off, for a drawing that mustn't read backwards.
+
+Press draws your drawing in solid black, and makes sure nothing in it is thinner than KDP's 0.75 pt: thinner lines are drawn at 0.75 pt, and filled shapes may come out a little bolder. It refuses what it can't check, and says why: pictures (PNG, JPEG, or a picture inside the drawing), lettering that is still text (turn it into shapes first), gradients, masks, dashed lines and white shapes laid over black ones.
+
+A frame is part of the book's design, so choosing a book theme sets it too. The themes that come with RT Press have none; your drawing stays with the book, to be chosen again.
 
 ## House rules
 

@@ -3,13 +3,21 @@
 // lines to their full thickness, fills, pictures), the size of its smallest text, how sharp each picture is where it is drawn, the lines drawn and how
 // thick, the faintest grey filled, and whether any text is there but not shown. It follows the drawing state (transforms, text matrices, font widths) but is not
 // a renderer: a glyph is taken to reach 0.8 of its size above the baseline and 0.2 below it, and a clipping path is ignored.
+const { extremes, pointAt } = require('../artwork/curve');
 const { PdfString, parseValue } = require('./read');
 
 const mul = (m, n) => [m[0] * n[0] + m[1] * n[2], m[0] * n[1] + m[1] * n[3], m[2] * n[0] + m[3] * n[2], m[2] * n[1] + m[3] * n[3], m[4] * n[0] + m[5] * n[2] + n[4], m[4] * n[1] + m[5] * n[3] + n[5]];
 const apply = (m, x, y) => [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
+const unapply = (m, [x, y]) => {
+  const size = m[0] * m[3] - m[1] * m[2] || 1;
+  return [(m[3] * (x - m[4]) - m[2] * (y - m[5])) / size, (m[0] * (y - m[5]) - m[1] * (x - m[4])) / size];
+};
+const CURVE_PIECES = 16;
 const ASCENT = 0.8;
 const DESCENT = 0.2;
 const MAX_DEPTH = 6;
+// How many painted shapes of a page are kept to be looked at: more than a frame drawn from the busiest drawing taken.
+const MAX_KEPT = 2000;
 
 class Box {
   constructor() {
@@ -125,6 +133,24 @@ function measureStream(doc, data, resources, matrix, out, depth) {
     if (drawn) segments.push(segment);
     else start = current;
   };
+  // A cubic curve from where the path stands: the box round the curve itself, which its handles can be far outside, and the
+  // curve as short runs, each a segment.
+  const bend = (h1, h2, to) => {
+    if (!current) return;
+    const from = current;
+    const [a, b, end] = [h1, h2, to].map(([x, y]) => apply(ctm, x, y));
+    for (const point of extremes(from, a, b, end)) path.add(...point);
+    let last = from;
+    for (let k = 1; k <= CURVE_PIECES; k += 1) {
+      const next = pointAt(from, a, b, end, k / CURVE_PIECES);
+      const segment = new Box();
+      segment.add(...last);
+      segment.add(...next);
+      segments.push(segment);
+      last = next;
+    }
+    current = end;
+  };
   const close = () => {
     if (!current || !start || (current[0] === start[0] && current[1] === start[1])) return;
     const segment = new Box();
@@ -142,7 +168,9 @@ function measureStream(doc, data, resources, matrix, out, depth) {
       out.box.add(path.x1 + half, path.y1 + half);
       out.marks += 1;
       out.shapes += 1;
-      if (stroked && out.strokes.length < 500) out.strokes.push({ widthPt, filled, box: { x0: path.x0, y0: path.y0, x1: path.x1, y1: path.y1 }, segments: segments.map(({ x0, y0, x1, y1 }) => ({ x0, y0, x1, y1 })) });
+      const runs = segments.map(({ x0, y0, x1, y1 }) => ({ x0, y0, x1, y1 }));
+      if (out.painted.length < MAX_KEPT) out.painted.push({ stroked, filled, segments: runs });
+      if (stroked && out.strokes.length < MAX_KEPT) out.strokes.push({ widthPt, filled, box: { x0: path.x0, y0: path.y0, x1: path.x1, y1: path.y1 }, segments: runs });
       if (filled && fill !== null && fill > 0.001 && (out.faintestFill === null || fill < out.faintestFill)) out.faintestFill = fill;
     }
     path = new Box();
@@ -240,8 +268,10 @@ function measureStream(doc, data, resources, matrix, out, depth) {
         break;
       case 'm': reach([[n[0], n[1]]], false); break;
       case 'l': reach([[n[0], n[1]]], true); break;
-      case 'c': reach([[n[0], n[1]], [n[2], n[3]], [n[4], n[5]]], true); break;
-      case 'v': case 'y': reach([[n[0], n[1]], [n[2], n[3]]], true); break;
+      case 'c': bend([n[0], n[1]], [n[2], n[3]], [n[4], n[5]]); break;
+      // One handle left out: it is the curve's start for `v`, and its end for `y`.
+      case 'v': if (current) bend(unapply(ctm, current), [n[0], n[1]], [n[2], n[3]]); break;
+      case 'y': bend([n[0], n[1]], [n[2], n[3]], [n[2], n[3]]); break;
       case 're': {
         const [x, y, w, h] = n;
         reach([[x, y]], false);
@@ -278,10 +308,10 @@ function measureStream(doc, data, resources, matrix, out, depth) {
 }
 
 // Returns { box, textBox, minTextPt, marks, shapes, pictures: [{ dpi }], strokes: [{ widthPt, filled, box, segments }],
-// faintestFill, hiddenText }. `box` is round everything drawn, `textBox` round the text alone; a stroke's own `box` and
+// painted: [{ stroked, filled, segments }] for every shape, faintestFill, hiddenText }. `box` is round everything drawn, `textBox` round the text alone; a stroke's own `box` and
 // `segments` follow its path, without its thickness.
 function pageMarks(doc, page) {
-  const out = { box: new Box(), textBox: new Box(), minTextPt: null, marks: 0, shapes: 0, pictures: [], strokes: [], faintestFill: null, hiddenText: false };
+  const out = { box: new Box(), textBox: new Box(), minTextPt: null, marks: 0, shapes: 0, pictures: [], strokes: [], painted: [], faintestFill: null, hiddenText: false };
   const contents = doc.resolve(page.dict.Contents);
   const streams = (Array.isArray(contents) ? contents : [contents]).map((c) => doc.data(c)).filter(Boolean);
   if (streams.length) {

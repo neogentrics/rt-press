@@ -1033,3 +1033,18 @@ dialog.prefs {
     transition: background-color 0.12s;
   }
 }
+
+/* A drawing chosen for a frame: its button, and the file's name beside it. */
+.drawing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.drawing[hidden] {
+  display: none;
+}
+.drawing span {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}

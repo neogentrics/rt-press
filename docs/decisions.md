@@ -321,6 +321,23 @@ picture, though Press's line check would not read them there.
 - **Only the Part page's margins make way for its frame.** Widening the whole book for a few title pages would have moved
   every line.
 
+### Artwork is drawings only
+
+✅ **The owner's choice, 4 December 2026,** passed on by the planning session. Frame artwork, Part-page artwork and ornaments
+are SVG drawings. A picture that can't be thickened is refused with a plain message.
+
+### How Press draws a drawing
+
+✅ The build session's choices, 4 December 2026, open to the owner. The whole design is in
+[frames](design/frames.md#a-drawing-of-your-own).
+
+- **Press reads the shapes and draws them itself,** in black, so that no line gets past unseen. What it can't read is refused.
+- **Thickening a filled shape means a 0.75 pt line round it,** unless it is an upright box or oval already that wide. The
+  other way, measuring how thin each odd shape gets, could miss a thin place. The price is that filled shapes, small lettering
+  most of all, look a little bolder.
+- **A drawing is stretched to the frame's rectangle,** so that it stands at the chosen distances on every trim.
+- **Mirrored on left-hand pages by default,** as the roadmap says, with a switch for drawings that must not turn over.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind

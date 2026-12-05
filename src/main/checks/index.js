@@ -44,9 +44,19 @@ function romanValue(text) {
 // Lines that keep to the edges of a page, as a frame's do: stroked and not filled, with every part of each wholly within this
 // far of one edge. A page that holds only such lines, and perhaps its number, is still a blank one.
 const BORDER_PT = 1.75 * POINTS_PER_INCH;
-function alongTheEdges(stroke, trim) {
+function alongTheEdges(shape, trim) {
   const near = (part) => part.x1 <= trim[0] + BORDER_PT || part.x0 >= trim[2] - BORDER_PT || part.y1 <= trim[1] + BORDER_PT || part.y0 >= trim[3] - BORDER_PT;
-  return !stroke.filled && stroke.segments.length > 0 && stroke.segments.every(near);
+  return shape.stroked && !shape.filled && shape.segments.length > 0 && shape.segments.every(near);
+}
+
+// A frame from a drawing may be filled shapes, and may reach well into the page. What is known of it is the room it leaves for
+// the words: a shape is the frame's where none of its outline comes inside that. `clear` is the room, in points from the top
+// left corner of the trimmed page.
+const SLACK_PT = 2;
+function outsideTheRoom(shape, trim, clear) {
+  const [x0, x1] = [trim[0] + clear.x0 + SLACK_PT, trim[0] + clear.x1 - SLACK_PT];
+  const [y0, y1] = [trim[3] - clear.y1 + SLACK_PT, trim[3] - clear.y0 - SLACK_PT];
+  return shape.segments.length > 0 && shape.segments.every((part) => part.x1 <= x0 || part.x0 >= x1 || part.y1 <= y0 || part.y0 >= y1);
 }
 
 // Words left in a file to be filled in later.
@@ -100,7 +110,9 @@ function transparencyOfPage(doc, page) {
   return problems;
 }
 
-// spec: { format: 'paperback' | 'hardcover', trim: { width_in, height_in }, paper, bleed: boolean }
+// spec: { format: 'paperback' | 'hardcover', trim: { width_in, height_in }, paper, bleed: boolean, foot_in, frameRoom }
+//   foot_in     with a frame, the bottom margin, which may be wide enough to carry the page number higher than usual
+//   frameRoom   with a frame from a drawing, (recto) => the room it leaves for the words on a right- or left-hand page
 function runChecks(buffer, spec) {
   const doc = readPdf(buffer);
   const pages = doc.pages();
@@ -216,7 +228,7 @@ function runChecks(buffer, spec) {
     const found = PLACEHOLDERS.map((pattern) => pattern.exec(whole)?.[0]).find(Boolean);
     if (found) placeholders.push({ page: page.number, message: found });
 
-    const foot = lines.filter((l) => l.y < trim[1] + FOOT_PT);
+    const foot = lines.filter((l) => l.y < trim[1] + Math.max(FOOT_PT, (spec.foot_in ?? 0) * POINTS_PER_INCH));
     const folio = foot.map((l) => l.text).join('').replace(/[\s\u00A0\u2060\u2013\u2014\u2022\u00B7|.-]/g, '');
     if (/^\d{1,4}$/.test(folio) || (ROMAN.test(folio) && folio.length < 10)) {
       numbered += 1;
@@ -227,7 +239,9 @@ function runChecks(buffer, spec) {
       if (value !== page.number || (!isArabic && arabic)) wrongNumbers.push({ page: page.number, message: `numbered ${folio}` });
       if (isArabic) arabic = true;
     }
-    if (lines.length === foot.length && !marks.pictures.length && marks.shapes === marks.strokes.filter((s) => alongTheEdges(s, trim)).length) blank.push(page.number);
+    const room = spec.frameRoom?.(page.number % 2 === 1);
+    const framing = marks.painted.filter((shape) => alongTheEdges(shape, trim) || (room && outsideTheRoom(shape, trim, room))).length;
+    if (lines.length === foot.length && !marks.pictures.length && marks.shapes === framing) blank.push(page.number);
 
     if (marks.minTextPt !== null && marks.minTextPt < smallest) smallest = marks.minTextPt;
     if (marks.minTextPt !== null && marks.minTextPt < FILE.min_text_pt - 0.05) smallText.push({ page: page.number, message: `${Math.round(marks.minTextPt * 10) / 10} pt` });

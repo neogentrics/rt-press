@@ -19,6 +19,7 @@ const { typesetBook } = require('../typeset/typeset-book');
 const { BLEED_IN } = require('../../shared/print-rules');
 const { BOOK_LANGUAGES, bookLanguage, knownLanguage } = require('../../shared/languages');
 const { curlBook } = require('./book-quotes');
+const { clearOf } = require('../artwork/frame-art');
 const { anyFrame, automaticInside, frameCrowds, themeFromSettings, validateSettings, withDefaultSettings } = require('./settings');
 
 const PREVIEW_PPI = 80;
@@ -233,7 +234,9 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
 
   onStep('Checking the file');
   const t2 = Date.now();
-  const report = runChecks(finished.data, { format: settings.format, trim: settings.trim, paper: settings.paper, bleed: settings.bleed });
+  const frameRoom = theme.frame.style === 'drawing' ? (recto) => clearOf(theme.frame, theme.trim, recto) : null;
+  const foot_in = theme.frame.style !== 'none' ? theme.margins.bottom_in : 0;
+  const report = runChecks(finished.data, { format: settings.format, trim: settings.trim, paper: settings.paper, bleed: settings.bleed, foot_in, frameRoom });
   timings.check = Date.now() - t2;
 
   // The preview is set without bleed so the pages show the trim; the pages fall the same way, because margins are measured

@@ -35,11 +35,15 @@ function sample() {
   return book;
 }
 
+// The made-up drawings the tests frame pages with.
+const drawing = (name) => fs.readFileSync(path.join(__dirname, '..', 'test', 'fixtures', 'art', `${name}.svg`), 'utf8');
+
 const BOOKS = [
   ...STARTER_THEMES.map((theme) => ({ name: `theme ${theme.id}`, settings: { ...theme.design, book_theme: theme.id, contents: true, page_turns: 'keep' } })),
   { name: 'hardcover, pinned, pages may be added', settings: { format: 'hardcover', paper: 'black-cream', bleed: false, pin_pages: 120, page_turns: 'grow', contents: true } },
   { name: 'a custom size, in French', settings: { trim: { width_in: 5.2, height_in: 8.1, custom: true }, language: 'fr', running_heads: 'chapter', contents: true } },
   { name: 'framed, with running heads', settings: { frame_style: 'double', frame_part_style: 'corners', running_heads: 'book', contents: true, page_turns: 'keep' } },
+  { name: 'framed with a drawing', settings: { frame_style: 'drawing', frame_art: drawing('frame'), frame_part_style: 'drawing', frame_part_art: drawing('part'), running_heads: 'book', contents: true, page_turns: 'keep' } },
 ];
 
 // Every line of a page as [height, start, words], to a tenth of a point.

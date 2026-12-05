@@ -11,12 +11,13 @@
 //    paragraph is not indented either, and after an in-story document it is
 //  - the book ends on a blank even-numbered page (or on a page count the caller pins, for a printed spine)
 //  - a chapter's heading (label, title, subtitle, mark) takes a whole number of lines, so the lines beneath it sit on the pitch
-//  - a frame, if the theme has one, is drawn behind every page, mirrored on left and right pages
+//  - a frame, if the theme has one (lines, or the author's drawing), is drawn behind every page, mirrored on left and right
 //  - a running head stands only on a page that carries on: never on a section's first page or on a blank one
 const { validateBook } = require('../../shared/book-model');
 const { chapterLabel } = require('../../shared/languages');
 const { validateTheme, withDefaults } = require('../../shared/theme');
-const { frameRoom, frameShapes, framed, partFrameOf } = require('../../shared/page-frame');
+const { frameShapes, framed, partFrameOf, sameFrame } = require('../../shared/page-frame');
+const { drawingShapes, roomFor } = require('../artwork/frame-art');
 
 // A line box is this much of the type size above the baseline and the rest of the pitch below it, so every line is one pitch
 // tall and lines, paragraphs and blocks stack on the pitch with no leading or spacing to add up.
@@ -30,18 +31,33 @@ const pt = (n) => `${round(n)}pt`;
 const inch = (n) => `${round(n)}in`;
 const color = (hex) => `rgb("${hex}")`;
 
-// The frame behind each page, as Typst code. Its lines are given from the corner of the trimmed page; the typesetter draws a
+// The shapes of an author's drawing (see artwork/place.js), as Typst code. `at` puts a point on the page.
+function drawnShapes(shapes, at) {
+  return shapes.map(({ path, fill, evenOdd, weight_pt, square }) => {
+    const steps = path.map(([kind, ...p]) => {
+      if (kind === 'M') return `curve.move(${at(p)})`;
+      if (kind === 'L') return `curve.line(${at(p)})`;
+      if (kind === 'C') return `curve.cubic(${at(p.slice(0, 2))}, ${at(p.slice(2, 4))}, ${at(p.slice(4))})`;
+      return 'curve.close(mode: "straight")';
+    });
+    const stroke = weight_pt ? `(paint: black, thickness: ${pt(weight_pt)}, cap: "round", join: "${square ? 'miter' : 'round'}")` : 'none';
+    return `place(top + left, curve(stroke: ${stroke}, ${fill ? `fill: black, fill-rule: "${evenOdd ? 'even-odd' : 'non-zero'}", ` : ''}${steps.join(', ')}))`;
+  });
+}
+
+// The frame behind each page, as Typst code. Its places are given from the corner of the trimmed page; the typesetter draws a
 // page's background from the corner of the whole page, so the bleed is added. A Part's title page may have a frame of its own.
 function frameBackground(theme, bleed_in) {
   const part = partFrameOf(theme.frame, theme.part.frame);
-  const differs = part.style !== theme.frame.style;
+  const differs = !sameFrame(part, theme.frame);
   if (!framed(theme.frame) && !framed(part)) return '';
   const offset = bleed_in * 72;
   const at = ([x, y]) => `(${pt(x + offset)}, ${pt(y + offset)})`;
-  const drawn = (frame, recto) => frameShapes(frame, theme.trim, recto).map(({ points, closed, weight_pt }) => {
+  const lines = (frame, recto) => frameShapes(frame, theme.trim, recto).map(({ points, closed, weight_pt }) => {
     const [first, ...rest] = points;
     return `place(top + left, curve(stroke: ${pt(weight_pt)} + black, curve.move(${at(first)}), ${rest.map((p) => `curve.line(${at(p)})`).join(', ')}${closed ? ', curve.close()' : ''}))`;
-  }).join('\n    ');
+  });
+  const drawn = (frame, recto) => (frame.style === 'drawing' ? drawnShapes(drawingShapes(frame, theme.trim, recto), at) : lines(frame, recto)).join('\n    ');
   const sides = (frame) => `if calc.odd(here().page()) {
     ${drawn(frame, true)}
     } else {
@@ -66,8 +82,8 @@ function frameBackground(theme, bleed_in) {
 // change that page only, so the running text stays where it is.
 function partMargins(theme) {
   const part = partFrameOf(theme.frame, theme.part.frame);
-  if (part.style === theme.frame.style) return null;
-  const room = frameRoom(part, { body_pt: theme.body.size_pt, line_height: theme.body.line_height, lineTop_em: LINE_TOP_EM });
+  if (sameFrame(part, theme.frame)) return null;
+  const room = roomFor(part, theme.trim, { body_pt: theme.body.size_pt, line_height: theme.body.line_height, lineTop_em: LINE_TOP_EM });
   if (!room) return null;
   const wider = Object.fromEntries(Object.entries(theme.margins).map(([side, value]) => [side, Math.max(value, room[side])]));
   return Object.entries(wider).some(([side, value]) => value > theme.margins[side]) ? wider : null;

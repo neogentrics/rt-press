@@ -136,8 +136,13 @@
                 <option value="line">One line</option>
                 <option value="double">Two lines</option>
                 <option value="corners">Corners</option>
+                <option value="drawing">Your drawing…</option>
               </select>
             </label>
+            <div id="frame-drawing" class="drawing" hidden>
+              <button type="button" id="frame-drawing-choose">Choose a drawing…</button>
+              <span id="frame-drawing-name" translate="no"></span>
+            </div>
             <label>On Part pages
               <select id="frame-part">
                 <option value="same">The same frame</option>
@@ -145,15 +150,22 @@
                 <option value="line">One line</option>
                 <option value="double">Two lines</option>
                 <option value="corners">Corners</option>
+                <option value="drawing">Your drawing…</option>
               </select>
             </label>
+            <div id="part-drawing" class="drawing" hidden>
+              <button type="button" id="part-drawing-choose">Choose a drawing for Part pages…</button>
+              <span id="part-drawing-name" translate="no"></span>
+            </div>
             <div id="frame-more" hidden>
-              <label>Line thickness (pt) <input id="frame-weight" type="number" min="0.75" max="4" step="0.25" /></label>
+              <label id="frame-weight-row">Line thickness (pt) <input id="frame-weight" type="number" min="0.75" max="4" step="0.25" /></label>
               <div class="pair">
                 <label>From the spine (in) <input id="frame-spine" type="number" min="0.375" max="1.25" step="0.025" /></label>
                 <label>From other edges (in) <input id="frame-edge" type="number" min="0.25" max="1.25" step="0.025" /></label>
               </div>
               <label class="check"><input id="frame-on-blank" type="checkbox" /> Frame on blank pages</label>
+              <label id="frame-mirror-row" class="check" hidden><input id="frame-mirror" type="checkbox" /> Mirror the drawing on left-hand pages</label>
+              <p id="frame-drawing-hint" class="hint" hidden>An SVG drawing, placed between the distances above and stretched to fit them. Press draws it in black, and makes any line thinner than 0.75 pt that thick.</p>
               <p class="hint">Distances run from the edge of the page to the frame. The margins widen where the words need room, and in a thick book the frame stands as far from the spine as KDP asks.</p>
             </div>
           </details>

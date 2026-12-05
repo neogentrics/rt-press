@@ -191,7 +191,10 @@ function pretendFonts() {
   const chapters = madeUpChapters();
   const saved = path.join(base, 'saved.pdf');
   const extraFonts = packaged ? {} : { RTPRESS_EXTRA_FONT_FOLDER: pretendFonts() };
-  const withDialogs = { RTPRESS_TEST_PICK_FOLDER: chapters, RTPRESS_TEST_SAVE_PATH: saved, ...extraFonts };
+  // Names the drawing to be chosen next.
+  const drawingChoice = path.join(base, 'drawing-choice.txt');
+  fs.writeFileSync(drawingChoice, '');
+  const withDialogs = { RTPRESS_TEST_PICK_FOLDER: chapters, RTPRESS_TEST_SAVE_PATH: saved, RTPRESS_TEST_PICK_DRAWING: drawingChoice, ...extraFonts };
   let app = await launch(withDialogs);
   try {
     const { window, errors } = await opened(app);
@@ -206,7 +209,7 @@ function pretendFonts() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onAppearance',
+      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');
@@ -571,6 +574,46 @@ function pretendFonts() {
     await window.selectOption('#frame-part', 'same');
     await window.waitForSelector('#frame-weight', { state: 'hidden' });
     await window.waitForFunction(async () => (await window.rtPress.getState()).settings.frame_part_style === 'same');
+
+    // A frame from a drawing. Choosing it asks for the file at once: nothing chosen, or a picture, leaves the frame as it was.
+    await window.selectOption('#frame-style', 'drawing');
+    await window.waitForFunction(() => document.getElementById('frame-style').value === 'none');
+    const picture = path.join(base, 'frame.png');
+    fs.writeFileSync(picture, Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    fs.writeFileSync(drawingChoice, picture);
+    await window.selectOption('#frame-style', 'drawing');
+    await textIs(window, '#settings-error', /That isn’t an SVG drawing\. Press can’t read the lines in a picture/);
+    assert.deepEqual([await window.inputValue('#frame-style'), (await settings()).frame_style], ['none', 'none']);
+    fs.writeFileSync(drawingChoice, path.join(__dirname, '..', 'fixtures', 'art', 'frame.svg'));
+    await window.selectOption('#frame-style', 'drawing');
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.frame_style === 'drawing');
+    await window.waitForSelector('#settings-error', { state: 'hidden' });
+    await textIs(window, '#frame-drawing-name', /^frame\.svg$/);
+    assert.deepEqual(await Promise.all(['#frame-weight', '#frame-spine', '#frame-mirror', '#frame-drawing-choose'].map((id) => window.isVisible(id))), [false, true, true, true], 'a drawing has its own lines');
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await previewed();
+    assert.deepEqual(await unnamed(window), []);
+    assert.deepEqual(await crowdedLabels(window, '#settings'), []);
+    assert.deepEqual((await measureContrast(app, window)).failures, [], 'a drawing frame’s settings meet WCAG AA');
+    await rebuild();
+    assert.match(await window.textContent('#build-summary'), /all 21 checks passed.*Inside margin: [\d.]+ in, to clear the frame\./s);
+    fs.rmSync(saved, { force: true });
+    await window.click('#export');
+    await window.waitForFunction(() => /^Saved /.test(document.getElementById('step').textContent));
+    const drawnBook = readPdf(fs.readFileSync(saved));
+    const lines = drawnBook.pages().map((page) => pageMarks(drawnBook, page).strokes);
+    // The drawing's ten shapes each have a line; blank pages are still turned off.
+    const counts = lines.map((page) => page.length);
+    assert.ok(counts.filter((count) => count === 10).length > 20 && counts.every((count) => count === 10 || count === 0), `the drawing is on every page but the blank ones: ${counts.join()}`);
+    assert.ok(lines.every((page) => page.every((line) => line.widthPt >= 0.745)), 'no line is under 0.75 pt');
+    // Asking for another drawing and choosing none changes nothing.
+    fs.writeFileSync(drawingChoice, '');
+    await window.click('#frame-drawing-choose');
+    await window.waitForFunction(() => document.getElementById('frame-style').value === 'drawing');
+    assert.equal((await settings()).frame_art_name, 'frame.svg');
+    await window.selectOption('#frame-style', 'none');
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.frame_style === 'none');
+    assert.equal((await settings()).frame_art_name, 'frame.svg', 'the drawing is kept, to be chosen again');
     await rebuild();
     assert.match(await window.textContent('#build-summary'), /from the page count\./, 'without it the margin is the page count’s again');
     // The design as the theme has it, for what follows.

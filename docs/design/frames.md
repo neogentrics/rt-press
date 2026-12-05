@@ -1,9 +1,8 @@
 # Page frames
 
 The design for 1.1's page frames ([roadmap](../../ROADMAP.md#v11--page-frames-and-ornaments)). **Built so far:** frames drawn
-from lines, chosen on the *Interior* tab under *Page frame*, with a frame of their own for Part pages if wanted. **Not
-yet:** frames or extra artwork from an author's own files, ornaments from artwork, and *Customize Theme*, which waits for a
-yes from the planning session.
+from lines, and frames from an author's own drawing, chosen on the *Interior* tab under *Page frame*, with a frame of their
+own for Part pages if wanted. **Not yet:** ornaments from artwork, extra artwork on Part pages, and *Customize Theme*.
 
 ## What a frame is
 
@@ -47,32 +46,58 @@ every margin and every page is as it was in 1.0: the seven books CI compares acr
 ## Blank pages
 
 KDP names excessive blank pages as a common failure, and Press points them out. A frame would have hidden them from that
-check, so a page whose only marks, apart from its number, are stroked lines keeping within 1.75 in of an edge still counts
-as blank. **Artwork brought in as a picture will not be recognised this way;** the artwork step has to settle that.
+check, so a page whose only marks, apart from its number, are the frame's still counts as blank. A frame of lines is known by
+its unfilled lines keeping within 1.75 in of an edge. A frame that widens the bottom margin lifts the page number, and the
+checks look for it up to that margin.
 
-## Artwork, next
+## A drawing of your own
 
-- **Never a picture the size of the page.** KDP's previewer has been found to treat one as reaching into the margins, even
-  where it is white. Artwork is to be placed as the box round its ink.
-- **Pictures** must reach 300 dpi at the size they are drawn, and must not be transparent: both are checks already.
-- **Lines are at least 0.75 pt, in artwork too.** The owner chose on 2 December 2026 that thinner frame lines are thickened to
-  KDP's least, and that there is to be no way of keeping them thin by making a picture of them. For a drawing, Press can read
-  each line and thicken it. **A drawing supplied already as a picture has no lines Press can read**, so the artwork step has
-  to settle what it asks of one.
+✅ **Drawings only (SVG), the owner's choice,** passed on by the planning session on 4 December 2026. It follows from his
+rule of 2 December that every frame line is at least 0.75 pt: Press can't read the lines in a picture, so it can't thicken
+them. Anything it can't thicken is refused with a plain message.
+
+**Press doesn't put the file in the book. It reads the shapes and draws them again** (`src/main/artwork`), so that it sees
+every line. No picture goes into the PDF, and so none the size of the page, which KDP's previewer has been found to treat as
+reaching into the margins.
+
+- **What it reads:** paths, boxes, circles, ovals, lines and many-sided shapes; groups, copies (`use`), transforms, and the
+  plain style sheets drawing programs write.
+- **What it refuses:** anything that isn't an SVG drawing; a picture inside one; lettering as text (turn it into shapes);
+  gradients and patterns; clipping, masks, filters and arrowheads; dashed lines; white shapes over ink; marks in the middle of
+  the page; and anything else it doesn't draw. Nothing is left out quietly.
+- **Black.** Every colour but white is drawn in solid black. White over bare paper, such as a sheet behind the drawing, is
+  the paper itself and is left out.
+- **At least 0.75 pt.** A thinner line is drawn at 0.75 pt. A filled shape gets a 0.75 pt line round it, unless it is an
+  upright box or oval already that wide, since Press doesn't measure how thin an odd shape is somewhere. **So most filled
+  shapes come out 0.375 pt fatter all round, thick ones too.** Small lettering turned into shapes will look bolder.
+- **Placed by its ink,** which fills the rectangle between the distances from the edges. A drawing whose shape differs is
+  **stretched** to fit, so draw it near the shape of the page.
+- **Mirrored on left-hand pages,** unless turned off. A drawing with lettering in it would read backwards mirrored.
+- **Room for the words** is the largest rectangle round the middle of the page that no ink of the drawing reaches, found to
+  within 1.5 pt. Running heads and page numbers stay inside it too. Ornaments in the corners therefore cost room above and
+  below rather than at the sides.
+- **How much:** up to 300 KB, 500 shapes and 4,000 steps of path, since it is drawn again on every page.
+- **Kept** in the book's project, and in a book theme saved from it. Choosing a theme with no drawing leaves yours in the
+  book, unused. The line thickness setting doesn't apply to a drawing; its lines are its own.
+
+The checks read the finished file as they read any other. A blank page that carries only the frame and its number is still
+counted as blank: for a drawing, that means nothing on it comes into the room the drawing leaves.
 
 ## In the window
 
 *Page frame* is a group on the *Interior* tab: the style, and once there is one, its line's thickness, its distance from the
-spine and from the other edges, and whether blank pages carry it. A choice KDP won't take is refused beside the settings.
+spine and from the other edges, and whether blank pages carry it. *Your drawing…* asks for the file at once, and then shows
+its name, a button to choose another, and whether to mirror it. A choice KDP won't take is refused beside the settings.
 After a build, the summary says when the frame set the inside margin rather than the page count. Choosing a book theme sets
 the frame too, since a frame is part of the design.
 
 ## How it's tested
 
-`test/frame.test.cjs` builds made-up books and reads every page of the finished file: the frame where it was set, mirrored,
-the words clear of it, and every check passing. The window test chooses a frame, is refused a distance KDP won't take, saves
-the file and reads the lines in it. The theme and layout tests open the group with the others. CI also compares a framed book
-line for line across Windows, Mac and Linux.
+`test/frame.test.cjs` and `test/art-frame.test.cjs` build made-up books and read every page of the finished file: the frame
+where it was set, mirrored, the words clear of it, no line under 0.75 pt, and every check passing. The drawings used are made
+up for the tests (`test/fixtures/art`). The window test chooses a frame, is refused a distance KDP won't take, saves
+the file and reads the lines in it. The theme and layout tests open the group with the others. CI also compares two framed books
+(lines and a drawing) line for line across Windows, Mac and Linux.
 
 **1.1's own test, that a framed book passes KDP's previewer with no warning about content near the edge, can't be run
 here.** It needs the owner's KDP account.
