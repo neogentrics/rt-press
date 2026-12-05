@@ -36,15 +36,15 @@ const DEFAULT_THEME = Object.freeze({
   title: { size_pt: 20, color: '#000000', space_before_pt: 96, space_after_pt: 30, letter_spacing_pt: 0, uppercase: false, align: 'center' },
   subtitle: { size_pt: 12, color: '#000000', italic: true, space_before_pt: 4 },
   chapterLabel: { format: 'none', size_pt: 11, color: '#000000', letter_spacing_pt: 2, uppercase: true, space_after_pt: 4 },
-  opener: { ornament: '', wholeLines: true },
+  opener: { ornament: '', wholeLines: true, drawing: '', drawing_width_pt: 72 },
   frame: { style: 'none', weight_pt: 1, spine_in: 0.625, outside_in: 0.375, top_in: 0.375, bottom_in: 0.375, onBlank: true, drawing: '', partDrawing: '', mirror: true },
   runningHeads: { mode: 'off', style: 'caps', size_pt: 9, author: '', title: '' },
   dropCap: { enabled: false, lines: 3, size_pt: 40, color: '#000000' },
-  sceneBreak: { text: '* * *', size_pt: 11, color: '#000000', space_before_pt: 6, space_after_pt: 6 },
+  sceneBreak: { text: '* * *', size_pt: 11, color: '#000000', space_before_pt: 6, space_after_pt: 6, drawing: '', drawing_width_pt: 72 },
   document: { indent_in: 0.3, italic: true, space_before_pt: 6, space_after_pt: 6 },
   folio: { place: 'outside', text: '{n}', size_pt: 10, onBlank: true },
   matterTitle: { size_pt: 24, space_before_pt: 120, space_after_pt: 24 },
-  part: { caption: '', size_pt: 24, space_before_pt: 190, space_after_pt: 0, caption_size_pt: 11, caption_color: '#000000', caption_space_before_pt: 14, frame: 'same' },
+  part: { caption: '', size_pt: 24, space_before_pt: 190, space_after_pt: 0, caption_size_pt: 11, caption_color: '#000000', caption_space_before_pt: 14, frame: 'same', drawing: '', drawing_width_pt: 144 },
   roles: {},
   matterLooks: {},
   dashStays: true,
@@ -165,6 +165,10 @@ function validateTheme(theme) {
   need('frame.drawing', typeof theme.frame?.drawing === 'string' && (theme.frame.style !== 'drawing' || theme.frame.drawing !== ''), 'a frame from a drawing has its drawing');
   need('frame.partDrawing', typeof theme.frame?.partDrawing === 'string' && (theme.part?.frame !== 'drawing' || theme.frame.partDrawing !== ''), 'a Part page’s frame from a drawing has its drawing');
   need('opener.wholeLines', typeof theme.opener?.wholeLines === 'boolean', 'whole lines is on or off');
+  for (const place of ['opener', 'sceneBreak', 'part']) {
+    need(`${place}.drawing`, typeof theme[place]?.drawing === 'string', 'a drawing is text (it may be empty)');
+    need(`${place}.drawing_width_pt`, isNumber(theme[place]?.drawing_width_pt, 9, 600), 'a drawing is 9 to 600 points wide');
+  }
   need('runningHeads.mode', HEAD_MODES.includes(theme.runningHeads?.mode), `running heads are ${HEAD_MODES.join(', ')}`);
   need('runningHeads.style', HEAD_STYLES.includes(theme.runningHeads?.style), `running heads are set in ${HEAD_STYLES.join(' or ')}`);
   need('runningHeads.size_pt', isNumber(theme.runningHeads?.size_pt, 7, 18), 'a running head is 7 to 18 points');

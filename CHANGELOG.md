@@ -16,6 +16,8 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   at least KDP's 0.75 pt, keeps the words inside the space it leaves, mirrors it on left-hand pages unless told not to, and
   refuses what it can't check, such as a picture, saying why.
 - **Part pages can have a frame of their own**, or none, whatever the other pages have.
+- **Ornaments from your own drawing** (SVG): at scene breaks and under chapter titles in place of the characters, and under
+  the title on Part pages. Each is set at the width you choose with its own shape kept, in black, with no line under 0.75 pt.
 - **The margin checks measure a line to its full thickness**, not along its middle. No book made by 1.0 draws a line.
 
 ### Changed

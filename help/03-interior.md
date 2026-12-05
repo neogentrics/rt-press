@@ -56,6 +56,16 @@ Press draws your drawing in solid black, and makes sure nothing in it is thinner
 
 A frame is part of the book's design, so choosing a book theme sets it too. The themes that come with RT Press have none; your drawing stays with the book, to be chosen again.
 
+## Ornaments of your own
+
+An SVG drawing can stand in three places. Tick the box, choose the file and set its width.
+
+- **At a scene break,** in place of the characters. It is no taller than four lines of text.
+- **Under a chapter's title,** in place of the mark made of characters. It is no taller than eight lines.
+- **On Part pages,** under the title. It is no taller than two fifths of the page between its top and bottom margins. If there isn't room under a title, the build stops and says so; make the drawing narrower.
+
+The drawing keeps its own shape, and comes out narrower than you asked if it would be too tall or wider than the text. It is drawn in black with no line thinner than 0.75 pt, and the same things are refused as for a frame.
+
 ## House rules
 
 Each is its own switch, and all are on to begin with:

@@ -338,6 +338,18 @@ are SVG drawings. A picture that can't be thickened is refused with a plain mess
 - **A drawing is stretched to the frame's rectangle,** so that it stands at the chosen distances on every trim.
 - **Mirrored on left-hand pages by default,** as the roadmap says, with a switch for drawings that must not turn over.
 
+### Ornaments from a drawing
+
+✅ The build session's choices, 4 December 2026, open to the owner. The whole design is in
+[frames](design/frames.md#ornaments-from-a-drawing).
+
+- **Three places:** the scene break, under a chapter's title, and under a Part's title. At the first two the drawing takes
+  the place of the characters; on a Part's page it is added, which is the "extra artwork" the roadmap names.
+- **The author sets a width, not a height.** The drawing keeps its own shape, and is made narrower rather than let stand
+  taller than its place.
+- **An ornament that won't fit a Part's page stops the build.** Moving it to the next page would have added a page nobody
+  asked for.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind

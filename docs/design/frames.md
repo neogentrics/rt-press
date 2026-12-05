@@ -2,7 +2,8 @@
 
 The design for 1.1's page frames ([roadmap](../../ROADMAP.md#v11--page-frames-and-ornaments)). **Built so far:** frames drawn
 from lines, and frames from an author's own drawing, chosen on the *Interior* tab under *Page frame*, with a frame of their
-own for Part pages if wanted. **Not yet:** ornaments from artwork, extra artwork on Part pages, and *Customize Theme*.
+own for Part pages if wanted; and ornaments from a drawing, at scene breaks, under chapter titles and on Part pages.
+**Not yet:** *Customize Theme*.
 
 ## What a frame is
 
@@ -83,6 +84,27 @@ reaching into the margins.
 The checks read the finished file as they read any other. A blank page that carries only the frame and its number is still
 counted as blank: for a drawing, that means nothing on it comes into the room the drawing leaves.
 
+## Ornaments from a drawing
+
+An ornament can be an SVG drawing of the author's own in three places. The same reading, refusals, black ink and 0.75 pt
+least apply as for a frame. An ornament from a font is what it was in 1.0: the characters typed under *Scene break* or as
+the mark under a chapter's title.
+
+| Where | Takes the place of | Width | Tallest |
+|---|---|---|---|
+| At a scene break | the characters of the break | 0.25 to 4 in, 1 in to begin with | 4 lines of text |
+| Under a chapter's title | the mark made of characters | 0.25 to 4 in, 1 in to begin with | 8 lines of text |
+| On a Part's title page, under the title | nothing: it is extra | 0.25 to 6 in, 2 in to begin with | 0.4 of the height between the margins |
+
+- **Its own shape is kept.** It is set at the width asked for, narrower where the text is narrower than that or the drawing
+  would stand taller than its place allows. Nothing is stretched or mirrored.
+- **Whole lines.** At a scene break and under a chapter's title it takes a whole number of lines, as the characters did, so
+  full pages still end on the same line.
+- **On a Part's page** it stands in what is left under the title. Where there isn't room, the build stops and says to make
+  the drawing narrower. That message comes from the typesetter and is in English whatever the window's language. A Part
+  title long enough to run onto a second page by itself isn't caught; it wasn't before either.
+- **Part of the design,** like a frame: a book theme saved from the book keeps its drawings.
+
 ## In the window
 
 *Page frame* is a group on the *Interior* tab: the style, and once there is one, its line's thickness, its distance from the
@@ -91,13 +113,17 @@ its name, a button to choose another, and whether to mirror it. A choice KDP won
 After a build, the summary says when the frame set the inside margin rather than the page count. Choosing a book theme sets
 the frame too, since a frame is part of the design.
 
+Each ornament is a box to tick beside the thing it decorates (*Scene break*, the mark under a title, *A drawing on Part
+pages*). Ticking it asks for the file, and then shows its name, a button to choose another, and the width.
+
 ## How it's tested
 
 `test/frame.test.cjs` and `test/art-frame.test.cjs` build made-up books and read every page of the finished file: the frame
-where it was set, mirrored, the words clear of it, no line under 0.75 pt, and every check passing. The drawings used are made
-up for the tests (`test/fixtures/art`). The window test chooses a frame, is refused a distance KDP won't take, saves
-the file and reads the lines in it. The theme and layout tests open the group with the others. CI also compares two framed books
-(lines and a drawing) line for line across Windows, Mac and Linux.
+where it was set, mirrored, the words clear of it, no line under 0.75 pt, every check passing, and each ornament in its
+place at its width. The drawings used are made up for the tests (`test/fixtures/art`). The window test chooses a frame, is
+refused a distance KDP won't take, saves the file and reads the lines in it, and ticks the ornaments. The theme and layout
+tests open the group with the others. CI also compares two framed books (lines, and a drawing with ornaments) line for line
+across Windows, Mac and Linux. That compares where the text falls, not the drawings' own shapes.
 
 **1.1's own test, that a framed book passes KDP's previewer with no warning about content near the edge, can't be run
 here.** It needs the owner's KDP account.

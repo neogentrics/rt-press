@@ -83,6 +83,12 @@
             </label>
             <label class="check"><input id="folio-dashes" type="checkbox" /> Dashes round the page number</label>
             <label>Scene break <input id="scene-break" type="text" maxlength="20" autocomplete="off" /></label>
+            <label class="check"><input id="scene-art-use" type="checkbox" /> Use a drawing as the scene break</label>
+            <div id="scene-art-more" class="drawing" hidden>
+              <button type="button" id="scene-art-choose">Choose a drawing…</button>
+              <span id="scene-art-name" translate="no"></span>
+              <label>Width (in) <input id="scene-art-width" type="number" min="0.25" max="4" step="0.05" /></label>
+            </div>
             <label class="check"><input id="drop-cap" type="checkbox" /> Drop cap at the start of each chapter</label>
             <p class="hint">Ornaments are set in Noto Sans Symbols 2. A font on this computer is used only if it allows being put in a PDF.</p>
           </details>
@@ -114,6 +120,18 @@
               <label>Lines below it <input id="title-gap" type="number" min="0.5" max="6" step="0.5" /></label>
             </div>
             <label>Mark under a chapter’s title <input id="opener-ornament" type="text" maxlength="20" autocomplete="off" /></label>
+            <label class="check"><input id="opener-art-use" type="checkbox" /> Use a drawing under chapter titles</label>
+            <div id="opener-art-more" class="drawing" hidden>
+              <button type="button" id="opener-art-choose">Choose a drawing…</button>
+              <span id="opener-art-name" translate="no"></span>
+              <label>Width (in) <input id="opener-art-width" type="number" min="0.25" max="4" step="0.05" /></label>
+            </div>
+            <label class="check"><input id="part-art-use" type="checkbox" /> A drawing on Part pages</label>
+            <div id="part-art-more" class="drawing" hidden>
+              <button type="button" id="part-art-choose">Choose a drawing…</button>
+              <span id="part-art-name" translate="no"></span>
+              <label>Width (in) <input id="part-art-width" type="number" min="0.25" max="6" step="0.05" /></label>
+            </div>
             <label>Running heads
               <select id="running-heads">
                 <option value="off">None</option>

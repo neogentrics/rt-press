@@ -1,5 +1,5 @@
 'use strict';
-// 1.1: a frame from an author's own drawing. What Press reads from an SVG and what it refuses, that no line it draws is thinner
+// 1.1: a frame, and ornaments, from an author's own drawings. What Press reads from an SVG and what it refuses, that no line it draws is thinner
 // than the printer takes, and that in finished files of made-up books the drawing stands where the frame was put, clear of the
 // words. The drawings in fixtures/art are made up for these tests.
 const assert = require('node:assert/strict');
@@ -8,6 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { clearOf, depthsOf, drawingShapes } = require('../src/main/artwork/frame-art');
+const { ornamentOf } = require('../src/main/artwork/ornament');
 const { boundsOf, clearInside, placeDrawing } = require('../src/main/artwork/place');
 const { MAX_BYTES, NOT_A_DRAWING, readDrawing } = require('../src/main/artwork/svg');
 const { pageMarks } = require('../src/main/pdf/content');
@@ -229,3 +230,78 @@ for (const [name, settings] of BOOKS) {
     assert.notEqual(blank.summary, 'no blank pages');
   });
 }
+
+// ---- ornaments ----
+
+const ORNAMENT_SVG = fs.readFileSync(fixture('ornament.svg'), 'utf8');
+const ORNAMENTS = { scene_art_use: true, scene_art: ORNAMENT_SVG, scene_art_name: 'ornament.svg', opener_art_use: true, opener_art: ORNAMENT_SVG, opener_art_name: 'ornament.svg', opener_art_width_in: 1.5, part_art_use: true, part_art: PART_SVG, part_art_name: 'part.svg', part_art_width_in: 1.25 };
+
+test('an ornament is set at the width asked for, keeping its shape, and no taller than its place', () => {
+  const wide = ornamentOf(ORNAMENT_SVG, 108, 200);
+  close(wide.width, 108, 'width', 0.05);
+  const drawn = boundsOf(readDrawing(ORNAMENT_SVG).shapes[0].path);
+  const set = boundsOf(wide.shapes[0].path);
+  close((set.x1 - set.x0) / (set.y1 - set.y0), (drawn.x1 - drawn.x0) / (drawn.y1 - drawn.y0), 'its own shape', 0.001);
+  assert.ok(wide.shapes.every((s) => s.weight_pt >= 0.75));
+  const [x0, y0, x1, y1] = inkOf(wide.shapes);
+  close(x0, 0, 'from the left', 0.05);
+  close(y0, 0, 'from the top', 0.05);
+  close(x1, wide.width, 'to the right', 0.05);
+  close(y1, wide.height, 'to the bottom', 0.05);
+  // Too tall for its place, it comes out narrower.
+  const held = ornamentOf(PART_SVG, 144, 90);
+  close(held.height, 90, 'height', 0.05);
+  assert.ok(held.width < 144);
+  // A single rule is an ornament too.
+  const rule = ornamentOf(svg('<path d="M0 5H90" stroke="black" stroke-width="0.1"/>'), 72, 40);
+  close(rule.width, 72, 'rule', 0.05);
+  close(rule.height, 0.75, 'rule’s weight', 0.01);
+});
+
+test('settings: an ornament from a drawing needs its drawing, and one Press can’t draw is refused', () => {
+  const problems = (settings) => validateSettings(withDefaultSettings(settings)).map((p) => `${p.path}: ${p.message}`);
+  assert.deepEqual(problems(ORNAMENTS), []);
+  assert.deepEqual(problems({ scene_art_use: true, opener_art_use: true, part_art_use: true }), ['scene_art: choose a drawing for the scene break', 'opener_art: choose a drawing to go under the chapter titles', 'part_art: choose a drawing for Part pages']);
+  assert.match(problems({ scene_art_use: true, scene_art: svg('<text>x</text>') })[0], /^scene_art: The drawing holds lettering/);
+  // Not in use, a drawing isn't looked at.
+  assert.deepEqual(problems({ scene_art: 'not a drawing' }), []);
+  const theme = themeFromSettings({ ...ORNAMENTS, scene_art_use: false }, { pages: 100 });
+  assert.deepEqual([theme.sceneBreak.drawing, theme.opener.drawing, theme.opener.drawing_width_pt], ['', ORNAMENT_SVG, 108]);
+});
+
+test('a built book with ornaments from drawings: they stand where the marks would, centred, and the book passes its checks', { skip }, async () => {
+  const result = await build({ frame_style: 'line', ...ORNAMENTS, scene_break: '§§§', opener_ornament: '¶' });
+  assert.equal(result.ok, true, result.messages);
+  assert.deepEqual(result.checks.filter((c) => !c.ok).map((c) => c.summary), []);
+  const theme = themeFromSettings({ frame_style: 'line', ...ORNAMENTS }, { pages: result.pages });
+  const pages = pagesOf(result.pdf);
+  const words = pages.flatMap((p) => p.lines.map((l) => l.text)).join(' ');
+  assert.ok(!words.includes('§') && !words.includes('¶'), 'the drawings take the characters’ place');
+  // Beyond the frame's one line, the pages that hold an ornament have its shapes.
+  const extra = pages.map((p) => p.marks.painted.length - 1);
+  const part = result.units.find((u) => u.kind === 'part').page;
+  const chapters = result.units.filter((u) => u.kind === 'chapter').map((u) => u.page);
+  assert.equal(extra[part - 1], readDrawing(PART_SVG).shapes.length, 'the Part page has its drawing');
+  assert.ok(chapters.every((page) => extra[page - 1] >= 3), 'every chapter opens with the ornament');
+  assert.ok(extra.reduce((n, count) => n + count, 0) > chapters.length * 3 + 3, 'scene breaks have it too');
+  assert.ok(pages.every((p) => p.marks.strokes.every((s) => s.widthPt >= 0.745)));
+  // Each is centred between the margins. The page after the Part's is blank still.
+  const centre = (page) => {
+    const mine = page.marks.painted.slice(1).flatMap((s) => s.segments);
+    return (Math.min(...mine.map((s) => s.x0)) + Math.max(...mine.map((s) => s.x1))) / 2;
+  };
+  for (const number of [part, chapters[0]]) {
+    const page = pages[number - 1];
+    const [left, right] = number % 2 === 1 ? [theme.margins.inside_in, theme.margins.outside_in] : [theme.margins.outside_in, theme.margins.inside_in];
+    close(centre(page), (page.trim[0] + left * 72 + page.trim[2] - right * 72) / 2, `page ${number}`, 1);
+  }
+  assert.ok(pages[part].lines.every((l) => /^[\d\s]*$/.test(l.text)) && pages[part].marks.painted.length === 1, 'nothing spilled onto the next page');
+});
+
+test('a Part page with no room for its drawing stops the build and says so', { skip }, async () => {
+  const book = sample();
+  book.sections[0] = { ...book.sections[0], title: Array.from({ length: 8 }, () => 'Very long title').join(' ') };
+  const result = await buildBook({ book, settings: withDefaultSettings({ ...ORNAMENTS, part_art_width_in: 4, page_turns: 'off', even_bottoms: false }), details: DETAILS, workDir: path.join(scratch, 'no-room'), fontFolder: prepare({ folder: path.join(scratch, 'fonts') }) });
+  assert.equal(result.ok, false);
+  assert.match(result.messages, /There is no room for the drawing under the title/);
+});

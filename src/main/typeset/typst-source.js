@@ -18,6 +18,7 @@ const { chapterLabel } = require('../../shared/languages');
 const { validateTheme, withDefaults } = require('../../shared/theme');
 const { frameShapes, framed, partFrameOf, sameFrame } = require('../../shared/page-frame');
 const { drawingShapes, roomFor } = require('../artwork/frame-art');
+const { ornamentOf } = require('../artwork/ornament');
 
 // A line box is this much of the type size above the baseline and the rest of the pitch below it, so every line is one pitch
 // tall and lines, paragraphs and blocks stack on the pitch with no leading or spacing to add up.
@@ -77,6 +78,17 @@ function frameBackground(theme, bleed_in) {
     }${usual ? ` else ${usual}` : ''}
   },`;
 }
+
+// An ornament from a drawing, as Typst content of its own size.
+function drawnOrnament({ shapes, width, height }) {
+  const places = drawnShapes(shapes, ([x, y]) => `(${pt(x)}, ${pt(y)})`);
+  return `box(width: ${pt(width)}, height: ${pt(height)}, {\n  ${places.join('\n  ')}\n})`;
+}
+
+// The most an ornament may stand tall: a scene break's and a chapter heading's in lines, a Part page's as a share of the page.
+const SCENE_ART_LINES = 4;
+const OPENER_ART_LINES = 8;
+const PART_ART_PART = 0.4;
 
 // The margins of a Part's page whose own frame needs more room than the book's margins give, or null where they will do. They
 // change that page only, so the running text stays where it is.
@@ -501,8 +513,8 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     section.document.content.forEach((block, index) => blockIds.set(block, index));
     for (const block of section.document.content) {
       if (block.type === 'horizontalRule') {
-        uses('ornament', 'regular', theme.sceneBreak.text, section.title || section.id);
-        const mark = `#styled(${sceneLook})[${run(theme.sceneBreak.text)}]`;
+        if (!sceneArt) uses('ornament', 'regular', theme.sceneBreak.text, section.title || section.id);
+        const mark = sceneArt ? artBlock(sceneArt, 'center', theme.sceneBreak.space_before_pt, theme.sceneBreak.space_after_pt) : `#styled(${sceneLook})[${run(theme.sceneBreak.text)}]`;
         // The mark sits in the middle of the whole lines it takes.
         lines.push(theme.opener.wholeLines ? `#whole(middle: true)[\n${mark}\n]` : mark);
         first = true;
@@ -536,6 +548,21 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   }
   const inlineParagraph = (p) => `[${inlineMarkup(p.content, dashStays)}]`;
 
+  // --- ornaments from drawings ---
+  const textWidth = (margins) => (theme.trim.width_in - margins.inside_in - margins.outside_in) * 72;
+  const ornament = ({ drawing, drawing_width_pt }, tallest, margins = theme.margins) => (drawing ? ornamentOf(drawing, Math.min(drawing_width_pt, textWidth(margins)), tallest) : null);
+  const sceneArt = ornament(theme.sceneBreak, SCENE_ART_LINES * bodyPitch);
+  const openerArt = ornament(theme.opener, OPENER_ART_LINES * bodyPitch);
+  const artBlock = (art, place, before, after) => `#block(width: 100%, {\n  v(${pt(before)})\n  align(${place}, ${drawnOrnament(art)})\n  v(${pt(after)})\n})`;
+  // A Part page's drawing stands under its title, in what is left of the page. Where that isn't enough, the build says so
+  // rather than carry the drawing over to another page.
+  const partArt = (where) => {
+    const margins = partMargins(theme) ?? theme.margins;
+    const art = ornament(theme.part, PART_ART_PART * (theme.trim.height_in - margins.top_in - margins.bottom_in) * 72, margins);
+    if (!art) return null;
+    return `#v(${pt(2 * theme.part.caption_space_before_pt)})\n#block(height: 1fr, width: 100%, layout(room => {\n  assert(room.height >= ${pt(art.height - 0.5)}, message: ${str(`There is no room for the drawing under the title of “${where}”. Make the drawing narrower.`)})\n  align(center + top, ${drawnOrnament(art)})\n}))`;
+  };
+
   // --- headings ---
   const align = theme.title.align;
   const upperIf = (on, text) => (on ? `upper(${str(text)})` : str(text));
@@ -544,6 +571,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   // What each line is set in is noted, so that its characters are checked against its font.
   function stack(lines, { before, after, where, wholeLines }) {
     const set = lines.map((line, i) => {
+      if (line.art) return artBlock(line.art, align, i === 0 ? before : line.before ?? 0, i === lines.length - 1 ? after : 0);
       uses(line.job, line.italic ? 'italic' : 'regular', line.caps ? String(line.text).toUpperCase() : line.text, where);
       const spec = lineLook({ size: line.size, font: fonts[line.job], color: line.color, italic: line.italic ?? false, tracking: line.tracking ?? 0, before: i === 0 ? before : line.before ?? 0, after: i === lines.length - 1 ? after : 0, ...(line.pitch ? { pitch: line.pitch } : {}), ...(line.align ? { align: line.align } : {}) });
       return `#styled(${spec})[#${upperIf(line.caps, line.text)}]`;
@@ -565,7 +593,9 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     if (label) lines.push({ text: label, job: 'subtitle', size: theme.chapterLabel.size_pt, color: theme.chapterLabel.color, caps: theme.chapterLabel.uppercase, tracking: theme.chapterLabel.letter_spacing_pt });
     if (section.title) lines.push({ ...titleLine(section.title, theme.title.size_pt), before: label ? theme.chapterLabel.space_after_pt : 0 });
     if (section.subtitle) lines.push(subtitleLine(section.subtitle));
-    if (theme.opener.ornament) lines.push(markLine(theme.opener.ornament));
+    // A drawing under the title takes the place of the mark made of characters.
+    if (openerArt) lines.push({ art: openerArt, before: theme.subtitle.space_before_pt });
+    else if (theme.opener.ornament) lines.push(markLine(theme.opener.ornament));
     return lines.length ? stack(lines, { before: theme.title.space_before_pt, after: theme.title.space_after_pt, where, wholeLines: true }) : '';
   }
 
@@ -619,6 +649,9 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
       lines.push(marker(section, section.title), heading(1, section.title), stack(parts, { before: theme.part.space_before_pt, after: theme.part.space_after_pt, where: section.title, wholeLines: false }));
       if (theme.part.caption) lines.push(`#styled(${captionLook})[${run(theme.part.caption)}]`);
       lines.push(markEnd(section));
+      // After the mark: the drawing fills what is left of the page, and nothing must follow it onto another.
+      const art = partArt(section.title || section.id);
+      if (art) lines.push(art);
       const wider = partMargins(theme);
       if (wider) {
         const turns = lines.findIndex((line) => line.startsWith('#mark('));

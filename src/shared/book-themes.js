@@ -47,6 +47,18 @@ const DESIGN = {
   frame_art_mirror: [true, onOff, 'turning the drawing over on left-hand pages is on or off'],
   frame_part_art: ['', drawingText, 'a Part page’s drawing is an SVG file of at most 300 KB'],
   frame_part_art_name: ['', fileName, 'a drawing’s name is a file name'],
+  scene_art_use: [false, onOff, 'using a drawing is on or off'],
+  scene_art: ['', drawingText, 'a drawing is an SVG file of at most 300 KB'],
+  scene_art_name: ['', fileName, 'a drawing’s name is a file name'],
+  scene_art_width_in: [1, number(0.25, 4), 'an ornament is 0.25 to 4 in wide'],
+  opener_art_use: [false, onOff, 'using a drawing is on or off'],
+  opener_art: ['', drawingText, 'a drawing is an SVG file of at most 300 KB'],
+  opener_art_name: ['', fileName, 'a drawing’s name is a file name'],
+  opener_art_width_in: [1, number(0.25, 4), 'an ornament is 0.25 to 4 in wide'],
+  part_art_use: [false, onOff, 'using a drawing is on or off'],
+  part_art: ['', drawingText, 'a drawing is an SVG file of at most 300 KB'],
+  part_art_name: ['', fileName, 'a drawing’s name is a file name'],
+  part_art_width_in: [2, number(0.25, 6), 'a Part page’s drawing is 0.25 to 6 in wide'],
 };
 
 const DESIGN_KEYS = Object.keys(DESIGN);
@@ -59,16 +71,17 @@ function validateDesign(design) {
 
 const designOf = (settings) => Object.fromEntries(DESIGN_KEYS.map((key) => [key, settings[key] ?? DEFAULT_DESIGN[key]]));
 
-// The drawings a design can hold: the setting that holds each, its file's name, and whether a design puts it on a page. A
-// drawing that isn't used is kept, so that it is there when it is wanted again.
+// The drawings a design can hold: the setting that holds each, its file's name, whether a design puts it on a page, and the
+// settings that only matter where it does. A drawing that isn't used is kept, so that it is there when it is wanted again.
 const DRAWINGS = Object.freeze([
-  { art: 'frame_art', name: 'frame_art_name', used: (d) => d.frame_style === 'drawing' },
-  { art: 'frame_part_art', name: 'frame_part_art_name', used: (d) => d.frame_part_style === 'drawing' },
+  { art: 'frame_art', name: 'frame_art_name', used: (d) => d.frame_style === 'drawing', settings: [] },
+  { art: 'frame_part_art', name: 'frame_part_art_name', used: (d) => d.frame_part_style === 'drawing', settings: [] },
+  ...['scene', 'opener', 'part'].map((place) => ({ art: `${place}_art`, name: `${place}_art_name`, used: (d) => d[`${place}_art_use`] === true, settings: [`${place}_art_width_in`] })),
 ]);
 
 // Whether two designs make the same pages. Drawings that neither uses don't count.
 const sameDesign = (a, b) => {
-  const idle = new Set(DRAWINGS.filter((d) => !d.used(a) && !d.used(b)).flatMap((d) => [d.art, d.name]));
+  const idle = new Set(DRAWINGS.filter((d) => !d.used(a) && !d.used(b)).flatMap((d) => [d.art, d.name, ...d.settings]));
   if (idle.has('frame_art') && idle.has('frame_part_art')) idle.add('frame_art_mirror');
   return DESIGN_KEYS.every((key) => idle.has(key) || a[key] === b[key]);
 };

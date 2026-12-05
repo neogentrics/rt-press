@@ -614,6 +614,36 @@ function pretendFonts() {
     await window.selectOption('#frame-style', 'none');
     await window.waitForFunction(async () => (await window.rtPress.getState()).settings.frame_style === 'none');
     assert.equal((await settings()).frame_art_name, 'frame.svg', 'the drawing is kept, to be chosen again');
+
+    // Ornaments from drawings: ticking one with none yet asks for it, and choosing none leaves the box clear.
+    await interiorTab(window, 'openers-box');
+    fs.writeFileSync(drawingChoice, '');
+    await window.click('#scene-art-use');
+    await window.waitForFunction(() => !document.getElementById('scene-art-use').checked);
+    assert.equal(await window.isVisible('#scene-art-choose'), false);
+    fs.writeFileSync(drawingChoice, path.join(__dirname, '..', 'fixtures', 'art', 'ornament.svg'));
+    for (const box of ['scene-art', 'opener-art', 'part-art']) {
+      await window.click(`#${box}-use`);
+      await textIs(window, `#${box}-name`, /^ornament\.svg$/);
+    }
+    await typed('#scene-art-width', '1.5');
+    await window.waitForFunction(async () => {
+      const s = (await window.rtPress.getState()).settings;
+      return [s.scene_art_use, s.opener_art_use, s.part_art_use, s.scene_art_width_in].join() === 'true,true,true,1.5';
+    });
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await previewed();
+    assert.deepEqual(await unnamed(window), []);
+    assert.deepEqual(await crowdedLabels(window, '#settings'), []);
+    assert.deepEqual((await measureContrast(app, window)).failures, [], 'the ornaments’ settings meet WCAG AA');
+    await rebuild();
+    assert.match(await window.textContent('#build-summary'), /all 21 checks passed/);
+    for (const box of ['scene-art', 'opener-art', 'part-art']) await window.click(`#${box}-use`);
+    await window.waitForFunction(async () => {
+      const s = (await window.rtPress.getState()).settings;
+      return !s.scene_art_use && !s.opener_art_use && !s.part_art_use;
+    });
+    assert.equal(await window.isVisible('#scene-art-choose'), false);
     await rebuild();
     assert.match(await window.textContent('#build-summary'), /from the page count\./, 'without it the margin is the page count’s again');
     // The design as the theme has it, for what follows.

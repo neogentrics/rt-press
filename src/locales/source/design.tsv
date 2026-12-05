@@ -173,3 +173,14 @@ The drawing has marks in the middle of the page, where the words go. A frame lea
 That file is too large to be a drawing for a page.	Ese archivo es demasiado grande para ser el dibujo de una página.	Ce fichier est trop grand pour être le dessin d’une page.	Diese Datei ist zu groß für die Zeichnung einer Seite.
 That file can’t be read: {0}	Ese archivo no se puede leer: {0}	Ce fichier ne peut pas être lu : {0}	Diese Datei kann nicht gelesen werden: {0}
 There is nowhere for that drawing to go.	No hay dónde poner ese dibujo.	Il n’y a aucun endroit pour ce dessin.	Für diese Zeichnung gibt es keinen Platz.
+Use a drawing as the scene break	Usar un dibujo como separador de escenas	Utiliser un dessin comme séparateur de scènes	Eine Zeichnung als Szenentrenner verwenden
+Use a drawing under chapter titles	Usar un dibujo bajo los títulos de capítulo	Utiliser un dessin sous les titres de chapitre	Eine Zeichnung unter Kapiteltiteln verwenden
+A drawing on Part pages	Un dibujo en las páginas de Parte	Un dessin sur les pages de Partie	Eine Zeichnung auf Teilseiten
+using a drawing is on or off	el uso de un dibujo se activa o se desactiva	l’utilisation d’un dessin est activée ou non	die Verwendung einer Zeichnung ist an oder aus
+a drawing is an SVG file of at most 300 KB	un dibujo es un archivo SVG de 300 KB como máximo	un dessin est un fichier SVG de 300 Ko au plus	eine Zeichnung ist eine SVG-Datei von höchstens 300 KB
+an ornament is 0.25 to 4 in wide	un adorno mide de 0,25 a 4 pulg. de ancho	un ornement mesure de 0,25 à 4 po de large	ein Ornament ist 0,25 bis 4 Zoll breit
+a Part page’s drawing is 0.25 to 6 in wide	el dibujo de una página de Parte mide de 0,25 a 6 pulg. de ancho	le dessin d’une page de Partie mesure de 0,25 à 6 po de large	die Zeichnung einer Teilseite ist 0,25 bis 6 Zoll breit
+choose a drawing for the scene break	elija un dibujo para el separador de escenas	choisissez un dessin pour le séparateur de scènes	wählen Sie eine Zeichnung für den Szenentrenner
+choose a drawing to go under the chapter titles	elija un dibujo para poner bajo los títulos de capítulo	choisissez un dessin à placer sous les titres de chapitre	wählen Sie eine Zeichnung für unter die Kapiteltitel
+choose a drawing for Part pages	elija un dibujo para las páginas de Parte	choisissez un dessin pour les pages de Partie	wählen Sie eine Zeichnung für die Teilseiten
+That drawing can’t be set that small.	Ese dibujo no se puede poner tan pequeño.	Ce dessin ne peut pas être placé aussi petit.	So klein lässt sich diese Zeichnung nicht setzen.

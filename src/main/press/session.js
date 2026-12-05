@@ -26,6 +26,9 @@ const SHOWN_ISSUES = 25;
 const ART_SLOTS = Object.freeze({
   frame: { art: 'frame_art', name: 'frame_art_name', use: { frame_style: 'drawing' } },
   part: { art: 'frame_part_art', name: 'frame_part_art_name', use: { frame_part_style: 'drawing' } },
+  scene: { art: 'scene_art', name: 'scene_art_name', use: { scene_art_use: true } },
+  opener: { art: 'opener_art', name: 'opener_art_name', use: { opener_art_use: true } },
+  'part-art': { art: 'part_art', name: 'part_art_name', use: { part_art_use: true } },
 });
 const kept = (settings) => Object.fromEntries(DRAWINGS.flatMap(({ art, name }) => [[art, settings[art]], [name, settings[name]]]));
 
