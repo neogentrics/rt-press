@@ -196,6 +196,8 @@ const drag = (window, selector, value) => window.$eval(selector, (input, v) => {
 
 // Customize theme, from the theme button and Preferences: colours and fonts, what is refused, saving, loading and deleting.
 async function customizing(app, window, pick) {
+  // The sweep before this leaves the colour-safe colours on.
+  if (await checked(app, 'color-safe')) await command(window, 'color-safe');
   await command(window, 'theme-light');
   await command(window, 'look-solid');
   await rootIs(window, 'light', 'solid');
