@@ -26,10 +26,19 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **The status line can be read under Glass in Sepia and Blue.** The toolbar's shadow fell on it, and a message such as
   *The settings changed* measured 4.35 to 4.47 to 1, where 4.5 is needed. 1.0.0 and 1.0.1 have the fault.
 
-### Known problem
-- **Asked again once an update is ready, *Help → Check for Updates…* says it is still downloading.** The bar above the page
-  is right: it says the version is ready, with *Restart to update*. Seen with beta.2's Linux AppImage; 1.0.0 has the same
-  code, which Windows runs too.
+## [1.0.1] - 2026-12-04
+
+### Fixed
+- **A downloaded update stays ready when Press looks again.** In 1.0.0, the *Check for Updates…* button in Preferences
+  answers that the version is still downloading, and the check Press makes every six hours does the same behind it, which
+  turns the bar above the page back to *downloading* for a moment. (Once an update is ready, the Help menu offers *Restart
+  to Update* in place of *Check for Updates…*.)
+- **The page turn report no longer shows two quotation marks together.** It put its own marks round each sentence, so one
+  that ended a speech showed two closing marks. A sentence with a mark of its own at either end is now shown as it is.
+
+### Security
+- **`cross-spawn` 7.1.2, from 7.0.6** (GHSA-ghv9-86vm-4v8m, a way to run commands through a Windows batch file). It is used
+  only by the tool that builds the installers, and isn't part of the app.
 
 ### Checked since 1.0.0 was released
 - **An update from a real release has been installed once, on Linux.** The published beta.2 AppImage, run without FUSE in
@@ -271,7 +280,8 @@ pre-release for testing, unsigned, with installers for Windows, Mac and Linux.
 - **The file KDP gets**, with the bleed trimmed from the inside edge and the checks Press can make run on the finished file.
 - **Steering a page**, with limits.
 
-[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/neogentrics/rt-press/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.2...v1.0.0
 [1.0.0-beta.2]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.1...v1.0.0-beta.2
 [1.0.0-beta.1]: https://github.com/neogentrics/rt-press/compare/v0.1.0-alpha.0...v1.0.0-beta.1

@@ -367,6 +367,10 @@ function pretendFonts() {
     const moved = window.locator('#turns-moved li');
     assert.ok(await moved.count() >= 1, 'the made-up book has sentences that were moved');
     const sentence = await moved.first().locator('q').textContent();
+    // The report adds quotation marks only round a sentence that has none at either end: never a second one beside the book's own.
+    const marks = await window.$$eval('#turns-report q', (all) => all.map((q) => ({ text: q.textContent.trim(), added: [getComputedStyle(q, '::before').content, getComputedStyle(q, '::after').content].some((c) => c !== 'none') })));
+    assert.ok(marks.some((m) => /[“”"]$|^[“”"]/.test(m.text)), 'the made-up book has a sentence with a mark of its own');
+    assert.deepEqual(marks.filter((m) => m.added && /[“”"]$|^[“”"]/.test(m.text)), []);
     const there = (await moved.first().locator('button.to-page').textContent()).replace('Page ', '');
     await moved.first().locator('button.to-page').click();
     await window.waitForFunction((n) => ['cap-left', 'cap-right'].some((id) => document.getElementById(id).textContent === `Page ${n}`), there);

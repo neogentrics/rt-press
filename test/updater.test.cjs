@@ -1,6 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const test = require('node:test');
+const { EventEmitter } = require('node:events');
 const { Updater, compareVersions, configure, isNewer, newestRelease } = require('../src/main/updater');
 const pkg = require('../package.json');
 
@@ -96,4 +97,32 @@ test('the builds that only say a new version exists follow the same rule', () =>
   assert.equal(newest([{ tag_name: 'v1.2.0', draft: false, prerelease: true }, ...list('v1.0.0')], '1.0.0'), 'v1.0.0');
   assert.equal(newest([{ tag_name: 'v9.0.0', draft: true, prerelease: false }, ...list('v1.0.0')], '1.0.0'), 'v1.0.0');
   assert.equal(newest(list('v1.1.0-beta.1'), '1.0.0'), undefined);
+});
+
+// What electron-updater was seen to do when asked again with the update already downloaded: it says the update is available,
+// answers the question, and only afterwards, having looked at the file it has, says it is downloaded.
+test('asked again once an update is ready, the answer is still that it is ready, and the window is never told otherwise', async () => {
+  const library = new EventEmitter();
+  let offered = '1.0.1';
+  let finish;
+  library.checkForUpdates = async () => {
+    const version = offered;
+    library.emit('update-available', { version });
+    finish = () => library.emit('update-downloaded', { version });
+    return { updateInfo: { version } };
+  };
+  const told = [];
+  const updater = new Updater((status) => told.push(`${status.state} ${status.version}`), { version: () => '1.0.0' });
+  updater.listen(library);
+  Object.assign(updater, { autoUpdater: library, running: true });
+  assert.deepEqual(await updater.check(), { state: 'downloading', version: '1.0.1' });
+  finish();
+  assert.deepEqual(await updater.check(), { state: 'ready', version: '1.0.1' });
+  finish();
+  assert.deepEqual(told, ['downloading 1.0.1', 'ready 1.0.1', 'ready 1.0.1']);
+  // A newer one than the one waiting is a new download, and is said to be.
+  offered = '1.0.2';
+  assert.deepEqual(await updater.check(), { state: 'downloading', version: '1.0.2' });
+  finish();
+  assert.equal(told.at(-1), 'ready 1.0.2');
 });
