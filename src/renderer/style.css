@@ -553,6 +553,11 @@ details {
 .turns .line {
   flex: 1 1 100%;
 }
+/* A sentence with a quotation mark of its own at either end is shown as it is, with none added. */
+.turns q.bare::before,
+.turns q.bare::after {
+  content: none;
+}
 .turns .where,
 .turns .why {
   color: var(--muted);

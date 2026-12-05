@@ -11,7 +11,7 @@ const { textLines } = require('../src/main/pdf/text');
 const { repairAll } = require('../src/main/steer/repair');
 const { prepare, sources } = require('../src/main/typeset/bundled-fonts');
 const { typesetBook } = require('../src/main/typeset/typeset-book');
-const { changeKeepList, keepMatcher, sameWords } = require('../src/shared/keep-list');
+const { changeKeepList, hasOwnMarks, keepMatcher, sameWords } = require('../src/shared/keep-list');
 const { textOfNode } = require('../src/shared/book-model');
 const { withDefaults } = require('../src/shared/theme');
 const { TEST_FONTS, chapter, fakeBook, fakeTheme } = require('./helpers/fake-book.cjs');
@@ -20,6 +20,11 @@ const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'rtpress-report-test-'));
 test.after(() => fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 5 }));
 const skip = !sources().every(({ from }) => fs.existsSync(from)) && 'run "npm install"';
 const theme = withDefaults(fakeTheme);
+
+test('a sentence with a quotation mark at either end is known, so the report adds none beside it', () => {
+  for (const sentence of ['The fox stops to drink.”', '“Wait for me.', '“Go.”', '"Straight."', '« Attends. »', '„Warte.“', '‘Stay,’ ', '’Twas late.', '  “Spaced.”  ']) assert.equal(hasOwnMarks(sentence), true, sentence);
+  for (const sentence of ['The fox stops to drink.', 'He said “wait” and left.', 'It was the fox’s river.']) assert.equal(hasOwnMarks(sentence), false, sentence);
+});
 
 test('a sentence is the same whatever its quotation marks and spacing, and the list holds each one once', () => {
   assert.equal(sameWords('“Don’t  go,”\nshe said.'), sameWords('"Don\'t go," she said.'));

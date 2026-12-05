@@ -68,9 +68,10 @@ function newestRelease(releases, current) {
 class Updater {
   // `autoCheck()` is asked before each check that happens by itself (never before one the person asks for), so turning the setting off
   // takes effect at once and the app then contacts no one.
-  constructor(onStatus, { autoCheck = () => true } = {}) {
+  constructor(onStatus, { autoCheck = () => true, version = () => electron().app.getVersion() } = {}) {
     this.onStatus = onStatus;
     this.autoCheck = autoCheck;
+    this.version = version;
     this.status = { state: 'idle' };
     this.autoUpdater = null;
     this.running = false;
@@ -85,12 +86,20 @@ class Updater {
       // The place updates come from is fixed: this project's GitHub Releases, as the publish settings in package.json say. Nothing in the
       // environment or the command line can change it (an earlier copy of this file let a variable name another server, which an
       // installed app has no use for and which could have been used to hand it a different "update").
-      this.autoUpdater.on('update-available', (info) => this.emit({ state: 'downloading', version: info.version }));
-      this.autoUpdater.on('update-downloaded', (info) => this.emit({ state: 'ready', version: info.version }));
-      this.autoUpdater.on('error', () => {});
+      this.listen(this.autoUpdater);
     }
     setTimeout(() => this.checkByItself(), FIRST_CHECK_MS);
     setInterval(() => this.checkByItself(), CHECK_EVERY_MS).unref();
+  }
+
+  // What the update library says as it looks and downloads.
+  listen(autoUpdater) {
+    // Asked again, it calls the update already downloaded "available" before it says "downloaded" again: that one stays ready.
+    autoUpdater.on('update-available', (info) => {
+      if (this.status.state !== 'ready' || this.status.version !== info.version) this.emit({ state: 'downloading', version: info.version });
+    });
+    autoUpdater.on('update-downloaded', (info) => this.emit({ state: 'ready', version: info.version }));
+    autoUpdater.on('error', () => {});
   }
 
   checkByItself() {
@@ -108,7 +117,7 @@ class Updater {
       if (this.autoUpdater) {
         const result = await this.autoUpdater.checkForUpdates();
         const latest = result?.updateInfo?.version;
-        if (latest && isNewer(latest, electron().app.getVersion())) {
+        if (latest && isNewer(latest, this.version())) {
           return this.status.state === 'ready' ? this.status : { state: 'downloading', version: latest };
         }
         return { state: 'current' };
