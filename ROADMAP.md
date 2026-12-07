@@ -34,7 +34,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 |---|---|---|
 | [Step zero](#step-zero--prove-the-typesetter) | Prove the typesetter | ✅ Done: the owner went on to 1.0 |
 | [v1.0](#v10--interiors-for-kdp) | Interiors for KDP | ✅ 1.0.0. What isn't verified is [listed](#where-it-stands) |
-| [v1.1](#v11--page-frames-and-ornaments) | Page frames and ornaments | 🔨 Building: started 30 November, on the `v1.1` branch |
+| [v1.1](#v11--page-frames-and-ornaments) | Page frames and ornaments | ✅ Released 7 December as 1.1.0; the KDP previewer test is still open |
 | [v1.2](#v12--art-on-the-page) | Art on the page | Planned |
 | [v1.3](#v13--the-paperback-cover-wrap) | The paperback cover wrap | Planned |
 | [v1.4](#v14--the-hardcover-case-wrap) | The hardcover case wrap | Planned |
@@ -164,7 +164,7 @@ Reader's wording, and every theme with every look passes the contrast test. The 
 
 🙋 A frame on every page, the way the owner's books are framed.
 
-**Where it stands:** everything below is built on the `v1.1` branch and not released. Open: the test below, which needs the
+**Where it stands:** released on 7 December 2026 as 1.1.0. Still open: the test below, which needs the
 owner's KDP account, and the suite's yes to where saved window themes are kept
 ([Customize Theme](docs/design/customize-theme.md#your-own-themes)).
 
