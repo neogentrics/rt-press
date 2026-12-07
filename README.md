@@ -18,15 +18,15 @@
 
 Designed print interiors and cover wraps, on your own computer. Bring in a finished book and lay it out for print, then check
 it against your printer's rules before you upload. Today that means the interior: your chapters, set in a clean book
-layout, checked against KDP's rules, and saved only when it passes. Art, page frames and cover wraps come next. For
+layout, checked against KDP's rules, and saved only when it passes. Page frames and ornaments are in; art and cover wraps come next. For
 Windows, Mac and Linux, with no account, no ads and nothing else to install.
 
 RT Press is part of the **Recon Towers** suite, built by its Dev Department. It was inspired by the owner writing his own
 books.
 
-> **RT Press 1.0.0** does a book's whole interior for KDP, paperback and hardcover. **KDP's own previewer hasn't seen a file
-> it made, and no printed copy has been seen**, so check your file there and order a proof before you publish. Pictures, page
-> frames and covers aren't in it yet. See [what hasn't been checked](#what-hasnt-been-checked).
+> **RT Press 1.1.0** does a book's whole interior for KDP, paperback and hardcover. **KDP's own previewer hasn't seen a file
+> it made, and no printed copy has been seen**, so check your file there and order a proof before you publish. It draws page
+> frames and ornaments; pictures and covers aren't in it yet. See [what hasn't been checked](#what-hasnt-been-checked).
 
 <table>
 <tr>
@@ -61,9 +61,9 @@ books.
 
 | Windows | macOS | Linux |
 |---|---|---|
-| [`.exe` installer](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0) |
+| [`.exe` installer](https://github.com/neogentrics/rt-press/releases/tag/v1.1.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v1.1.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v1.1.0) |
 
-[Version 1.0.0](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0) is on the
+[Version 1.1.0](https://github.com/neogentrics/rt-press/releases/tag/v1.1.0) is on the
 [Releases](https://github.com/neogentrics/rt-press/releases) page. Every build is made and tested on all three systems by
 [the Release workflow](https://github.com/neogentrics/rt-press/actions/workflows/release.yml), which opens each built app,
 imports a book, sets it, checks it and saves it before anything is published.
@@ -73,11 +73,11 @@ anyway*), and macOS will ask you to open the app from *System Settings → Priva
 
 ### If you have a test build
 
-- **1.0.0-beta.2 on Windows or the Linux AppImage:** *Help → Check for Updates…* should find 1.0.0 and offer *Restart to
-  update*. The Linux AppImage has done this in one trial. Windows hasn't been tried, so if it doesn't work, install 1.0.0 by
+- **1.0.0-beta.2 on Windows or the Linux AppImage:** *Help → Check for Updates…* should find 1.1.0 and offer *Restart to
+  update*. The Linux AppImage has done this in one trial. Windows hasn't been tried, so if it doesn't work, install 1.1.0 by
   hand.
 - **On a Mac or with the `.deb`:** install it by hand. Press never installs an update itself there.
-- **1.0.0-beta.1 or 0.1.0-alpha.0:** install 1.0.0 by hand. Beta.1 can't find updates on Windows or the Linux AppImage.
+- **1.0.0-beta.1 or 0.1.0-alpha.0:** install 1.1.0 by hand. Beta.1 can't find updates on Windows or the Linux AppImage.
 
 ### What hasn't been checked
 
@@ -86,12 +86,11 @@ passed, the saved PDF had its fonts and no metadata, the hardcover edition was t
 date, and Preferences showed in two columns. What that and the tests don't cover:
 
 - **KDP's own previewer has seen no file** Press made.
-- **No printed copy** of a book Press set has been seen.
+- **No printed copy** of a book Press set has been seen, so no framed page has been seen in print.
 - **Updating from a real release has been tried once, on Linux:** the beta.2 AppImage installed 1.0.0 as it quit, and kept a
-  made-up book. Nothing has been updated on Windows, and *Restart to update* hasn't been pressed. Asked again once an update
-  is ready, *Check for Updates* wrongly says it is still downloading; the bar above the page is right.
+  made-up book. Nothing has been updated on Windows, and *Restart to update* hasn't been pressed.
 - **Real Windows hasn't been checked at small window sizes or on more than one monitor**, nor across its display scaling.
-- **No 1.0.0 installer has been run by hand**, and no Mac or Linux installer ever has. Installing on a clean computer, or
+- **No 1.1.0 installer has been run by hand**, and no Mac or Linux installer ever has. Installing on a clean computer, or
   over an older build with a project to keep, hasn't been checked. The tests run the app as packaged for each system (on a
   Mac, the Apple silicon one).
 - **Pages weren't compared on an Intel Mac.**
@@ -138,7 +137,7 @@ npm run dist:linux
 | **Private by default** | Your book is kept in an encrypted project on your own computer |
 | **Works offline** | No account, no server, and your writing never leaves your computer. The one thing it asks the internet is whether there's a newer version, and you can turn that off |
 
-**Next:** 1.1, page frames and ornaments, is being built. Faults found in 1.0 are being collected for a fix release. See the [roadmap](ROADMAP.md).
+**Next:** 1.2, art on the page. See the [roadmap](ROADMAP.md).
 
 ## What it won't do
 
