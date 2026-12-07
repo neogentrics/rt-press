@@ -165,7 +165,7 @@ Reader's wording, and every theme with every look passes the contrast test. The 
 🙋 A frame on every page, the way the owner's books are framed.
 
 **Where it stands:** released on 7 December 2026 as 1.1.0. Still open: the test below, which needs the
-owner's KDP account, and the suite's yes to where saved window themes are kept
+owner's KDP account. Saved window themes are to be shared by every app of the suite
 ([Customize Theme](docs/design/customize-theme.md#your-own-themes)).
 
 | Feature | Size | Details |

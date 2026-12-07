@@ -50,8 +50,8 @@ offer it. Under *Your own themes*, **Save this theme** keeps the colours and fon
 one from a file and puts it on, and **Use** and **Delete this theme** work on those saved. These words are Press's; Reader
 has none for this yet.
 
-**⚠️ Where they are kept, and what a file holds, are Press's proposal. The suite hasn't settled either, and no other app
-reads them yet.** Both can still change before 1.1 is released.
+**Decided by the owner, 7 December 2026: saved themes are shared by all the suite's apps, in the folder and file form below,
+as released in 1.1.0.** No other app reads them yet.
 
 - **Where:** a `themes` folder in the App Link folder, beside `installed`, one file for each theme.
 - **What:** data only, at most 4 KB. Colours are written `#rrggbb`; every key but `kind`, `format` and `name` may be left
