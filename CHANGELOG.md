@@ -7,7 +7,12 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
-### Towards 1.1
+## [1.1.0] - 2026-12-07
+
+**Page frames and ornaments.** Not verified: KDP's previewer has seen no framed file, no framed page has been seen in print,
+and no 1.1.0 installer has been run by hand.
+
+### Added
 - **Page frames**, on the *Interior* tab under *Page frame*: one line, two lines or corners, with the line's thickness, the
   distance from the spine and from the other edges, and a switch for blank pages. Left-hand and right-hand pages mirror each
   other, the margins widen as far as the words need, and the build says when the frame set the inside margin. See
@@ -289,7 +294,8 @@ pre-release for testing, unsigned, with installers for Windows, Mac and Linux.
 - **The file KDP gets**, with the bleed trimmed from the inside edge and the checks Press can make run on the finished file.
 - **Steering a page**, with limits.
 
-[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/neogentrics/rt-press/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/neogentrics/rt-press/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.2...v1.0.0
 [1.0.0-beta.2]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.1...v1.0.0-beta.2
