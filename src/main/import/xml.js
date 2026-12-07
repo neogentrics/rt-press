@@ -42,4 +42,4 @@ function all(nodes, name, found = [], depth = 0) {
 
 const textIn = (node, depth = 0) => (isText(node) ? String(node['#text']) : depth > 200 ? '' : childrenOf(node).map((child) => textIn(child, depth + 1)).join(''));
 
-module.exports = { all, attributesOf, childrenOf, isText, nameOf, parseXml, textIn };
+module.exports = { all, attributesOf, childrenOf, isText, nameOf, parseXml, tagOf, textIn };

@@ -9,7 +9,7 @@ const NAME = 'RT Press';
 // View → Theme, Look and Colour-Safe Colours, as RT Markdown Reader has them. They are there only when this build carries the
 // suite's themes: Follow System; the first group of the suite's list, its light themes and then its dark ones; and each other
 // group in a menu of its own, under the list's heading for it.
-function appearanceItems(appearance, change) {
+function appearanceItems(appearance, change, customize) {
   if (!appearance?.themes?.length) return [];
   const { themes, groups = [], looks, colorSafe, settings } = appearance;
   const radio = (id, label, checked, changes) => ({ id, label, type: 'radio', checked, click: () => change(changes) });
@@ -26,6 +26,8 @@ function appearanceItems(appearance, change) {
     { label: 'Theme', submenu: parts.flatMap((part, i) => (i ? [{ type: 'separator' }, ...part] : part)) },
     ...(looks.length > 1 ? [{ label: 'Look', submenu: looks.map((l) => radio(`look-${l.id}`, l.label, settings.surface === l.id, { surface: l.id })) }] : []),
     ...(colorSafe ? [{ id: 'color-safe', label: 'Colour-Safe Colours', type: 'checkbox', checked: settings.colorSafe, click: () => change({ colorSafe: !settings.colorSafe }) }] : []),
+    // Customize Theme works on the suite's themes, so it needs them.
+    ...(appearance.state === 'ready' ? [customize] : []),
     { type: 'separator' },
   ];
 }
@@ -77,7 +79,7 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
           submenu: [tell('first-spread', 'First Spread', null), tell('previous-spread', 'Previous Spread', null), tell('next-spread', 'Next Spread', null), tell('last-spread', 'Last Spread', null)],
         },
         separator,
-        ...appearanceItems(state.appearance, (changes) => actions.changeAppearance?.(changes)),
+        ...appearanceItems(state.appearance, (changes) => actions.changeAppearance?.(changes), tell('customize-theme', 'Customize Theme…', null)),
         role('zoomIn', 'Zoom In'),
         role('zoomOut', 'Zoom Out'),
         role('resetZoom', 'Actual Size'),

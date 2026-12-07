@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 24">
+  <!-- A made-up ornament for the tests: a lozenge between two hairlines that curl at their ends. -->
+  <path d="M60 4 l8 8 -8 8 -8 -8 z"/>
+  <path fill="none" stroke="black" stroke-width="0.2" d="M46 12 H12 C6 12 4 8 8 6"/>
+  <path fill="none" stroke="black" stroke-width="0.2" d="M74 12 H108 C114 12 116 16 112 18"/>
+</svg>

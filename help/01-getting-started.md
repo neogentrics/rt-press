@@ -14,6 +14,7 @@ RT Press lays out a finished book for print, checks it against your printer's ru
 ## Finding your way around
 
 - **The toolbar** has the things you use most: import, build, save, Go to, the theme button, Preferences and help. The theme button sets the window's theme and look; *Auto* follows your system's light or dark. These colour the app around your book, not the book: the page preview stays white.
+- **Colours and fonts of your own** are under *Customize colours & fonts…* on the theme button: an accent, a panel colour, a background, and fonts for the window. A panel colour that couldn't be read under every look isn't used. Save a set under a name, or load one from a theme file; saved themes are kept in the folder the Recon Towers apps share.
 - **Go to** (`Ctrl+K`, or `Cmd+K` on a Mac) jumps to a chapter. Type `>` there to run any command by name.
 - **The menus** hold commands. Every setting for the app is in [Preferences](#do=preferences).
 

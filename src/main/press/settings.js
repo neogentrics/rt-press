@@ -5,7 +5,12 @@
 const { DEFAULT_DESIGN, DESIGN_KEYS, designOf, validateDesign } = require('../../shared/book-themes');
 const { DEFAULT_FAMILY: FAMILY, ORNAMENT_FAMILY } = require('../../shared/font-catalog');
 const { BOOK_LANGUAGES } = require('../../shared/languages');
-const { BLEED_IN, FORMATS, PAPERS, insideMargin, isCustomPaperbackTrim, pageLimits } = require('../../shared/print-rules');
+const { BLEED_IN, FORMATS, PAPERS, POINTS_PER_INCH, insideMargin, isCustomPaperbackTrim, outsideMargin, pageLimits } = require('../../shared/print-rules');
+const { framed, partFrameOf } = require('../../shared/page-frame');
+const { roomFor } = require('../artwork/frame-art');
+const { ornamentOf } = require('../artwork/ornament');
+const { DrawingError } = require('../artwork/svg');
+const { HEAD_GAP_PT, LINE_TOP_EM } = require('../typeset/typst-source');
 const { withDefaults, validateTheme } = require('../../shared/theme');
 
 
@@ -24,6 +29,7 @@ const DEFAULT_SETTINGS = Object.freeze({
   titles_on_right: true,
   end_blank_even: true,
   blank_folios: true,
+  frame_on_blank: true,
   dash_stays: true,
   title_page: true,
   contents: false,
@@ -92,12 +98,40 @@ function validateSettings(settings) {
   for (const problem of validateDesign(designOf(settings))) problems.push(problem);
   need('book_theme', typeof settings.book_theme === 'string' && settings.book_theme.length <= 60, 'a book theme is a name');
   need('language', BOOK_LANGUAGES.some((l) => l.code === settings.language), 'the book’s language is one of those listed');
-  for (const [key, what] of [['hyphenate', 'hyphenation'], ['titles_on_right', 'titles on right-hand pages'], ['end_blank_even', 'ending on a blank even page'], ['blank_folios', 'page numbers on blank pages'], ['dash_stays', 'keeping a dash with its word']]) {
+  for (const [key, what] of [['hyphenate', 'hyphenation'], ['titles_on_right', 'titles on right-hand pages'], ['end_blank_even', 'ending on a blank even page'], ['blank_folios', 'page numbers on blank pages'], ['frame_on_blank', 'the frame on blank pages'], ['dash_stays', 'keeping a dash with its word']]) {
     need(key, typeof settings[key] === 'boolean', `${what} is on or off`);
   }
   need('inside_in', settings.inside_in === null || number(settings.inside_in, 0.375, 2), 'an inside margin is 0.375 to 2 in, or empty to take it from the page count');
   if (settings.inside_in !== null && Number.isFinite(width)) need('inside_in', width - OUTSIDE_IN - settings.inside_in >= 2, 'that inside margin leaves too little room for text at this size');
   need('bleed', typeof settings.bleed === 'boolean', 'bleed is on or off');
+  // What a frame asks for is looked at once its own settings, the size and the bleed make sense.
+  need('frame_art', settings.frame_style !== 'drawing' || Boolean(settings.frame_art), 'choose a drawing for the frame');
+  need('frame_part_art', settings.frame_part_style !== 'drawing' || Boolean(settings.frame_part_art), 'choose a drawing for the Part pages’ frame');
+  if (anyFrame(settings.frame_style, settings.frame_part_style) && !problems.length) {
+    need('frame_edge_in', settings.frame_edge_in >= outsideMargin(settings.bleed), 'KDP keeps everything at least 0.375 in from the edge of a page with bleed, so the frame can’t stand nearer');
+    const frame = frameFor(settings, ASSUMED_PAGES);
+    try {
+      const cramped = [frame, partFrameOf(frame, settings.frame_part_style)].filter(framed).some((one) => {
+        const room = roomFor(one, settings.trim, textInMargins(settings));
+        return !(width - Math.max(OUTSIDE_IN, room.outside_in) - Math.max(settings.inside_in ?? automaticInside(ASSUMED_PAGES), room.inside_in) >= 2 && height - Math.max(TOP_IN, room.top_in) - Math.max(BOTTOM_IN, room.bottom_in) >= 3);
+      });
+      need('frame_style', !cramped, 'that frame leaves too little room for text at this size');
+    } catch (error) {
+      if (!(error instanceof DrawingError)) throw error;
+      need('frame_style', false, error.message);
+    }
+  }
+  for (const [place, missing] of ORNAMENTS) {
+    if (!settings[`${place}_art_use`]) continue;
+    need(`${place}_art`, Boolean(settings[`${place}_art`]), missing);
+    if (!settings[`${place}_art`] || problems.length) continue;
+    try {
+      ornamentOf(settings[`${place}_art`], settings[`${place}_art_width_in`] * POINTS_PER_INCH, 5 * POINTS_PER_INCH);
+    } catch (error) {
+      if (!(error instanceof DrawingError)) throw error;
+      need(`${place}_art`, false, error.message);
+    }
+  }
   need('title_page', typeof settings.title_page === 'boolean', 'the title page is on or off');
   need('contents', typeof settings.contents === 'boolean', 'the contents page is on or off');
   need('pin_pages', settings.pin_pages === null || (Number.isInteger(settings.pin_pages) && settings.pin_pages >= 24 && settings.pin_pages <= 900), 'a pinned page count is a whole number from 24 to 900, or empty');
@@ -111,6 +145,27 @@ function validateSettings(settings) {
 // EB Garamond's capitals, as a part of the type size: what is assumed for a font that doesn't say.
 const CAP_HEIGHT = 0.65;
 
+// A running head's size, and any other small line's.
+const smallSize = (s, part, least = 7) => Math.max(least, Math.round(s.body_pt * part));
+
+// What stands in the top and bottom margins, which a frame has to keep clear of.
+const textInMargins = (s) => ({ body_pt: s.body_pt, line_height: s.line_height, lineTop_em: LINE_TOP_EM, head_pt: s.running_heads === 'off' ? 0 : smallSize(s, 0.75), headGap_pt: HEAD_GAP_PT });
+
+// The ornaments that can be a drawing, and what is said where one is wanted and none is chosen.
+const ORNAMENTS = [['scene', 'choose a drawing for the scene break'], ['opener', 'choose a drawing to go under the chapter titles'], ['part', 'choose a drawing for Part pages']];
+// The drawing an ornament shows, as the theme holds it: none where it isn't used.
+const ornament = (s, place) => ({ drawing: s[`${place}_art_use`] ? s[`${place}_art`] : '', drawing_width_pt: s[`${place}_art_width_in`] * POINTS_PER_INCH });
+
+// Whether any page carries a frame: the book's pages, or only its Part pages.
+const anyFrame = (style, partStyle) => framed({ style }) || framed(partFrameOf({ style }, partStyle));
+
+// The frame for a book of so many pages. It stands as far from the spine as was chosen, and never nearer than KDP lets
+// anything come to the binding of a book that thick.
+function frameFor(s, pages) {
+  const binding = anyFrame(s.frame_style, s.frame_part_style) ? insideMargin(Math.min(828, Math.max(24, pages))) : 0;
+  return { style: s.frame_style, weight_pt: s.frame_weight_pt, spine_in: Math.max(s.frame_spine_in, binding), outside_in: s.frame_edge_in, top_in: s.frame_edge_in, bottom_in: s.frame_edge_in, onBlank: s.frame_on_blank, drawing: s.frame_art, partDrawing: s.frame_part_art, mirror: s.frame_art_mirror };
+}
+
 // `pages` is the book's page count, which sets the inside margin unless the author has set one. `capHeights` says how tall the
 // capitals of the body font and of the large first letter's font are, so that the letter's top meets the first line's.
 // `details` are the book's title and author, which running heads name.
@@ -120,27 +175,32 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
   const lines = s.drop_cap_lines;
   // As deep as its lines: the pitches between them and the first line's own capitals.
   const capSize = Math.round(((lines - 1) * pitch + (capHeights.body ?? CAP_HEIGHT) * s.body_pt) / (capHeights.dropcap ?? CAP_HEIGHT));
-  const small = (part, least = 7) => Math.max(least, Math.round(s.body_pt * part));
+  const small = (part, least = 7) => smallSize(s, part, least);
+  // The margins are Press's own, made wider only where a frame needs the room. An inside margin the author set is left as set.
+  const count = pages ?? s.pin_pages ?? ASSUMED_PAGES;
+  const frame = frameFor(s, count);
+  const room = roomFor(frame, s.trim, textInMargins(s)) ?? { inside_in: 0, outside_in: 0, top_in: 0, bottom_in: 0 };
   const copyright = small(0.8);
   const centred = { align: 'center', first_line_indent_in: 0, space_after_pt: pitch / 2 };
   const theme = withDefaults({
     format: 1,
     name: s.book_theme,
     trim: { width_in: s.trim.width_in, height_in: s.trim.height_in },
-    margins: { inside_in: s.inside_in ?? automaticInside(pages ?? s.pin_pages ?? ASSUMED_PAGES), outside_in: OUTSIDE_IN, top_in: TOP_IN, bottom_in: BOTTOM_IN },
+    margins: { inside_in: s.inside_in ?? Math.max(automaticInside(count), room.inside_in), outside_in: Math.max(OUTSIDE_IN, room.outside_in), top_in: Math.max(TOP_IN, room.top_in), bottom_in: Math.max(BOTTOM_IN, room.bottom_in) },
+    frame,
     // The large first letter goes with the titles, as in the owner's books.
     fonts: { body: s.body_font, title: s.title_font, subtitle: s.subtitle_font, ornament: ORNAMENT_FAMILY, dropcap: s.title_font },
     body: { size_pt: s.body_pt, line_height: s.line_height, first_line_indent_in: Math.round((s.body_pt * 1.4) / 72 * 100) / 100, justify: true, hyphenate: s.hyphenate },
     title: { size_pt: Math.round(s.body_pt * s.title_scale), color: '#000000', space_before_pt: Math.round(pitch * s.title_sink), space_after_pt: Math.round(pitch * s.title_gap), letter_spacing_pt: s.title_caps ? 1 : 0, uppercase: s.title_caps, align: s.title_align },
     subtitle: { size_pt: small(1.05), color: '#000000', italic: s.subtitle_italic, space_before_pt: Math.round(pitch * 0.25) },
     chapterLabel: { format: s.chapter_label, size_pt: small(0.9), color: '#000000', letter_spacing_pt: 2, uppercase: true, space_after_pt: Math.round(pitch * 0.25) },
-    opener: { ornament: s.opener_ornament.trim(), wholeLines: true },
+    opener: { ornament: s.opener_ornament.trim(), wholeLines: true, ...ornament(s, 'opener') },
     runningHeads: { mode: s.running_heads, style: s.head_style, size_pt: small(0.75), author: String(details.author ?? ''), title: String(details.title ?? '') },
     dropCap: { enabled: s.drop_cap, lines, size_pt: capSize, color: '#000000' },
-    sceneBreak: { text: s.scene_break.trim(), size_pt: s.body_pt, color: '#000000', space_before_pt: pitch / 2, space_after_pt: pitch / 2 },
+    sceneBreak: { text: s.scene_break.trim(), size_pt: s.body_pt, color: '#000000', space_before_pt: pitch / 2, space_after_pt: pitch / 2, ...ornament(s, 'scene') },
     folio: { place: s.folio, text: s.folio_dashes ? '— {n} —' : '{n}', size_pt: small(0.8, 8), onBlank: s.blank_folios },
     matterTitle: { size_pt: Math.round(s.body_pt * 1.9), space_before_pt: Math.round(pitch * 6), space_after_pt: Math.round(pitch * 1.2) },
-    part: { caption: '', size_pt: Math.round(s.body_pt * 2), space_before_pt: Math.round(pitch * 8), space_after_pt: 0, caption_size_pt: s.body_pt, caption_color: '#000000', caption_space_before_pt: 12 },
+    part: { caption: '', size_pt: Math.round(s.body_pt * 2), space_before_pt: Math.round(pitch * 8), space_after_pt: 0, caption_size_pt: s.body_pt, caption_color: '#000000', caption_space_before_pt: 12, frame: s.frame_part_style, ...ornament(s, 'part') },
     matterLooks: {
       dedication: { ...centred, italic: true },
       copyright: { align: 'left', size_pt: copyright, first_line_indent_in: 0, space_after_pt: Math.round(copyright * 0.6), line_pt: Math.round(copyright * 1.3 * 10) / 10 },
@@ -166,7 +226,14 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
   return theme;
 }
 
+// The inside margin a frame needs and the one the author set doesn't give, or null where there is room.
+function frameCrowds(given, theme) {
+  const s = withDefaultSettings(given);
+  const room = roomFor(theme.frame, theme.trim, textInMargins(s));
+  return room && theme.margins.inside_in < room.inside_in ? room.inside_in : null;
+}
+
 // What a book's pages are limited to under these settings, for showing before a build.
 const limitsFor = (s) => pageLimits(s.format, s.trim.width_in, s.trim.height_in, s.paper);
 
-module.exports = { PAGE_TURNS, BLEED_IN, DEFAULT_SETTINGS, DESIGN_KEYS, FAMILY, PAPER_NAMES, automaticInside, choices, limitsFor, themeFromSettings, validateSettings, withDefaultSettings };
+module.exports = { PAGE_TURNS, BLEED_IN, DEFAULT_SETTINGS, DESIGN_KEYS, FAMILY, PAPER_NAMES, anyFrame, automaticInside, choices, frameCrowds, limitsFor, themeFromSettings, validateSettings, withDefaultSettings };

@@ -67,7 +67,7 @@ function collect() {
       icon = true;
       text = `icon in ${element.parentElement.id || element.parentElement.className}`;
       boxes.push(element.getBoundingClientRect());
-    } else if (element.matches('input:not([type=checkbox], [type=radio]), select')) {
+    } else if (element.matches('input:not([type=checkbox], [type=radio], [type=color]), select')) {
       text = element.value || element.placeholder || '';
       const box = element.getBoundingClientRect();
       const px = (name) => parseFloat(style[name]) || 0;

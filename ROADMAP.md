@@ -164,6 +164,10 @@ Reader's wording, and every theme with every look passes the contrast test. The 
 
 🙋 A frame on every page, the way the owner's books are framed.
 
+**Where it stands:** everything below is built on the `v1.1` branch and not released. Open: the test below, which needs the
+owner's KDP account, and the suite's yes to where saved window themes are kept
+([Customize Theme](docs/design/customize-theme.md#your-own-themes)).
+
 | Feature | Size | Details |
 |---|:-:|---|
 | 🙋 Page frames | L | A frame on every page, mirrored for left and right pages and kept clear of the spine, drawn from shapes or from your own artwork. |

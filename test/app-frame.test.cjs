@@ -31,9 +31,10 @@ test('app settings keep what makes sense, ignore what doesn\'t, and survive a da
   const dir = path.join(scratch, 'settings');
   const settings = new AppSettings(dir);
   const look = { theme: 'system', surface: 'solid', colorSafe: false };
-  assert.deepEqual(settings.values, { language: 'system', autoUpdate: true, ...look, tutorial: { state: 'new', step: 0 } });
+  const brand = { accent: '', panel: '', background: '', bodyFont: '', headingFont: '', codeFont: '' };
+  assert.deepEqual(settings.values, { language: 'system', autoUpdate: true, ...look, brand, tutorial: { state: 'new', step: 0 } });
   settings.save({ language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', colorSafe: true, tutorial: { state: 'later', step: 3 }, colour: 'red' });
-  const kept = { language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', colorSafe: true, tutorial: { state: 'later', step: 3 } };
+  const kept = { language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', colorSafe: true, brand, tutorial: { state: 'later', step: 3 } };
   assert.deepEqual(new AppSettings(dir).values, kept);
   settings.save({ language: 'xx', autoUpdate: 'no', theme: 'Not A Name!', surface: 7, colorSafe: 'yes', tutorial: { state: 'maybe' } });
   assert.deepEqual(settings.values, kept);

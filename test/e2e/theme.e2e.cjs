@@ -2,14 +2,16 @@
 // The window's themes and looks in the real app: the picker, the menus, Preferences, what switches a look off, and the contrast of
 // the real text in every theme with every look. It runs over whatever a themes folder holds: first the made-up one in
 // test/fixtures/theme, which proves the plumbing and that the measurement catches a theme that can't be read, then the suite's own
-// in src/theme, once this build carries it. A copy that doesn't match its theme.lock must be refused.
+// in src/theme, once this build carries it. A copy that doesn't match its theme.lock must be refused. With the suite's themes it
+// also goes through Customize theme, and measures the window in colours of a person's own at the edge of what Press takes.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { FOLDER, readSharedTheme, writeLock } = require('../../src/main/theme/loader');
+const { PANEL_REFUSED } = require('../../src/shared/custom-theme');
 const { TOKENS, effectiveLook } = require('../../src/shared/themes');
 const measureContrast = require('./contrast.cjs');
-const { GROUPS, base, command, gone, interiorTab, launch, madeUpChapters, opened, packaged, root, textIs, unnamed, visible } = require('./harness.cjs');
+const { GROUPS, base, command, gone, interiorTab, launch, madeUpChapters, opened, packaged, root, shared, textIs, unnamed, visible } = require('./harness.cjs');
 
 // A copy of the made-up themes, with a lock of its own.
 function themesCopy(name) {
@@ -174,6 +176,131 @@ const HINTED = [
   }],
 ];
 
+// Colours of a person's own, as near as Press lets them come to unreadable: the dimmest panel it takes with white words and the
+// darkest with black, a button colour with little to spare and one that looks black on, over backgrounds at both ends; and a
+// button colour alone, on the theme's own panels.
+const OWN = [
+  { panel: '#5c5c5c', accent: '#2b8a3e', background: '#000000' },
+  { panel: '#808080', accent: '#ffff00', background: '#ffffff' },
+  { accent: '#c2255c' },
+];
+
+const styleOf = (window, selector, property) => window.evaluate(([s, p]) => getComputedStyle(document.querySelector(s)).getPropertyValue(p).trim(), [selector, property]);
+const styleIs = async (window, selector, property, wanted) => {
+  await window.waitForFunction(([s, p, v]) => getComputedStyle(document.querySelector(s)).getPropertyValue(p).trim() === v, [selector, property, wanted], { timeout: 5000 }).catch(() => {});
+  assert.equal(await styleOf(window, selector, property), wanted, `${selector} ${property}`);
+};
+const savedFiles = () => (fs.existsSync(path.join(shared, 'themes')) ? fs.readdirSync(path.join(shared, 'themes')) : []);
+const savedNames = (window) => window.locator('#brand-saved option').allTextContents();
+const drag = (window, selector, value) => window.$eval(selector, (input, v) => { input.value = v; input.dispatchEvent(new Event('input', { bubbles: true })); }, value);
+
+// Customize theme, from the theme button and Preferences: colours and fonts, what is refused, saving, loading and deleting.
+async function customizing(app, window, pick) {
+  // The sweep before this leaves the colour-safe colours on.
+  if (await checked(app, 'color-safe')) await command(window, 'color-safe');
+  await command(window, 'theme-light');
+  await command(window, 'look-solid');
+  await rootIs(window, 'light', 'solid');
+  const chrome = () => styleOf(window, '.toolbar', '--chrome');
+  const plain = await chrome();
+  await window.click('#btn-theme');
+  await visible(window, '#theme-menu');
+  assert.equal(await window.textContent('#btn-customize'), 'Customize colours & fonts…');
+  await window.click('#btn-customize');
+  await visible(window, '#customize');
+  assert.equal(await window.textContent('#customize-title'), 'Customize theme');
+  assert.deepEqual(await window.locator('#customize .pop-label').allTextContents(), ['Accent colour', 'Panel colour', 'Background colour']);
+  assert.deepEqual(await unnamed(window), []);
+
+  await window.click('#panel-swatches button[data-color="#12355b"]');
+  await styleIs(window, '.toolbar', '--chrome', '#12355b');
+  assert.equal(await window.getAttribute('#panel-swatches button[data-color="#12355b"]', 'aria-pressed'), 'true');
+  // A panel that can't be read under every look is refused, and the one on the window stays.
+  await drag(window, '#panel-custom', '#666666');
+  await textIs(window, '#brand-problem', /can’t be read under every look/);
+  assert.equal(await window.textContent('#brand-problem'), PANEL_REFUSED);
+  assert.equal(await chrome(), '#12355b');
+  assert.equal(await window.inputValue('#panel-custom'), '#12355b', 'the picker goes back to the colour in use');
+  await window.click('#accent-swatches button[data-color="#c2255c"]');
+  await styleIs(window, '#build', 'background-color', 'rgb(194, 37, 92)');
+  assert.equal(await window.isVisible('#brand-problem'), false);
+  await window.fill('#brand-bodyFont', 'Georgia');
+  await window.waitForFunction(() => getComputedStyle(document.body).fontFamily.startsWith('Georgia'));
+
+  // High Contrast keeps its own colours.
+  await command(window, 'theme-contrast');
+  await rootIs(window, 'contrast', 'solid');
+  assert.notEqual(await chrome(), '#12355b');
+  assert.notEqual(await styleOf(window, '#build', 'background-color'), 'rgb(194, 37, 92)');
+  await command(window, 'theme-light');
+  await styleIs(window, '.toolbar', '--chrome', '#12355b');
+
+  // Saved once, in the suite's shared folder.
+  const before = savedFiles().length;
+  await window.fill('#brand-name', 'Harbour');
+  await window.click('#brand-save');
+  await window.waitForSelector('#brand-saved option', { state: 'attached' });
+  assert.deepEqual(await savedNames(window), ['Harbour']);
+  assert.equal(savedFiles().length, before + 1);
+  await window.click('#brand-reset');
+  await styleIs(window, '.toolbar', '--chrome', plain);
+  assert.equal(await window.inputValue('#brand-bodyFont'), '');
+  await window.click('#brand-use');
+  await styleIs(window, '.toolbar', '--chrome', '#12355b');
+  await window.waitForFunction(() => document.getElementById('brand-bodyFont').value === 'Georgia');
+
+  // From a file: a good one is kept and put on, a bad one is refused and nothing changes.
+  const give = (name, data) => {
+    const file = path.join(base, `${name}.json`);
+    fs.writeFileSync(file, JSON.stringify({ kind: 'recon-towers-theme', format: 1, name, ...data }));
+    fs.writeFileSync(pick, file);
+  };
+  give('Moss', { panel: '#14432f' });
+  await window.click('#brand-load');
+  await styleIs(window, '.toolbar', '--chrome', '#14432f');
+  assert.deepEqual(await savedNames(window), ['Harbour', 'Moss']);
+  give('Fog', { panel: '#777777' });
+  await window.click('#brand-load');
+  await textIs(window, '#brand-problem', /That theme’s panel colour can’t be read under every look/);
+  assert.deepEqual([await savedNames(window), await chrome(), savedFiles().length], [['Harbour', 'Moss'], '#14432f', before + 2]);
+  await window.selectOption('#brand-saved', { label: 'Moss' });
+  await window.click('#brand-delete');
+  await window.waitForFunction(() => document.querySelectorAll('#brand-saved option').length === 1);
+  assert.equal(savedFiles().length, before + 1);
+  await window.click('#brand-reset');
+  await styleIs(window, '.toolbar', '--chrome', plain);
+  await window.click('#brand-done');
+  await gone(window, '#customize');
+
+  // Preferences leads to it too, and so does the menu.
+  await command(window, 'preferences');
+  await visible(window, '#preferences');
+  assert.equal(await window.textContent('#prefs-customize'), 'Customize Theme…');
+  await window.click('#prefs-customize');
+  await visible(window, '#customize');
+  await window.click('#brand-done');
+  await gone(window, '#customize');
+  await window.click('#prefs-done');
+  await gone(window, '#preferences');
+  assert.equal(await app.evaluate(({ Menu }) => Menu.getApplicationMenu().getMenuItemById('customize-theme')?.label), 'Customize Theme…');
+}
+
+// The window in those colours, under every look, in a light theme, a dark one and one with coloured panels.
+async function ownColours(app, window, offered) {
+  const some = { ...offered, themes: offered.themes.filter((t) => ['light', 'dark', 'blue'].includes(t.id)), colorSafe: false };
+  const short = [];
+  let combinations = 0;
+  for (const brand of OWN) {
+    await set(window, { brand });
+    const found = await matrix(app, window, some, { windows: ['customize-theme'] });
+    short.push(...found.short.map((line) => `${JSON.stringify(brand)} ${line}`));
+    combinations += found.combinations;
+  }
+  await set(window, { brand: {} });
+  assert.deepEqual(short, [], 'colours of a person’s own that Press takes meet WCAG AA with every look');
+  console.log(`themes: ${OWN.length} sets of own colours passed, ${combinations} combinations`);
+}
+
 async function fixtureThemes(chapters) {
   const folder = themesCopy('themes');
   const offered = readSharedTheme(folder);
@@ -330,7 +457,8 @@ async function suiteThemes(chapters) {
     return;
   }
   assert.equal(offered.state, 'ready', `src/theme was refused: ${offered.reason}`);
-  const app = await launch({ RTPRESS_TEST_PICK_FOLDER: chapters, RTPRESS_USER_DATA: path.join(base, 'suite-profile') });
+  const pick = path.join(base, 'pick-theme');
+  const app = await launch({ RTPRESS_TEST_PICK_FOLDER: chapters, RTPRESS_TEST_PICK_THEME: pick, RTPRESS_USER_DATA: path.join(base, 'suite-profile') });
   try {
     const { window, errors } = await opened(app);
     await systemSettings(window);
@@ -339,6 +467,15 @@ async function suiteThemes(chapters) {
     await withBook(window);
     // The book theme's settings are shown in full, so their words are measured too.
     await window.evaluate(() => { for (const id of ['openers-box', 'rules-box']) document.getElementById(id).open = true; });
+    // A change of design brings a quick preview and the note about it, which is then measured in every theme with the rest.
+    await window.evaluate(() => {
+      const mark = document.getElementById('scene-break');
+      mark.value = '~ ~';
+      mark.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    await textIs(window, '#preview-note', /^A quick preview/);
+    await window.waitForFunction(() => document.getElementById('page-right').naturalWidth > 0);
     // The picker holds the whole list under its headings, and a theme chosen far down it stays in sight there.
     await window.click('#btn-theme');
     await visible(window, '#theme-menu');
@@ -357,6 +494,8 @@ async function suiteThemes(chapters) {
     assert.deepEqual(await ticked(app), [`theme-${last}`]);
     const all = await matrix(app, window, offered, { windows: ['help-center', 'go-to', 'about', 'book-pages'], hinted: true });
     assert.deepEqual(all.short, [], 'every one of the suite\'s themes meets WCAG AA with every look');
+    await customizing(app, window, pick);
+    await ownColours(app, window, offered);
     assert.deepEqual(errors, [], 'the window reported no errors');
     console.log(`themes: ${offered.source} ${offered.tag} passed, ${all.combinations} combinations`);
   } finally {

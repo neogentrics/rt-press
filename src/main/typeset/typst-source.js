@@ -11,10 +11,14 @@
 //    paragraph is not indented either, and after an in-story document it is
 //  - the book ends on a blank even-numbered page (or on a page count the caller pins, for a printed spine)
 //  - a chapter's heading (label, title, subtitle, mark) takes a whole number of lines, so the lines beneath it sit on the pitch
+//  - a frame, if the theme has one (lines, or the author's drawing), is drawn behind every page, mirrored on left and right
 //  - a running head stands only on a page that carries on: never on a section's first page or on a blank one
 const { validateBook } = require('../../shared/book-model');
 const { chapterLabel } = require('../../shared/languages');
 const { validateTheme, withDefaults } = require('../../shared/theme');
+const { frameShapes, framed, partFrameOf, sameFrame } = require('../../shared/page-frame');
+const { drawingShapes, roomFor } = require('../artwork/frame-art');
+const { ornamentOf } = require('../artwork/ornament');
 
 // A line box is this much of the type size above the baseline and the rest of the pitch below it, so every line is one pitch
 // tall and lines, paragraphs and blocks stack on the pitch with no leading or spacing to add up.
@@ -27,6 +31,75 @@ const round = (n) => Math.round(n * 1000) / 1000;
 const pt = (n) => `${round(n)}pt`;
 const inch = (n) => `${round(n)}in`;
 const color = (hex) => `rgb("${hex}")`;
+
+// The shapes of an author's drawing (see artwork/place.js), as Typst code. `at` puts a point on the page.
+function drawnShapes(shapes, at) {
+  return shapes.map(({ path, fill, evenOdd, weight_pt, square }) => {
+    const steps = path.map(([kind, ...p]) => {
+      if (kind === 'M') return `curve.move(${at(p)})`;
+      if (kind === 'L') return `curve.line(${at(p)})`;
+      if (kind === 'C') return `curve.cubic(${at(p.slice(0, 2))}, ${at(p.slice(2, 4))}, ${at(p.slice(4))})`;
+      return 'curve.close(mode: "straight")';
+    });
+    const stroke = weight_pt ? `(paint: black, thickness: ${pt(weight_pt)}, cap: "round", join: "${square ? 'miter' : 'round'}")` : 'none';
+    return `place(top + left, curve(stroke: ${stroke}, ${fill ? `fill: black, fill-rule: "${evenOdd ? 'even-odd' : 'non-zero'}", ` : ''}${steps.join(', ')}))`;
+  });
+}
+
+// The frame behind each page, as Typst code. Its places are given from the corner of the trimmed page; the typesetter draws a
+// page's background from the corner of the whole page, so the bleed is added. A Part's title page may have a frame of its own.
+function frameBackground(theme, bleed_in) {
+  const part = partFrameOf(theme.frame, theme.part.frame);
+  const differs = !sameFrame(part, theme.frame);
+  if (!framed(theme.frame) && !framed(part)) return '';
+  const offset = bleed_in * 72;
+  const at = ([x, y]) => `(${pt(x + offset)}, ${pt(y + offset)})`;
+  const lines = (frame, recto) => frameShapes(frame, theme.trim, recto).map(({ points, closed, weight_pt }) => {
+    const [first, ...rest] = points;
+    return `place(top + left, curve(stroke: ${pt(weight_pt)} + black, curve.move(${at(first)}), ${rest.map((p) => `curve.line(${at(p)})`).join(', ')}${closed ? ', curve.close()' : ''}))`;
+  });
+  const drawn = (frame, recto) => (frame.style === 'drawing' ? drawnShapes(drawingShapes(frame, theme.trim, recto), at) : lines(frame, recto)).join('\n    ');
+  const sides = (frame) => `if calc.odd(here().page()) {
+    ${drawn(frame, true)}
+    } else {
+    ${drawn(frame, false)}
+    }`;
+  // The book's own frame, on every page, or on all but its blank ones.
+  const usual = framed(theme.frame) ? `if ${theme.frame.onBlank ? 'true' : 'not place-of(here().page()).blank'} {
+    ${sides(theme.frame)}
+    }` : '';
+  if (!differs) return `
+  background: context ${usual},`;
+  return `
+  background: context {
+    let at = place-of(here().page())
+    if at.unit != none and at.unit.kind == "part" and not at.blank {
+    ${framed(part) ? sides(part) : ''}
+    }${usual ? ` else ${usual}` : ''}
+  },`;
+}
+
+// An ornament from a drawing, as Typst content of its own size.
+function drawnOrnament({ shapes, width, height }) {
+  const places = drawnShapes(shapes, ([x, y]) => `(${pt(x)}, ${pt(y)})`);
+  return `box(width: ${pt(width)}, height: ${pt(height)}, {\n  ${places.join('\n  ')}\n})`;
+}
+
+// The most an ornament may stand tall: a scene break's and a chapter heading's in lines, a Part page's as a share of the page.
+const SCENE_ART_LINES = 4;
+const OPENER_ART_LINES = 8;
+const PART_ART_PART = 0.4;
+
+// The margins of a Part's page whose own frame needs more room than the book's margins give, or null where they will do. They
+// change that page only, so the running text stays where it is.
+function partMargins(theme) {
+  const part = partFrameOf(theme.frame, theme.part.frame);
+  if (sameFrame(part, theme.frame)) return null;
+  const room = roomFor(part, theme.trim, { body_pt: theme.body.size_pt, line_height: theme.body.line_height, lineTop_em: LINE_TOP_EM });
+  if (!room) return null;
+  const wider = Object.fromEntries(Object.entries(theme.margins).map(([side, value]) => [side, Math.max(value, room[side])]));
+  return Object.entries(wider).some(([side, value]) => value > theme.margins[side]) ? wider : null;
+}
 
 // A Typst string. Inside one, only a backslash and a double quote need care; every other character is itself.
 function str(text) {
@@ -331,7 +404,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     .replace(/\bPITCH\b/g, pt(bodyPitch));
   out.push(`#set document(title: ${str(book.title)})`);
   out.push(preamble);
-  out.push(`#set page(width: ${inch(theme.trim.width_in)}, height: ${inch(theme.trim.height_in)}, margin: (inside: ${inch(theme.margins.inside_in)}, outside: ${inch(theme.margins.outside_in)}, top: ${inch(theme.margins.top_in)}, bottom: ${inch(theme.margins.bottom_in)}), binding: left,${bleed_in > 0 ? ` bleed: ${inch(bleed_in)},` : ''}${header ? ` header-ascent: ${pt(HEAD_GAP_PT)},` : ''}${header}
+  out.push(`#set page(width: ${inch(theme.trim.width_in)}, height: ${inch(theme.trim.height_in)}, margin: (inside: ${inch(theme.margins.inside_in)}, outside: ${inch(theme.margins.outside_in)}, top: ${inch(theme.margins.top_in)}, bottom: ${inch(theme.margins.bottom_in)}), binding: left,${bleed_in > 0 ? ` bleed: ${inch(bleed_in)},` : ''}${header ? ` header-ascent: ${pt(HEAD_GAP_PT)},` : ''}${header}${frameBackground(theme, bleed_in)}
   footer: ${footer})`);
   out.push(`#set text(font: ${fonts.body}, size: ${pt(theme.body.size_pt)}, lang: ${str(book.language || 'en')}, hyphenate: ${theme.body.hyphenate}, top-edge: ${pt(LINE_TOP_EM * theme.body.size_pt)}, bottom-edge: ${pt(-(bodyPitch - LINE_TOP_EM * theme.body.size_pt))})`);
   out.push(`#set par(justify: ${theme.body.justify}, leading: 0pt, spacing: 0pt, first-line-indent: (amount: ${inch(theme.body.first_line_indent_in)}, all: true))`);
@@ -440,8 +513,8 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     section.document.content.forEach((block, index) => blockIds.set(block, index));
     for (const block of section.document.content) {
       if (block.type === 'horizontalRule') {
-        uses('ornament', 'regular', theme.sceneBreak.text, section.title || section.id);
-        const mark = `#styled(${sceneLook})[${run(theme.sceneBreak.text)}]`;
+        if (!sceneArt) uses('ornament', 'regular', theme.sceneBreak.text, section.title || section.id);
+        const mark = sceneArt ? artBlock(sceneArt, 'center', theme.sceneBreak.space_before_pt, theme.sceneBreak.space_after_pt) : `#styled(${sceneLook})[${run(theme.sceneBreak.text)}]`;
         // The mark sits in the middle of the whole lines it takes.
         lines.push(theme.opener.wholeLines ? `#whole(middle: true)[\n${mark}\n]` : mark);
         first = true;
@@ -475,6 +548,21 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   }
   const inlineParagraph = (p) => `[${inlineMarkup(p.content, dashStays)}]`;
 
+  // --- ornaments from drawings ---
+  const textWidth = (margins) => (theme.trim.width_in - margins.inside_in - margins.outside_in) * 72;
+  const ornament = ({ drawing, drawing_width_pt }, tallest, margins = theme.margins) => (drawing ? ornamentOf(drawing, Math.min(drawing_width_pt, textWidth(margins)), tallest) : null);
+  const sceneArt = ornament(theme.sceneBreak, SCENE_ART_LINES * bodyPitch);
+  const openerArt = ornament(theme.opener, OPENER_ART_LINES * bodyPitch);
+  const artBlock = (art, place, before, after) => `#block(width: 100%, {\n  v(${pt(before)})\n  align(${place}, ${drawnOrnament(art)})\n  v(${pt(after)})\n})`;
+  // A Part page's drawing stands under its title, in what is left of the page. Where that isn't enough, the build says so
+  // rather than carry the drawing over to another page.
+  const partArt = (where) => {
+    const margins = partMargins(theme) ?? theme.margins;
+    const art = ornament(theme.part, PART_ART_PART * (theme.trim.height_in - margins.top_in - margins.bottom_in) * 72, margins);
+    if (!art) return null;
+    return `#v(${pt(2 * theme.part.caption_space_before_pt)})\n#block(height: 1fr, width: 100%, layout(room => {\n  assert(room.height >= ${pt(art.height - 0.5)}, message: ${str(`There is no room for the drawing under the title of “${where}”. Make the drawing narrower.`)})\n  align(center + top, ${drawnOrnament(art)})\n}))`;
+  };
+
   // --- headings ---
   const align = theme.title.align;
   const upperIf = (on, text) => (on ? `upper(${str(text)})` : str(text));
@@ -483,6 +571,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   // What each line is set in is noted, so that its characters are checked against its font.
   function stack(lines, { before, after, where, wholeLines }) {
     const set = lines.map((line, i) => {
+      if (line.art) return artBlock(line.art, align, i === 0 ? before : line.before ?? 0, i === lines.length - 1 ? after : 0);
       uses(line.job, line.italic ? 'italic' : 'regular', line.caps ? String(line.text).toUpperCase() : line.text, where);
       const spec = lineLook({ size: line.size, font: fonts[line.job], color: line.color, italic: line.italic ?? false, tracking: line.tracking ?? 0, before: i === 0 ? before : line.before ?? 0, after: i === lines.length - 1 ? after : 0, ...(line.pitch ? { pitch: line.pitch } : {}), ...(line.align ? { align: line.align } : {}) });
       return `#styled(${spec})[#${upperIf(line.caps, line.text)}]`;
@@ -504,7 +593,9 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     if (label) lines.push({ text: label, job: 'subtitle', size: theme.chapterLabel.size_pt, color: theme.chapterLabel.color, caps: theme.chapterLabel.uppercase, tracking: theme.chapterLabel.letter_spacing_pt });
     if (section.title) lines.push({ ...titleLine(section.title, theme.title.size_pt), before: label ? theme.chapterLabel.space_after_pt : 0 });
     if (section.subtitle) lines.push(subtitleLine(section.subtitle));
-    if (theme.opener.ornament) lines.push(markLine(theme.opener.ornament));
+    // A drawing under the title takes the place of the mark made of characters.
+    if (openerArt) lines.push({ art: openerArt, before: theme.subtitle.space_before_pt });
+    else if (theme.opener.ornament) lines.push(markLine(theme.opener.ornament));
     return lines.length ? stack(lines, { before: theme.title.space_before_pt, after: theme.title.space_after_pt, where, wholeLines: true }) : '';
   }
 
@@ -558,6 +649,14 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
       lines.push(marker(section, section.title), heading(1, section.title), stack(parts, { before: theme.part.space_before_pt, after: theme.part.space_after_pt, where: section.title, wholeLines: false }));
       if (theme.part.caption) lines.push(`#styled(${captionLook})[${run(theme.part.caption)}]`);
       lines.push(markEnd(section));
+      // After the mark: the drawing fills what is left of the page, and nothing must follow it onto another.
+      const art = partArt(section.title || section.id);
+      if (art) lines.push(art);
+      const wider = partMargins(theme);
+      if (wider) {
+        const turns = lines.findIndex((line) => line.startsWith('#mark('));
+        lines.splice(turns, lines.length - turns, `#page(margin: (inside: ${inch(wider.inside_in)}, outside: ${inch(wider.outside_in)}, top: ${inch(wider.top_in)}, bottom: ${inch(wider.bottom_in)}))[\n${lines.slice(turns).join('\n')}\n]`);
+      }
       out.push(lines.join('\n'));
     } else if (section.type === 'chapter' || AS_CHAPTERS.has(section.kind)) {
       listedTitle(section.title);
@@ -598,4 +697,4 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   return { source: `${out.join('\n\n')}\n`, units, notes: [...new Set(notes)], fontFamilies: [...used], uses: [...fontUse.values()] };
 }
 
-module.exports = { generateTypst, splitContent, str, tie };
+module.exports = { HEAD_GAP_PT, LINE_TOP_EM, generateTypst, splitContent, str, tie };

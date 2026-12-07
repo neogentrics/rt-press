@@ -9,7 +9,8 @@ const { openBookFile } = require('../import/open');
 const { compareLayouts, layoutOf } = require('./layout');
 const { countWords, textOfNode } = require('../../shared/book-model');
 const { changeKeepList } = require('../../shared/keep-list');
-const { designOf, sameDesign } = require('../../shared/book-themes');
+const { DRAWINGS, designOf, sameDesign } = require('../../shared/book-themes');
+const { DrawingError, MAX_BYTES, readDrawing } = require('../artwork/svg');
 const { BOOK_LANGUAGES } = require('../../shared/languages');
 const { BUNDLED } = require('../../shared/font-catalog');
 const computerFonts = require('../typeset/computer-fonts');
@@ -20,6 +21,16 @@ const { ThemeShelf } = require('./theme-shelf');
 const { PAPER_NAMES, choices, limitsFor, validateSettings, withDefaultSettings } = require('./settings');
 
 const SHOWN_ISSUES = 25;
+
+// Where a drawing can go: the setting that takes it, its name's, and the setting that puts it to use.
+const ART_SLOTS = Object.freeze({
+  frame: { art: 'frame_art', name: 'frame_art_name', use: { frame_style: 'drawing' } },
+  part: { art: 'frame_part_art', name: 'frame_part_art_name', use: { frame_part_style: 'drawing' } },
+  scene: { art: 'scene_art', name: 'scene_art_name', use: { scene_art_use: true } },
+  opener: { art: 'opener_art', name: 'opener_art_name', use: { opener_art_use: true } },
+  'part-art': { art: 'part_art', name: 'part_art_name', use: { part_art_use: true } },
+});
+const kept = (settings) => Object.fromEntries(DRAWINGS.flatMap(({ art, name }) => [[art, settings[art]], [name, settings[name]]]));
 
 // The Word files in a folder, in chapter order: by the last number in each name where every file has one, otherwise by name.
 function chapterFiles(folder) {
@@ -262,8 +273,9 @@ class Session {
     return this.state();
   }
 
+  // The drawings are only changed by choosing them: settings that don't name one keep the one there is.
   setSettings(settings) {
-    const merged = withDefaultSettings(settings);
+    const merged = withDefaultSettings({ ...kept(this.settings), ...settings });
     const problems = validateSettings(merged);
     if (problems.length) return { error: problems.map((p) => p.message).join('. '), problems };
     this.settings = merged;
@@ -354,7 +366,27 @@ class Session {
   applyBookTheme(id) {
     const theme = this.themes.get(id);
     if (!theme) return { error: 'That book theme is not here.' };
-    return this.setSettings({ ...this.settings, ...theme.design, book_theme: id });
+    // A theme with no drawing of its own leaves the author's where it is, unused, to be chosen again.
+    const design = { ...theme.design };
+    for (const { art, name } of DRAWINGS) if (!design[art]) [design[art], design[name]] = [this.settings[art], this.settings[name]];
+    return this.setSettings({ ...this.settings, ...design, book_theme: id });
+  }
+
+  // Reads a drawing for one of the places a drawing can go, and puts it there. A drawing Press can't draw, or that doesn't
+  // fit, is refused with why, and nothing changes.
+  chooseArt(slot, file) {
+    const place = Object.hasOwn(ART_SLOTS, slot) ? ART_SLOTS[slot] : null;
+    if (!place) return { error: 'There is nowhere for that drawing to go.' };
+    let text;
+    try {
+      // Far more than a drawing may be, so that a large picture is still read and told that it isn't one.
+      if (fs.statSync(file).size > 64 * MAX_BYTES) throw new DrawingError('That file is too large to be a drawing for a page.');
+      text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '');
+      readDrawing(text);
+    } catch (error) {
+      return { error: error instanceof DrawingError ? error.message : `That file can’t be read: ${error.message}` };
+    }
+    return this.setSettings({ ...this.settings, ...place.use, [place.art]: text, [place.name]: path.basename(file).replace(/[\u0000-\u001f]/g, '').slice(0, 255) });
   }
 
   saveBookTheme(name) {

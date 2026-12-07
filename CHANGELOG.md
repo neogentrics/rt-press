@@ -7,6 +7,28 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-07
+
+**Page frames and ornaments.** Not verified: KDP's previewer has seen no framed file, no framed page has been seen in print,
+and no 1.1.0 installer has been run by hand.
+
+### Added
+- **Page frames**, on the *Interior* tab under *Page frame*: one line, two lines or corners, with the line's thickness, the
+  distance from the spine and from the other edges, and a switch for blank pages. Left-hand and right-hand pages mirror each
+  other, the margins widen as far as the words need, and the build says when the frame set the inside margin. See
+  [the design](docs/design/frames.md).
+- **Frames from your own drawing** (SVG), for the whole book, Part pages or both. Press draws it in black, makes every line
+  at least KDP's 0.75 pt, keeps the words inside the space it leaves, mirrors it on left-hand pages unless told not to, and
+  refuses what it can't check, such as a picture, saying why.
+- **Part pages can have a frame of their own**, or none, whatever the other pages have.
+- **Ornaments from your own drawing** (SVG): at scene breaks and under chapter titles in place of the characters, and under
+  the title on Part pages. Each is set at the width you choose with its own shape kept, in black, with no line under 0.75 pt.
+- **Customize Theme**: your own accent, panel and background colours and fonts for the window, from the theme button,
+  *Preferences* or the *View* menu. It works with every look, and a panel colour that couldn't be read under all of them is
+  refused. Themes you save, or load from a file, are kept once in the Recon Towers shared folder. No other app reads them
+  yet. Your book's pages aren't touched. See [the design](docs/design/customize-theme.md).
+- **The margin checks measure a line to its full thickness**, not along its middle. No book made by 1.0 draws a line.
+
 ### Changed
 - **Twenty-six window themes**, from the ten: the suite's shared themes v0.4.0 add sixteen. The theme button, *Preferences*
   and *View → Theme* list them under headings, the ten first, and the theme button shows each one's colours. A theme the
@@ -15,6 +37,8 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ### Fixed
 - **View → Theme ticks only the theme you chose.** In 1.0.0, opening the menu also ticked *Follow System* and others.
+- **The status line can be read under Glass in Sepia and Blue.** The toolbar's shadow fell on it, and a message such as
+  *The settings changed* measured 4.35 to 4.47 to 1, where 4.5 is needed. 1.0.0 and 1.0.1 have the fault.
 
 ## [1.0.1] - 2026-12-04
 
@@ -270,7 +294,8 @@ pre-release for testing, unsigned, with installers for Windows, Mac and Linux.
 - **The file KDP gets**, with the bleed trimmed from the inside edge and the checks Press can make run on the finished file.
 - **Steering a page**, with limits.
 
-[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/neogentrics/rt-press/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/neogentrics/rt-press/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/neogentrics/rt-press/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.2...v1.0.0
 [1.0.0-beta.2]: https://github.com/neogentrics/rt-press/compare/v1.0.0-beta.1...v1.0.0-beta.2

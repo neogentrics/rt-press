@@ -2,6 +2,7 @@
 // to, Help Center, tutorial, About, Preferences and updates). The menus live in the main process and send their commands here.
 import { openAbout } from './about.js';
 import { createAppearance } from './appearance.js';
+import { openCustomize } from './customize.js';
 import { turnsReport } from './turns-report.js';
 import { pageRanges } from '../shared/page-ranges.js';
 import { PAPERS, isLargeTrim, pageLimits } from '../shared/print-rules.js';
@@ -27,6 +28,7 @@ const numbers = (n) => n.toLocaleString(translator.lang);
 
 // The window's theme and look: light or dark, and the suite's own themes and looks when this build carries them.
 const appearance = createAppearance({
+  customize: () => openCustomize(appearance),
   changed: (next) => {
     const button = $('btn-theme');
     if (button) button.hidden = !next.themes.length;
@@ -77,6 +79,8 @@ const CONTROLS = [
   ['chapter_label', 'chapter-label', 'value'], ['title_align', 'title-align', 'value'], ['title_caps', 'title-caps', 'checked'], ['subtitle_italic', 'subtitle-italic', 'checked'],
   ['title_scale', 'title-scale', 'number'], ['title_sink', 'title-sink', 'number'], ['title_gap', 'title-gap', 'number'], ['opener_ornament', 'opener-ornament', 'value'],
   ['running_heads', 'running-heads', 'value'], ['head_style', 'head-style', 'value'],
+  ['frame_style', 'frame-style', 'value'], ['frame_weight_pt', 'frame-weight', 'number'], ['frame_spine_in', 'frame-spine', 'number'], ['frame_edge_in', 'frame-edge', 'number'], ['frame_on_blank', 'frame-on-blank', 'checked'], ['frame_part_style', 'frame-part', 'value'], ['frame_art_mirror', 'frame-mirror', 'checked'],
+  ['scene_art_use', 'scene-art-use', 'checked'], ['scene_art_width_in', 'scene-art-width', 'number'], ['opener_art_use', 'opener-art-use', 'checked'], ['opener_art_width_in', 'opener-art-width', 'number'], ['part_art_use', 'part-art-use', 'checked'], ['part_art_width_in', 'part-art-width', 'number'],
   ['language', 'language', 'value'], ['hyphenate', 'hyphenate', 'checked'], ['titles_on_right', 'titles-on-right', 'checked'], ['end_blank_even', 'end-blank-even', 'checked'],
   ['blank_folios', 'blank-folios', 'checked'], ['dash_stays', 'dash-stays', 'checked'],
   ['bleed', 'bleed', 'checked'], ['title_page', 'title-page', 'checked'], ['contents', 'contents', 'checked'], ['page_turns', 'page-turns', 'value'], ['even_bottoms', 'even-bottoms', 'checked'],
@@ -349,6 +353,7 @@ function showSettings() {
     if (kind === 'checked') $(id).checked = s[key];
     else put(id, s[key]);
   }
+  showFrame();
   showBookThemes();
   put('pin-pages', s.pin_pages ?? '');
   put('inside-margin', s.inside_in ?? '');
@@ -357,6 +362,49 @@ function showSettings() {
   if (l) notes.push(l.custom ? `Press holds this custom size to ${l.min} to ${l.max} pages: KDP publishes no limits for it, and its previewer has the last word.` : `KDP takes ${l.min} to ${l.max} pages at this trim and paper.`);
   if (isLargeTrim(s.trim.width_in, s.trim.height_in)) notes.push('This is a large trim size, which costs more to print.');
   $('limits').replaceChildren(...notes.flatMap((note) => [h('span', null, note), ' ']));
+}
+
+// A frame's own settings show once there is a frame to set. This follows the box itself, so they show at once, and stay while
+// a choice that can't be had is being put right.
+function showFrame() {
+  const [style, part] = [$('frame-style').value, $('frame-part').value];
+  // Part pages alone may have one.
+  $('frame-more').hidden = style === 'none' && ['same', 'none'].includes(part);
+  const used = [style, part === 'same' ? style : part];
+  $('frame-weight-row').hidden = !used.some((one) => ['line', 'double', 'corners'].includes(one));
+  for (const id of ['frame-mirror-row', 'frame-drawing-hint']) $(id).hidden = !used.includes('drawing');
+  showDrawings();
+}
+
+// The places a drawing goes: what puts it to use, a list or a box to tick; what shows once it is in use; its button, its name
+// and its setting.
+const listed = (list, box, slot, setting) => ({ slot, setting, chosen: list, wanted: () => $(list).value === 'drawing', more: `${box}-drawing`, button: `${box}-drawing-choose`, name: `${box}-drawing-name` });
+const ticked = (box, slot, setting) => ({ slot, setting, chosen: `${box}-use`, wanted: () => $(`${box}-use`).checked, more: `${box}-more`, button: `${box}-choose`, name: `${box}-name` });
+const DRAWING_SLOTS = [listed('frame-style', 'frame', 'frame', 'frame_art'), listed('frame-part', 'part', 'part', 'frame_part_art'), ticked('scene-art', 'scene', 'scene_art'), ticked('opener-art', 'opener', 'opener_art'), ticked('part-art', 'part-art', 'part_art')];
+
+function showDrawings() {
+  for (const place of DRAWING_SLOTS) {
+    $(place.more).hidden = !place.wanted();
+    $(place.name).textContent = state.settings[`${place.setting}_name`];
+  }
+}
+
+// Asking for a drawing where there is none yet asks for the file at once; there is nothing to save until it is chosen.
+function drawingWanted(place) {
+  showFrame();
+  if (place.wanted() && !state.settings[place.setting]) chooseDrawing(place.slot);
+  else saveSettings();
+}
+
+async function chooseDrawing(slot) {
+  const mine = (saves += 1);
+  const result = await window.rtPress.chooseDrawing(slot);
+  if (mine !== saves) return;
+  if (result.cancelled || result.error) showSettings();
+  if (result.cancelled) return;
+  if (result.error) return showSettingsError(result);
+  $('settings-error').hidden = true;
+  takeState(result);
 }
 
 // ---- the book ----
@@ -450,6 +498,7 @@ function showBuild(build) {
     if (name) sentences.push(`No paragraph look is called “${name}”, so those paragraphs are set as ordinary text.`);
   }
   if (build.margins?.from === 'page-count') sentences.push(`Inside margin: ${build.margins.inside_in} in, from the page count.`);
+  if (build.margins?.from === 'frame') sentences.push(`Inside margin: ${build.margins.inside_in} in, to clear the frame.`);
   if (r?.kept?.length) sentences.push(`Left split on purpose: ${r.kept.length}.`);
   const uneven = build.even ? build.even.running - build.even.onLine : 0;
   if (build.even?.running > 0) sentences.push(uneven ? `Pages that carry on but end above or below the bottom line: ${uneven} of ${build.even.running}.` : 'Every page that carries on ends on the same line.');
@@ -645,15 +694,16 @@ async function saveSettings() {
   const mine = (saves += 1);
   const result = await window.rtPress.setSettings(readSettings());
   if (mine !== saves) return;
-  if (result.error) {
-    $('settings-error').hidden = false;
-    $('settings-error').replaceChildren(...(result.problems?.map((p) => p.message) ?? [result.error]).flatMap((message) => [h('span', null, message), ' ']));
-    // It stands under the trim and paper, which may be out of sight when the change was made further down.
-    $('settings-error').scrollIntoView({ block: 'nearest' });
-    return;
-  }
+  if (result.error) return showSettingsError(result);
   $('settings-error').hidden = true;
   takeState(result);
+}
+
+function showSettingsError(result) {
+  $('settings-error').hidden = false;
+  $('settings-error').replaceChildren(...(result.problems?.map((p) => p.message) ?? [result.error]).flatMap((message) => [h('span', null, message), ' ']));
+  // It stands under the trim and paper, which may be out of sight when the change was made further down.
+  $('settings-error').scrollIntoView({ block: 'nearest' });
 }
 
 async function saveDetails() {
@@ -764,9 +814,10 @@ const COMMANDS = {
   tutorial: () => tour.offer(),
   'check-updates': () => checkForUpdates(info.version),
   about: openAbout,
+  'customize-theme': () => openCustomize(appearance),
 };
 // These open a window of their own, so they work while another is open; the rest wait until it is closed.
-const OVER_A_DIALOG = new Set(['preferences', 'go-to', 'command-palette', 'help-center', 'about', 'check-updates', 'tutorial']);
+const OVER_A_DIALOG = new Set(['preferences', 'go-to', 'command-palette', 'help-center', 'about', 'check-updates', 'tutorial', 'customize-theme']);
 
 function run(command) {
   if (dialogOpen() && !OVER_A_DIALOG.has(command)) return;
@@ -784,6 +835,10 @@ function wire() {
   }
   for (const id of ['title', 'subtitle', 'author']) $(id).addEventListener('change', saveDetails);
   $('pages-open').addEventListener('click', () => run('book-pages'));
+  for (const place of DRAWING_SLOTS) {
+    $(place.chosen).addEventListener('change', () => drawingWanted(place));
+    $(place.button).addEventListener('click', () => chooseDrawing(place.slot));
+  }
   $('leave-out-empty').addEventListener('click', leaveOutEmpty);
   $('book-theme').addEventListener('change', () => chooseBookTheme($('book-theme').value));
   $('theme-save').addEventListener('click', saveTheme);
@@ -805,7 +860,8 @@ function wire() {
       saveSettings();
     });
   }
-  for (const id of ['paper', 'pin-pages', 'inside-margin', ...CONTROLS.map(([, control]) => control)]) {
+  // What can ask for a drawing saves for itself, above.
+  for (const id of ['paper', 'pin-pages', 'inside-margin', ...CONTROLS.map(([, control]) => control)].filter((id) => !DRAWING_SLOTS.some((place) => place.chosen === id))) {
     if ($(id).matches('input[type="text"], input[type="number"]')) {
       $(id).addEventListener('input', () => typedIn.add($(id)));
       $(id).addEventListener('change', () => typedIn.delete($(id)));

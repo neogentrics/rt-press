@@ -19,7 +19,8 @@ const { typesetBook } = require('../typeset/typeset-book');
 const { BLEED_IN } = require('../../shared/print-rules');
 const { BOOK_LANGUAGES, bookLanguage, knownLanguage } = require('../../shared/languages');
 const { curlBook } = require('./book-quotes');
-const { automaticInside, themeFromSettings, validateSettings, withDefaultSettings } = require('./settings');
+const { clearOf } = require('../artwork/frame-art');
+const { anyFrame, automaticInside, frameCrowds, themeFromSettings, validateSettings, withDefaultSettings } = require('./settings');
 
 const PREVIEW_PPI = 80;
 
@@ -129,8 +130,16 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
   // wider one: a wider margin can only make the book longer, so this ends.
   const automatic = settings.inside_in === null;
   const themeFor = (pages) => themeFromSettings(settings, { pages, capHeights: found.capHeights, details: heads });
+  // Whether a count of pages asks for more at the spine than `was` gives: a wider inside margin, or a frame further in.
+  const asksMore = (next, was) => next.margins.inside_in > was.margins.inside_in || next.frame.spine_in > was.frame.spine_in;
+  // An inside margin the author set is never widened: where a frame needs more, the build says how much.
+  const crowded = (theme) => {
+    const needed = frameCrowds(settings, theme);
+    return needed === null ? null : { ok: false, reason: 'settings', messages: `The frame needs an inside margin of at least ${needed} in. Set one that wide, or leave it empty to take it from the page count.` };
+  };
   if (quick) {
     const draft = themeFor(settings.pin_pages ?? assumePages);
+    if (crowded(draft)) return crowded(draft);
     const set = await typesetBook({ ...common, theme: draft, workDir: path.join(workDir, 'set'), output: path.join(workDir, 'draft.pdf'), bleed_in: 0, timestamp });
     if (!set.ok) return { ok: false, reason: 'typesetter', messages: set.messages };
     const pictures = await renderPages({ input: path.join(workDir, 'set', 'book.typ'), outDir: path.join(workDir, 'preview'), fontPaths: found.fontPaths, embeddedFonts: false, ppi: PREVIEW_PPI, resourcesPath });
@@ -138,17 +147,19 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
     return { ok: true, quick: true, pages: set.pages, units: set.units, preview: { dir: path.join(workDir, 'preview'), files: pictures.files } };
   }
   let theme = themeFor(settings.pin_pages ?? 24);
-  if (automatic && !settings.pin_pages) {
+  if ((automatic || anyFrame(theme.frame.style, theme.part.frame)) && !settings.pin_pages) {
     const t0 = Date.now();
     onStep('Counting the pages');
     for (let attempt = 0; attempt < 6; attempt += 1) {
       const counted = await typesetBook({ ...common, theme, workDir: path.join(workDir, 'count'), output: path.join(workDir, 'count.pdf'), bleed_in: 0, timestamp });
       if (!counted.ok) return { ok: false, reason: 'typesetter', messages: counted.messages };
-      if (automaticInside(counted.pages) <= theme.margins.inside_in) break;
-      theme = themeFor(counted.pages);
+      const next = themeFor(counted.pages);
+      if (!asksMore(next, theme)) break;
+      theme = next;
     }
     timings.count = Date.now() - t0;
   }
+  if (crowded(theme)) return crowded(theme);
 
   // Everything that depends on the margin: the repair, the even bottoms and the pages themselves.
   const setPages = async () => {
@@ -207,8 +218,9 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
 
   let pages = await setPages();
   // Letting pages be added can carry a book into the next band of KDP's table. Then it is set again with that band's margin.
-  for (let again = 0; again < 2 && automatic && pages.raw.ok && automaticInside(pages.raw.pages) > theme.margins.inside_in; again += 1) {
+  for (let again = 0; again < 2 && pages.raw.ok && !settings.pin_pages && asksMore(themeFor(pages.raw.pages), theme); again += 1) {
     theme = themeFor(pages.raw.pages);
+    if (crowded(theme)) return crowded(theme);
     pages = await setPages();
   }
   const { raw, steers, repair, even, splitWords } = pages;
@@ -222,7 +234,9 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
 
   onStep('Checking the file');
   const t2 = Date.now();
-  const report = runChecks(finished.data, { format: settings.format, trim: settings.trim, paper: settings.paper, bleed: settings.bleed });
+  const frameRoom = theme.frame.style === 'drawing' ? (recto) => clearOf(theme.frame, theme.trim, recto) : null;
+  const foot_in = theme.frame.style !== 'none' ? theme.margins.bottom_in : 0;
+  const report = runChecks(finished.data, { format: settings.format, trim: settings.trim, paper: settings.paper, bleed: settings.bleed, foot_in, frameRoom });
   timings.check = Date.now() - t2;
 
   // The preview is set without bleed so the pages show the trim; the pages fall the same way, because margins are measured
@@ -246,7 +260,8 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
     repair,
     even,
     fonts: found.fonts,
-    margins: { inside_in: theme.margins.inside_in, from: automatic ? 'page-count' : 'own' },
+    // What set the inside margin: the author, a frame that needed more than the page count gives, or the page count.
+    margins: { inside_in: theme.margins.inside_in, from: !automatic ? 'own' : theme.frame.style !== 'none' && theme.margins.inside_in > automaticInside(raw.pages) ? 'frame' : 'page-count' },
     checks: [...report.results, ...houseChecks({ book, units: raw.units, splitWords })].map(({ id, title, ok, advice, house, summary, parts, pages: at, findings }) => ({ id, title, ok, summary, parts, pages: at, findings: findings ?? [], ...(advice ? { advice } : {}), ...(house ? { house } : {}) })),
     ready: report.ok,
     preview: pictures.ok ? { dir: previewDir, files: pictures.files } : null,
