@@ -41,7 +41,7 @@ async function withApp(chapters, title, work) {
   const app = await electron.launch({
     executablePath: packaged ?? require('electron'),
     args: [...(packaged ? [] : [root]), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
-    env: { ...environment, RTPRESS_USER_DATA: path.join(base, 'profile'), XDG_CONFIG_HOME: path.join(base, 'config'), NMR_LINK_DIR: path.join(base, 'shared'), RTPRESS_DISABLE_UPDATES: '1', RTPRESS_TEST_PICK_FOLDER: chapters },
+    env: { ...environment, RTPRESS_USER_DATA: path.join(base, 'profile'), XDG_CONFIG_HOME: path.join(base, 'config'), NMR_LINK_DIR: path.join(base, 'shared'), RTPRESS_DISABLE_UPDATES: '1', RTPRESS_TEST_PICK_FOLDER: chapters, RTPRESS_TEST_PICK_DRAWING: path.join(base, 'drawing.txt') },
   });
   try {
     console.log(`Photographing RT Press ${await app.evaluate(({ app: running }) => `${running.getVersion()}${running.isPackaged ? ', packaged' : ', from the source'}`)}`);
@@ -54,7 +54,7 @@ async function withApp(chapters, title, work) {
     await window.fill('#title', title);
     await window.fill('#author', 'A. Writer');
     await window.locator('#author').blur();
-    await work(window);
+    await work(window, (drawing) => fs.writeFileSync(path.join(base, 'drawing.txt'), path.join(root, 'test', 'fixtures', 'art', drawing)));
   } finally {
     await app.close();
     fs.rmSync(base, { recursive: true, force: true });
@@ -143,6 +143,50 @@ const built = (window, ready) => window.waitForSelector(`#results-title:has-text
     await window.waitForFunction(() => document.getElementById('spread-label').textContent.includes('4–5') && ['page-left', 'page-right'].every((id) => document.getElementById(id).complete && document.getElementById(id).naturalWidth > 0));
     await settle();
     await shot(window.locator('.spread'), 'spread-text');
+  });
+  // Page frames: two ruled lines on facing pages, then a drawn frame and ornament (the tests' made-up artwork) at a chapter's opening.
+  await withApp(madeUp(5, 30), 'The Lantern Road', async (window, choose) => {
+    // After a change to the settings the last result is still on screen, so wait for this build to start and then to end.
+    const rebuild = async () => {
+      await window.click('#build');
+      await window.waitForFunction(() => document.getElementById('export').disabled);
+      await window.waitForFunction(() => !document.getElementById('export').disabled, null, { timeout: 180000 });
+      await built(window, 'Ready to save');
+    };
+    const spread = async (name) => {
+      await rebuild();
+      await window.fill('#goto', '1');
+      await window.locator('#goto').blur();
+      await window.fill('#goto', '4');
+      await window.locator('#goto').blur();
+      await window.waitForFunction(() => document.getElementById('spread-label').textContent.includes('4–5') && ['page-left', 'page-right'].every((id) => document.getElementById(id).complete && document.getElementById(id).naturalWidth > 0));
+      await settle();
+      await shot(window.locator('.spread'), name);
+    };
+    await window.click('#tab-interior');
+    await window.click('#frame-box summary');
+    await window.selectOption('#frame-style', 'double');
+    await settle();
+    await window.locator('#frame-box').scrollIntoViewIfNeeded();
+    await shot(window.locator('.side'), 'frame-settings');
+    await spread('frame-lines');
+    choose('frame.svg');
+    await window.selectOption('#frame-style', 'drawing');
+    await window.waitForFunction(() => document.getElementById('frame-drawing-name').textContent.includes('frame'));
+    choose('ornament.svg');
+    await window.click('#openers-box summary');
+    await window.check('#opener-art-use');
+    await window.waitForFunction(() => document.getElementById('opener-art-name').textContent.includes('ornament'));
+    await rebuild();
+    await window.fill('#goto', '3');
+    await window.locator('#goto').blur();
+    await window.waitForFunction(() => ['page-left', 'page-right'].every((id) => document.getElementById(id).complete) && document.getElementById('page-right').naturalWidth > 0);
+    await settle();
+    await shot(window.locator('.spread'), 'frame-opener');
+    await run(window, 'customize-theme');
+    await window.waitForSelector('#customize-title');
+    await settle();
+    await shot(window, 'customize');
   });
   console.log(`Pictures are in ${out}`);
 })().catch((error) => {

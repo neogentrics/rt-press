@@ -38,6 +38,14 @@ books.
 <td><img src="docs/screenshots/checks.png" alt="The whole list of checks after a build, all passed, each with what it found, such as the page size, the fonts and the margins"><br><b>Every check, and what it found.</b> Open the list to see what was read in the finished file.</td>
 </tr>
 <tr>
+<td><img src="docs/screenshots/frame-lines.png" alt="Two facing pages of text, each inside a frame of two ruled lines that stands further from the spine than from the other edges"><br><b>Page frames.</b> One line, two lines or corners, mirrored on facing pages and kept clear of the spine.</td>
+<td><img src="docs/screenshots/frame-opener.png" alt="A chapter's first page inside a drawn frame with curls in its corners, with an ornament under the title, beside a blank page that carries the same frame"><br><b>Your own drawing.</b> A frame and an ornament from your SVG, in black, on blank pages too if you like.</td>
+</tr>
+<tr>
+<td><img src="docs/screenshots/frame-settings.png" alt="The Page frame group on the Interior tab: the frame, the frame on Part pages, line thickness, distances from the spine and the other edges, and a box for blank pages"><br><b>Set to your measure.</b> Choose the line, how far it stands in, and what Part pages carry.</td>
+<td><img src="docs/screenshots/customize.png" alt="The Customize theme box: accent, panel and background colours, a text font, a heading font, and saving or loading your own themes"><br><b>Your own theme.</b> Choose the window's colours and fonts, and save them by name.</td>
+</tr>
+<tr>
 <td><img src="docs/screenshots/checks-fail.png" alt="The result for a book that is too short: the page count is marked as failed, and the whole list of checks is one click away"><br><b>Checked, not hoped.</b> Every check reads the finished file. A book that breaks a rule can't be saved.</td>
 <td><img src="docs/screenshots/page-turns.png" alt="The page turn report: sentences left split on purpose and sentences moved to the next page, each with its page and a button"><br><b>Every move on record.</b> What was moved, what couldn't be, and a list of the turns you keep for suspense.</td>
 </tr>
@@ -55,7 +63,7 @@ books.
 </tr>
 </table>
 
-*The pictures are of RT Press 1.0.0, the published Linux build, with made-up books.*
+*The pictures are of RT Press 1.1.0, run on Linux from its release tag, with made-up books. The drawn frame and ornament are made-up artwork from the tests.*
 
 ## Download
 
