@@ -51,6 +51,13 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 ## Where it stands
 
+**The next release, whatever its number, carries both of these. Neither is started.**
+
+- **`recon-theme` v0.5.0** (the owner's rule, 8 December 2026): buttons that stand apart in every theme and look, and
+  Crystal, a fourth look. `theme/buttons.css` is linked after Press's own styles and the looks, and Press's own button
+  class names are checked against it. Details are in RT Markdown Reader's `docs/app-suite.md`, *Theme v0.5.0*.
+- **The suite's shared update card**, from `recon-core` v0.2.0 (`update-notice/README.md`).
+
 As of 30 November 2026. **1.0.0, the first stable release, is a book's whole interior for KDP.**
 [1.0.0](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0) follows two betas the owner tested on Windows, the
 second with a full-length book: it was imported and built, all 21 checks passed, and the saved file had its fonts and no
