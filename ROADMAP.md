@@ -58,6 +58,15 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
   class names are checked against it. Details are in RT Markdown Reader's `docs/app-suite.md`, *Theme v0.5.0*.
 - **The suite's shared update card**, from `recon-core` v0.2.0 (`update-notice/README.md`).
 
+**Two of the owner's ideas wait until after the suite's alphas. They are plans only: nothing is built, and nothing starts until
+the owner says.** Both need the apps to find each other when closed, which goes in `recon-core` once. Details are in RT
+Markdown Reader's `docs/app-suite.md`, *Two ideas for after the alphas*.
+
+- **Link-all on first launch.** Press, finding other installed Recon Towers apps it isn't linked to, asks once whether to
+  link them all. Each link is still confirmed in the app being linked, never silently.
+- **"Open in Recon Media Player" and "Open in Recon Photos"**, shown only when that app is installed, for the pictures
+  Press makes. Otherwise the file opens in whatever the system uses. Press needs neither app, and waits until both are at 1.0.
+
 As of 30 November 2026. **1.0.0, the first stable release, is a book's whole interior for KDP.**
 [1.0.0](https://github.com/neogentrics/rt-press/releases/tag/v1.0.0) follows two betas the owner tested on Windows, the
 second with a full-length book: it was imported and built, all 21 checks passed, and the saved file had its fonts and no
