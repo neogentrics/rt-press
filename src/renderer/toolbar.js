@@ -1,7 +1,8 @@
 // The toolbar: icon buttons for what is done most, each with a name that shows on hover and is read out by a screen reader.
 // Everything else is in the menus, and every command can be found by name from Go to. The layout is RT Markdown Reader's. The
-// theme button shows once the themes on offer are known; the Apps status joins when it is built.
+// theme button shows once the themes on offer are known; the Apps status is last, as in the other apps.
 import { prettyShortcut } from '../shared/palette.js';
+import { createAppsButton } from './apps-panel.js';
 import { $, h } from './dom.js';
 import { icon } from './icons.js';
 
@@ -24,5 +25,6 @@ export function drawToolbar({ platform, run }) {
       button('tb-goto', 'Go to…', 'CmdOrCtrl+K', 'search', 'go-to'),
       h('button', { type: 'button', id: 'btn-theme', class: 'tool tb-btn', title: 'Theme & layout', 'aria-label': 'Theme and layout', popovertarget: 'theme-menu', hidden: true }, icon('theme')),
       button('tb-prefs', 'Preferences', 'CmdOrCtrl+,', 'preferences', 'preferences'),
-      button('tb-help', 'Help Center', 'F1', 'help', 'help-center')));
+      button('tb-help', 'Help Center', 'F1', 'help', 'help-center'),
+      createAppsButton()));
 }

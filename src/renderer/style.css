@@ -1124,3 +1124,75 @@ dialog.prefs {
   color: var(--muted);
   overflow-wrap: anywhere;
 }
+
+/* Recon Towers apps: the toolbar's icon with its dot, and the panel it opens (layout from RT Story Tracker). The dot only summarises:
+   its name and the panel say it in words, so colour is never the only signal. */
+.tb-apps {
+  position: relative;
+}
+.apps-dot {
+  position: absolute;
+  inset-inline-end: 0.15rem;
+  inset-block-end: 0.15rem;
+  width: 0.62rem;
+  height: 0.62rem;
+  box-sizing: border-box;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  background: var(--muted);
+}
+.apps-dot[data-dot="green"] {
+  border-color: var(--add-text);
+  background: var(--add-text);
+}
+.apps-dot[data-dot="amber"] {
+  border-color: var(--mark);
+  background: var(--mark);
+  box-shadow: 0 0 0 1.5px var(--muted);
+}
+.apps-dot[data-dot="off"] {
+  border-style: dashed;
+  background: transparent;
+}
+dialog.apps-window {
+  width: min(46rem, 90vw);
+  max-height: calc(100vh - 1rem);
+}
+.apps-off {
+  margin: 0 0 0.7rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+}
+#linked-apps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--rule);
+}
+.app-info {
+  flex: 1 1 18rem;
+  min-width: 0;
+  line-height: 1.45;
+}
+.app-info small {
+  color: var(--text-soft);
+}
+.app-info .app-about,
+.app-info .app-needs,
+.app-info .app-line {
+  display: block;
+}
+.app-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}

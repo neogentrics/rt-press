@@ -1,0 +1,198 @@
+'use strict';
+// This app's side of App Link: the Preferences switch, the keys, and what the Apps panel shows. App Link stays off until the person
+// turns it on, and while it is off nothing listens and nothing is looked for. Finding an app never links it, and nothing here asks on
+// a timer: apps are looked at when the panel is opened, or Refresh is pressed.
+const crypto = require('node:crypto');
+const fs = require('node:fs');
+const path = require('node:path');
+const { APP_ID, APP_NAME, AppLink, LinkError, MIN_PROTOCOL, PROTOCOL, sharedFolder } = require('./app-link');
+const { launchInstalled, readInstalled, validId, writeInstalled } = require('./installed');
+const { SUITE_APPS, appById, linkability, stateOf } = require('../shared/suite-apps');
+
+const LINKS_FILE = 'app-links.bin';
+
+class Linking {
+  // vault is the system's safe store: { available(), seal(text), open(data) }. ask({ id, name }) asks the person, in a window of the
+  // app's own. describe() says what the app is doing, as { state, line }. launchPath is where this app starts from, and is null when
+  // this isn't an installed copy. startApp starts another installed app, and openPage opens a page in the person's browser.
+  constructor({ settings, vault, home, dataDir, folder = dataDir, version, ask, describe = () => ({ state: 'idle' }), launchPath = null, packaged = false, startApp = launchInstalled, openPage = () => {}, platform = process.platform, askMs }) {
+    Object.assign(this, { settings, vault, home, dataDir, version, ask, describe, launchPath, packaged, startApp, openPage, platform, askMs });
+    this.file = path.join(folder, LINKS_FILE);
+    this.server = null;
+  }
+
+  sharedFolder() {
+    return sharedFolder({ home: this.home, packaged: this.packaged });
+  }
+
+  safe() {
+    return Boolean(this.vault.available());
+  }
+
+  // The keys are in the system's safe store and nowhere else. Where there is none there are no keys.
+  load() {
+    if (!this.safe()) return {};
+    try {
+      const saved = JSON.parse(this.vault.open(fs.readFileSync(this.file)));
+      return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+    } catch {
+      return {};
+    }
+  }
+
+  save(links) {
+    if (!this.safe()) throw new LinkError('no_safe_store', 'This computer has no safe place to keep a link.');
+    fs.mkdirSync(path.dirname(this.file), { recursive: true });
+    const temp = `${this.file}.${crypto.randomBytes(4).toString('hex')}.tmp`;
+    const handle = fs.openSync(temp, 'w', 0o600);
+    try {
+      fs.writeSync(handle, this.vault.seal(JSON.stringify(links)));
+      fs.fsyncSync(handle);
+    } finally {
+      fs.closeSync(handle);
+    }
+    fs.renameSync(temp, this.file);
+  }
+
+  // Starts or stops listening to match the switch. Nothing exists while it is off.
+  async apply() {
+    if (!this.settings.values.appLink) {
+      await this.stop();
+      return;
+    }
+    if (this.server) return;
+    const server = new AppLink({
+      folder: this.sharedFolder(),
+      dataDir: this.dataDir,
+      version: this.version,
+      load: () => this.load(),
+      save: (links) => this.save(links),
+      safe: () => this.safe(),
+      ask: this.ask,
+      status: () => this.describe(),
+      askMs: this.askMs,
+    });
+    await server.start();
+    this.server = server;
+  }
+
+  async stop() {
+    const { server } = this;
+    this.server = null;
+    await server?.stop();
+  }
+
+  async setOn(on) {
+    this.settings.save({ appLink: on === true });
+    try {
+      await this.apply();
+      return this.status();
+    } catch {
+      this.settings.save({ appLink: false });
+      return { ...(await this.status()), error: 'App Link couldn’t start.' };
+    }
+  }
+
+  // Says this app is installed, so the other apps can find it while it is closed. It holds no secrets, so it is written whether or not
+  // App Link is on. Nothing connects to anything because of it.
+  registerInstalled() {
+    if (!this.launchPath) return false;
+    try {
+      return writeInstalled(this.sharedFolder(), { id: APP_ID, name: APP_NAME, version: this.version, launch: this.launchPath });
+    } catch {
+      return false;
+    }
+  }
+
+  // What the person sees: every app in the suite, whether it is on this computer, running or linked, and a line about what a linked
+  // app that is running is doing. An app that isn't there is still listed, so it can be got. Something else that left an installed
+  // file is listed too, with no button to start it.
+  async apps() {
+    const rows = new Map();
+    const row = (id, name) => {
+      if (!rows.has(id)) rows.set(id, { id, name, about: '', version: '', installed: false, running: false, linked: false, known: false, canOpen: false, line: '' });
+      return rows.get(id);
+    };
+    for (const app of SUITE_APPS) {
+      if (app.id !== APP_ID) Object.assign(row(app.id, app.name), { about: app.about, known: true });
+    }
+    for (const item of readInstalled(this.sharedFolder())) {
+      if (item.id === APP_ID) continue;
+      Object.assign(row(item.id, item.name), { installed: true, version: item.version, known: item.known, protocol: item.protocol, minProtocol: item.minProtocol });
+    }
+    // Only while App Link is on is anything asked of another app.
+    const running = this.server ? await this.server.found() : [];
+    for (const item of running) {
+      // What a running app says about itself is newer than the file it left, so it wins.
+      Object.assign(row(item.id, item.name), { running: true, version: item.version || rows.get(item.id)?.version || '', protocol: item.protocol, minProtocol: item.minProtocol, accepts: item.accepts });
+    }
+    for (const [id, link] of Object.entries(this.load())) {
+      const found = row(id, link.name);
+      found.linked = true;
+      if (!found.known) found.name = link.name || found.name;
+    }
+    const list = [...rows.values()];
+    for (const item of list) {
+      item.canOpen = item.installed && item.known && !item.running;
+      item.state = stateOf(item);
+      item.canGet = item.known && !item.installed && !item.running;
+      // Whether it can be linked at all: only the protocol and the formats of document decide, never its version number.
+      const fit = item.protocol ? linkability({ mine: { protocol: PROTOCOL, minProtocol: MIN_PROTOCOL, accepts: [] }, theirs: item }) : { ok: true };
+      item.needsUpdate = fit.ok ? '' : fit.who;
+      item.canLink = item.state === 'found' && fit.ok;
+    }
+    await Promise.all(list.filter((item) => item.linked && item.running && this.server).map(async (item) => {
+      try {
+        item.line = (await this.server.statusOf(item.id)).line;
+      } catch {
+        // It didn't say, which is no reason to hide it.
+      }
+    }));
+    const place = (item) => (item.known ? SUITE_APPS.findIndex((app) => app.id === item.id) : SUITE_APPS.length);
+    return list.sort((a, b) => place(a) - place(b) || a.name.localeCompare(b.name));
+  }
+
+  async status() {
+    return { on: this.settings.values.appLink, safe: this.safe(), apps: await this.apps() };
+  }
+
+  // "Get it": opens the app's page on the store. The address comes from the shared list by id, never from the window.
+  getApp(id) {
+    const app = appById(id);
+    if (!app || app.id === APP_ID || !/^https:\/\//.test(app.page)) throw new Error('That app isn’t known.');
+    this.openPage(app.page);
+  }
+
+  async openApp(id) {
+    if (!validId(id)) throw new Error('That app isn’t known.');
+    const entry = readInstalled(this.sharedFolder()).find((item) => item.id === id);
+    if (!entry) throw new Error('That app isn’t installed here.');
+    if (!this.server || !(await this.server.found()).some((item) => item.id === id)) this.startApp(entry);
+    return this.status();
+  }
+
+  async pair(id) {
+    if (!this.server || !validId(id)) throw new Error('Turn on App Link first.');
+    await this.server.pairWith(id);
+    return this.status();
+  }
+
+  // With App Link off there is nobody to tell, so the link is only forgotten here.
+  async unlink(id) {
+    if (validId(id)) {
+      if (this.server) await this.server.unlink(id);
+      else if (Object.hasOwn(this.load(), id)) {
+        const links = this.load();
+        delete links[id];
+        this.save(links);
+      }
+    }
+    return this.status();
+  }
+
+  async close() {
+    await this.stop();
+  }
+}
+
+module.exports = { Linking };
