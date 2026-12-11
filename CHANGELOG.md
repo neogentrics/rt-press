@@ -7,6 +7,15 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+### Added
+- **Crystal, a fourth look** (*View → Look*, and in Preferences): cut and bright, where Glass is frosted. From the suite's
+  shared themes, now at recon-theme v0.5.0.
+
+### Changed
+- **Buttons stand apart from what is behind them** in every theme and every look, Solid included: each takes a colour from
+  across the wheel from the theme's own, and the main button keeps the accent. From recon-theme v0.5.0 (`buttons.css`, which
+  Press now loads after its own styles and after the looks). High Contrast is left alone, as before.
+
 ## [1.1.0] - 2026-12-07
 
 **Page frames and ornaments.** Not verified: KDP's previewer has seen no framed file, no framed page has been seen in print,
