@@ -183,6 +183,7 @@ const OWN = [
   { panel: '#5c5c5c', accent: '#2b8a3e', background: '#000000' },
   { panel: '#808080', accent: '#ffff00', background: '#ffffff' },
   { accent: '#c2255c' },
+  { background: '#000000' },
 ];
 
 const styleOf = (window, selector, property) => window.evaluate(([s, p]) => getComputedStyle(document.querySelector(s)).getPropertyValue(p).trim(), [selector, property]);

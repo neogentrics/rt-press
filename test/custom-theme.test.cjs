@@ -49,8 +49,12 @@ test('Press adds only what its window needs, and nothing for a theme left alone'
   assert.equal(custom.pressCss({}), '');
   assert.match(custom.pressCss({ panel: '#12355b' }), /data-surface\]:not\(\[data-surface="solid"\]\) :is\(\.toolbar, \.tabstrip, \.sidebar\) \{ --text: var\(--heading\)/);
   assert.match(custom.pressCss({ accent: '#2b8a3e' }), /:is\(\.tb-primary, \.big-btn\) \{ background: var\(--accent-fill/, 'little to spare: no gloss');
-  assert.match(custom.pressCss({ accent: '#c2255c' }), /^[^\n]*:is\(button\.primary[^\n]*var\(--accent-fill\)[^\n]*$/, 'enough to spare: the filled buttons take the colour, and the look draws them');
+  assert.match(custom.pressCss({ accent: '#c2255c' }), /^[^\n]*:is\(button\.primary[^\n]*var\(--accent-fill\)[^\n]*\n/, 'enough to spare: the filled buttons take the colour, and the look draws them');
+  assert.doesNotMatch(custom.pressCss({ accent: '#c2255c' }), /tb-primary/, 'enough to spare: the main button keeps its gloss');
   assert.match(custom.pressCss({ background: '#000000' }), /\[data-surface="glass"\] :is\(\.page, dialog, \.popover\)/);
+  assert.match(custom.pressCss({ accent: '#2b8a3e' }), /\[data-surface="crystal"\] :is\(\.seg button\.active, \.row-selected\) \{ background: var\(--accent-fill\)/, 'Crystal: the chosen item is the accent, flat');
+  assert.match(custom.pressCss({ background: '#000000' }), /\[data-surface="crystal"\] \{ --btn-base: var\(--accent\)/, 'Crystal: a background alone leaves the buttons the theme\u2019s accent');
+  assert.doesNotMatch(custom.pressCss({ accent: '#2b8a3e', background: '#000000' }), /--btn-base/);
   assert.match(custom.pressCss({ bodyFont: 'Georgia', headingFont: 'Inter' }), /font-family: "Georgia"[\s\S]*h4\) \{ font-family: "Inter"/);
   for (const rule of custom.pressCss({ panel: '#12355b', accent: '#2b8a3e', background: '#000000' }).split('\n')) assert.match(rule, /:not\(\[data-theme="contrast"\]\)/, 'High Contrast keeps its own');
 });
