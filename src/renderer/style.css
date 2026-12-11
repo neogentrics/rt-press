@@ -910,6 +910,18 @@ dialog.prefs {
 .prefs section p {
   margin-block: 0.45rem;
 }
+/* On a short window (a 1080p laptop at 200% scaling) Preferences closes up a little, so that all of it is in sight without scrolling. */
+@media (max-height: 600px) {
+  .prefs h3 {
+    margin-top: 0.35rem;
+  }
+  .prefs section p {
+    margin-block: 0.15rem;
+  }
+  .prefs .actions {
+    margin-top: 0.4rem;
+  }
+}
 .help-dialog {
   width: min(62rem, calc(100vw - 2rem));
   height: min(40rem, calc(100vh - 3rem));

@@ -1,7 +1,7 @@
 // Preferences (Ctrl+,): one window holds every setting of the app, in sections. Each change takes effect at once, so there is
 // nothing to apply. The book's own settings (edition, trim, type) stay beside the book, because they belong to that book.
 import { LANGUAGES } from '../shared/i18n.js';
-import { announce, openApps } from './apps-panel.js';
+import { announce } from './apps-panel.js';
 import { h, openDialog, toast } from './dom.js';
 
 export async function openPreferences({ run, setLanguage, appearance }) {
@@ -59,8 +59,8 @@ export async function openPreferences({ run, setLanguage, appearance }) {
           h('p', null, h('button', { type: 'button', id: 'prefs-check', onclick: () => { dialog.close(); run('check-updates'); } }, 'Check for Updates…'))),
         h('section', { id: 'prefs-link' },
           h('h3', null, 'Recon Towers apps'),
-          h('label', { class: 'check' }, link, 'Let Recon Towers apps on this computer find this one and link with it'),
-          h('p', null, h('button', { type: 'button', id: 'prefs-apps', onclick: () => { dialog.close(); openApps(); } }, 'Recon Towers apps…'))),
+          // The panel itself is the toolbar's last button.
+          h('label', { class: 'check' }, link, 'Let Recon Towers apps on this computer find this one and link with it')),
         h('section', { id: 'prefs-tutorial' },
           h('h3', null, 'Tutorial'),
           h('p', { class: 'hint' }, 'A hands-on tour with a practice book. Your own book isn’t touched.'),

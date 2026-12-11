@@ -10,6 +10,13 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 ### Added
 - **Crystal, a fourth look** (*View → Look*, and in Preferences): cut and bright, where Glass is frosted. From the suite's
   shared themes, now at recon-theme v0.5.0.
+- **App Link and the Apps panel.** A switch in *Preferences* (off until you turn it on; while it is off nothing listens and no app
+  is looked for) lets the other Recon Towers apps on this computer find RT Press and ask to link. An app that asks is shown to you
+  by name, and nothing links until you click *Link*. A linked app can see a short line about what RT Press is doing, never your
+  book, and RT Press takes no documents from it. The key is kept only in your system's safe store, and where there is none no link
+  is made. The toolbar's *Recon Towers apps* button, with its dot, opens a panel of every app of the suite: linked, found,
+  installed or not installed, with *Open*, *Link* or *Get it*. Finding an app never links it, and nothing is checked in the
+  background. See [App Link in Press](docs/design/app-link.md).
 
 ### Changed
 - **Buttons stand apart from what is behind them** in every theme and every look, Solid included: each takes a colour from

@@ -364,6 +364,18 @@ refused. The build session's choices, open to the owner; the whole design is in 
 - **The shared folder and the theme file are a proposal for the suite:** `themes/` in the App Link folder, one small JSON
   file for each. Nothing in the suite had settled them. **Open: the suite's yes, before 1.1 is released.**
 
+### App Link in Press (11 December 2026, the owner's yes)
+
+✅ Built on the `app-link` branch; the whole design is in [App Link in Press](design/app-link.md). The build session's choices:
+
+- **A key is never kept in memory.** Where there is no system safe store, Press answers `no_safe_store` and asks nobody. RT
+  Markdown Reader and RT Story Tracker keep it until the app closes; the suite's rule says the safe store only.
+- **Nothing listens while the switch is off**, so Press can't ask *Turn on App Link and link?* when an app asks: there is nothing to
+  ask. The panel's *Turn on*, and Preferences, are the ways. **Open, the owner's:** whether to add a short-lived listener after
+  start for that one question.
+- **Link all, the update card and the versions nudge are not built.** None is needed to be found and linked.
+- **An installed file of an app that has gone is left alone,** not deleted: it is the other app's.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind
