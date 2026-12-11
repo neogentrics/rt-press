@@ -51,7 +51,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 ## Where it stands
 
-**The next release, whatever its number, carries all three of these. None is started, and the owner picks the number.**
+**The next release, whatever its number, carries all three of these. The hub proposes shipping it as 1.2.0, with art on the page moving to 1.3 and the sections below renumbering when the owner agrees; the owner can change it.**
 
 - **`recon-theme` v0.5.0** (the owner's rule, 8 December 2026): buttons that stand apart in every theme and look, and
   Crystal, a fourth look. `theme/buttons.css` is linked after Press's own styles and the looks, and Press's own button
