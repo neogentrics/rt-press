@@ -51,12 +51,16 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 ## Where it stands
 
-**The next release, whatever its number, carries both of these. Neither is started.**
+**The next release, whatever its number, carries all three of these. None is started, and the owner picks the number.**
 
 - **`recon-theme` v0.5.0** (the owner's rule, 8 December 2026): buttons that stand apart in every theme and look, and
   Crystal, a fourth look. `theme/buttons.css` is linked after Press's own styles and the looks, and Press's own button
   class names are checked against it. Details are in RT Markdown Reader's `docs/app-suite.md`, *Theme v0.5.0*.
 - **The suite's shared update card**, from `recon-core` v0.2.0 (`update-notice/README.md`).
+- **App Link, so Press can be linked** (the owner said yes on 11 December 2026): a listener that is off until a Preferences
+  switch turns it on, *hello*, *pair*, *status* and *unlink* as in RT Markdown Reader's `docs/app-link.md`, the person's click on
+  *Link* in Press, the key kept only in the system's safe store, and the Apps panel as in RT Story Tracker. Press already writes
+  its installed file. Taking in documents (`open_document`, *Send to RT Press*) stays in v1.7.
 
 **Two of the owner's ideas wait until after the suite's alphas. They are plans only: nothing is built, and nothing starts until
 the owner says.** Both need the apps to find each other when closed, which goes in `recon-core` once. Details are in RT
