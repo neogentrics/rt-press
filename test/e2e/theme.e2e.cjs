@@ -353,8 +353,8 @@ async function fixtureThemes(chapters) {
     await visible(window, '#theme-menu');
     const row = (name) => window.locator(`#theme-menu [aria-labelledby="pop-${name}-label"] button`);
     assert.deepEqual(await window.locator('#theme-menu .theme-list button').allTextContents(), ['Auto', 'Paper', 'Night', 'High Contrast', 'Unreadable']);
-    assert.deepEqual(await window.locator('#theme-menu .pop-group').allTextContents(), ['The shared ten', 'More light themes']);
-    assert.equal(await window.locator('#theme-menu .theme-list .swatch').count(), 4, 'each theme shows its colours');
+    assert.deepEqual(await window.locator('#theme-menu .pop-group').allTextContents(), ['More light themes'], 'the shared ten sit under Theme, as in RT Markdown Reader, and the other groups under their headings');
+    assert.equal(await window.locator('#theme-menu .theme-list .swatch').count(), 1, 'the themes beyond the ten show their colours');
     assert.deepEqual(await row('look').allTextContents(), ['Solid', 'Metallic', 'Glass']);
     assert.equal(await window.getAttribute('#theme-menu button[data-value="system"]', 'aria-pressed'), 'true');
     assert.deepEqual(await unnamed(window), []);
@@ -504,15 +504,18 @@ async function suiteThemes(chapters) {
     await window.click('#btn-theme');
     await visible(window, '#theme-menu');
     assert.equal(await window.locator('#theme-menu .theme-list button').count(), offered.themes.length + 1);
-    assert.deepEqual(await window.locator('#theme-menu .pop-group').allTextContents(), offered.groups.map((g) => g.label));
+    assert.deepEqual(await window.locator('#theme-menu .pop-group').allTextContents(), offered.groups.slice(1).map((g) => g.label));
     const last = offered.themes.at(-1).id;
     await window.click(`#theme-menu button[data-value="${last}"]`);
     await rootIs(window, last, 'solid');
+    // One plain list, as in RT Markdown Reader: the pop-up is the only box that scrolls, with no scroll box inside it, and a choice
+    // made far down leaves the pop-up where it was.
+    assert.deepEqual(await window.evaluate(() => [...document.querySelectorAll('#theme-menu *')].filter((e) => ['auto', 'scroll'].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => e.className || e.tagName)), [], 'no scroll box inside the pop-up');
     assert.equal(await window.evaluate((id) => {
-      const list = document.querySelector('#theme-menu .theme-list').getBoundingClientRect();
+      const menu = document.querySelector('#theme-menu').getBoundingClientRect();
       const button = document.querySelector(`#theme-menu button[data-value="${id}"]`).getBoundingClientRect();
-      return button.top >= list.top - 1 && button.bottom <= list.bottom + 1 && document.querySelector('#theme-menu [aria-labelledby="pop-look-label"]').getBoundingClientRect().bottom <= window.innerHeight;
-    }, last), true, 'the list keeps its place, with the looks in sight under it');
+      return button.top >= menu.top - 1 && button.bottom <= menu.bottom + 1;
+    }, last), true, 'the chosen theme is in sight in the pop-up');
     await window.keyboard.press('Escape');
     await window.waitForSelector('#theme-menu', { state: 'hidden' });
     assert.deepEqual(await ticked(app), [`theme-${last}`]);

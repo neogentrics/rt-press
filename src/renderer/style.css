@@ -1073,28 +1073,36 @@ dialog.prefs-window[open] {
   /* The softer of the text colours, not the faintest: in dark themes the looks' shading takes the faintest just under AA here. */
   color: var(--text-soft);
 }
-/* The themes, under the suite's headings. They scroll by themselves, so the looks stay in sight under them. */
-.theme-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  max-height: clamp(8rem, calc(100vh - 15rem), 24rem);
-  overflow-y: auto;
+/* The themes, laid out as RT Markdown Reader lays them out: Auto and the shared ten in one wrapped grid, each other group under its
+   heading two to a row (one to a row where a name is long). One plain list: the pop-up above is the only thing that scrolls, so
+   there is no scroll box inside it. */
+.theme-list .seg {
+  display: grid;
 }
-.theme-list > * {
-  flex: none;
+.theme-list .seg-ten {
+  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
 }
-.pop-group {
-  margin-top: 0.3rem;
-  font-size: 0.78rem;
-  color: var(--text-soft);
+.theme-list .seg-themes {
+  grid-template-columns: repeat(2, 1fr);
+}
+.theme-list .seg-themes.one {
+  grid-template-columns: 1fr;
 }
 .theme-list .seg button {
   display: flex;
-  flex: 1 0 auto;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
+  min-width: 0;
+}
+.theme-list .seg-themes button {
+  justify-content: flex-start;
+  text-align: start;
+}
+.theme-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .swatch {
   flex: none;
