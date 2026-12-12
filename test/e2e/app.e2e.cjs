@@ -384,6 +384,123 @@ async function linkAll() {
 
 // App Link and the Apps panel, with a made-up app of the suite beside the real one: off until the switch is ticked, then the person
 // answers when another app asks, and asks another app, and a link survives the app being closed and opened again.
+// A book sent from RT Story Tracker, played by scripts/play-story-tracker.cjs: by start-up path, by a second start, and over App Link.
+async function sentBook() {
+  if (packaged) return;
+  const { spawn } = require('node:child_process');
+  const { writeMadeUp } = require('../../scripts/play-story-tracker.cjs');
+  const folder = path.join(base, 'sent-book');
+  fs.mkdirSync(folder, { recursive: true });
+  const log = path.join(folder, 'questions.log');
+  const questions = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
+  const environment = (answer, profileName) => ({ RTPRESS_USER_DATA: path.join(folder, profileName), RTPRESS_TEST_VAULT: 'memory', RTPRESS_TEST_LINK_ANSWER: 'link', RTPRESS_TEST_OPEN_ANSWER: answer, RTPRESS_TEST_OPEN_LOG: log, RTPRESS_TEST_REPLACE_ANSWER: 'replace' });
+  const make = (name, options = {}) => writeMadeUp(path.join(folder, name), options);
+  const waitFor = async (check, what) => {
+    for (let tries = 0; tries < 150; tries += 1) {
+      if (await check()) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.fail(`never: ${what}`);
+  };
+  const settle = (ms = 1500) => new Promise((resolve) => setTimeout(resolve, ms));
+  const open = async (answer, profileName, argv = []) => {
+    const app = await launch(environment(answer, profileName), argv);
+    const { window, errors } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    return { app, window, errors };
+  };
+  const chapters = (window) => window.locator('#chapters li').count();
+  fs.rmSync(log, { force: true });
+
+  // 1. Started with the path as the only argument, and the person says Not now: the file stays, nothing is opened, and the question
+  //    named the book by its title with the control characters cleaned off.
+  const first = make('first.rtbook', { title: 'The \u0007Made‮-Up Orchard', id: 'sent-1' });
+  let { app, window } = await open('decline', 'p1', [first]);
+  try {
+    await waitFor(() => questions().length === 1, 'the question about the book');
+    assert.equal(questions()[0].message, 'Open “The Made-Up Orchard” in RT Press?');
+    assert.deepEqual(questions()[0].buttons, ['Open', 'Not now']);
+    assert.match(questions()[0].detail, /deletes the \.rtbook file/);
+    await settle();
+    assert.equal(await chapters(window), 0, 'Not now opens nothing');
+    assert.equal(fs.existsSync(first), true, 'Not now leaves the file');
+  } finally {
+    await app.close();
+  }
+
+  // 2. The same start, and Open: the book is in the project, the file is deleted, and the window says so.
+  ({ app, window } = await open('open', 'p2', [first]));
+  try {
+    await window.waitForSelector('#chapters li');
+    assert.equal(await window.inputValue('#title'), 'The Made\u202e-Up Orchard');
+    await waitFor(() => !fs.existsSync(first), 'the file deleted once the book was saved');
+    await textIs(window, '#step', /The \.rtbook file was deleted/);
+
+    // 3. A second start while this one is open hands it the path of another book; it is asked and taken the same way.
+    const second = make('second.rtbook', { title: 'A Second Made-Up Book', id: 'sent-2' });
+    const { ELECTRON_RUN_AS_NODE: _unused, ...plainEnv } = process.env;
+    void _unused;
+    const child = spawn(require('electron'), [root, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), second], { env: { ...plainEnv, NMR_LINK_DIR: shared, ...environment('open', 'p2') }, stdio: 'ignore' });
+    await new Promise((resolve) => child.on('exit', resolve));
+    await waitFor(() => questions().some((q) => q.message === 'Open “A Second Made-Up Book” in RT Press?'), 'the second book asked about');
+    await waitFor(() => !fs.existsSync(second), 'the second file deleted');
+    await window.waitForFunction(() => document.getElementById('title').value === 'A Second Made-Up Book');
+  } finally {
+    await app.close();
+  }
+
+  // 4. Over App Link: linked, then open_document with a path. Open answers opened, Not now answers not opened, and the file stays.
+  ({ app, window } = await open('open', 'p3'));
+  try {
+    await command(window, 'preferences');
+    await visible(window, '#preferences[open]');
+    await window.click('#prefs-tab-link');
+    await window.check('#pref-link');
+    const presence = path.join(shared, 'rt-press.json');
+    await waitFor(() => fs.existsSync(presence), 'listening');
+    await window.click('#prefs-done');
+    await gone(window, '#preferences');
+    const endpoint = JSON.parse(fs.readFileSync(presence, 'utf8')).endpoint;
+    assert.deepEqual((await call(endpoint, 'hello', {})).accepts, ['rtbook']);
+    const { key } = await call(endpoint, 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker' });
+    const send = (params) => call(endpoint, 'open_document', { app: 'rt-story-tracker', key, ...params }, 20000).then((r) => r, (e) => ({ code: e.code }));
+    // Refusals first: each one leaves everything as it was.
+    const locked = path.join(folder, 'locked.rtbook');
+    fs.writeFileSync(locked, Buffer.concat([Buffer.from('RTBK'), Buffer.alloc(64)]));
+    assert.deepEqual(await send({ path: '//server/share/a.rtbook' }), { code: 'not_allowed' });
+    assert.deepEqual(await send({ path: 'relative.rtbook' }), { code: 'not_allowed' });
+    assert.deepEqual(await send({ path: path.join(folder, 'missing.rtbook') }), { code: 'not_found' });
+    assert.deepEqual(await send({ path: locked }), { code: 'failed' });
+    assert.deepEqual(await send({ text: 'a whole book' }), { code: 'not_allowed' });
+    assert.deepEqual(await send({}), { code: 'bad_request' });
+    assert.equal(await chapters(window), 0);
+    const linkedBook = make('linked.rtbook', { title: 'Sent Over The Link', id: 'sent-3' });
+    assert.deepEqual(await send({ path: linkedBook, name: 'Sent Over The Link' }), { opened: true });
+    assert.equal(await window.inputValue('#title'), 'Sent Over The Link');
+    assert.equal(fs.existsSync(linkedBook), false, 'deleted once saved');
+    const ask = questions().at(-1);
+    assert.equal(ask.message, 'Open “Sent Over The Link” in RT Press?');
+    assert.match(ask.detail, /^RT Story Tracker sent this book\./);
+    assert.equal(ask.defaultId, 1, 'Not now is the default for a book sent over the link');
+  } finally {
+    await app.close();
+  }
+  ({ app, window } = await open('decline', 'p3'));
+  try {
+    const presence = path.join(shared, 'rt-press.json');
+    await waitFor(() => fs.existsSync(presence), 'listening again');
+    const endpoint = JSON.parse(fs.readFileSync(presence, 'utf8')).endpoint;
+    const kept = make('kept.rtbook', { title: 'Not Now Book', id: 'sent-4' });
+    // The link was made in memory only, so it is made again.
+    const { key } = await call(endpoint, 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker' });
+    assert.deepEqual(await call(endpoint, 'open_document', { app: 'rt-story-tracker', key, path: kept }, 20000), { opened: false });
+    assert.equal(fs.existsSync(kept), true, 'Not now leaves the file');
+    assert.notEqual(await window.inputValue('#title'), 'Not Now Book');
+  } finally {
+    await app.close();
+  }
+}
+
 async function appLink() {
   const folder = path.join(base, 'app-link');
   fs.mkdirSync(folder, { recursive: true });
@@ -439,7 +556,7 @@ async function appLink() {
     await window.check('#pref-link');
     await waitFor(presence, 'the presence file');
     assert.equal(await window.getAttribute('#tb-apps .apps-dot', 'data-dot'), 'grey');
-    assert.deepEqual(await call(endpoint(), 'hello', {}), { protocol: 1, minProtocol: 1, app: 'rt-press', name: 'RT Press', version: pkg.version, accepts: [] });
+    assert.deepEqual(await call(endpoint(), 'hello', {}), { protocol: 1, minProtocol: 1, app: 'rt-press', name: 'RT Press', version: pkg.version, accepts: ['rtbook'] });
     await window.click('#prefs-done');
     await gone(window, '#preferences');
   } finally {
@@ -538,7 +655,7 @@ async function appLink() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onAppearance',
+      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');
@@ -1358,6 +1475,7 @@ async function appLink() {
     await updateCard();
     await appLink();
     await linkAll();
+    await sentBook();
   } finally {
     fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 });
     fs.rmSync(chapters, { recursive: true, force: true, maxRetries: 5 });

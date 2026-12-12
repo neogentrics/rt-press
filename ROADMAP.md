@@ -51,7 +51,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 ## Where it stands
 
-**The next release, whatever its number, carries all three of these. None is started, and the owner picks the number.**
+**The next release, whatever its number, carries all three of these. It ships as 1.2.0 (the hub's decision, 11 December 2026; the owner can change it), together with the Settings window below. The sections below keep their names: a release's number is fixed when it ships, in the order the work is done (see the list that follows), not by where its section sits.**
 
 - **`recon-theme` v0.5.0** (the owner's rule, 8 December 2026): buttons that stand apart in every theme and look, and
   Crystal, a fourth look. `theme/buttons.css` is linked after Press's own styles and the looks, and Press's own button
@@ -60,9 +60,33 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 - **App Link, so Press can be linked** (the owner said yes on 11 December 2026): a listener that is off until a Preferences
   switch turns it on, *hello*, *pair*, *status* and *unlink* as in RT Markdown Reader's `docs/app-link.md`, the person's click on
   *Link* in Press, the key kept only in the system's safe store, and the Apps panel as in RT Story Tracker. Press already writes
-  its installed file. Taking in documents (`open_document`, *Send to RT Press*) stays in v1.7.
+  its installed file. Taking in a book (`open_document` with an `.rtbook` path, *Send to RT Press*) was brought forward; see item 2 below.
   **Built on the `app-link` branch, not released:** see [App Link in Press](docs/design/app-link.md) for what is in and what
   isn't, and what was checked.
+
+**The owner's priority (11 December 2026): RT Press is the most-needed app after RT Story Tracker, ahead of RT Author Desk, and is to catch up with this roadmap as fast as it can be built, stopping at green pull requests.** In this order:
+
+1. **The next release**, the three things above, plus the Settings window below. Pull request 18 has the theme and App Link, and is green.
+2. **Taking a book from RT Story Tracker** (*Send to RT Press*), so a finished book opens in Press ready to format. Brought forward from v1.7. How it works is in [working with the suite](docs/design/working-with-the-suite.md#how-a-book-arrives): RT Story Tracker writes the `.rtbook` file, and Press takes it in through App Link's `open_document` with a path when linked, or by being started with that path when it isn't. No shared folder. Press lists `rtbook` in what it accepts, and asks the person before it opens a book that was sent. **Built on the `send-to-press` branch, not released** (the Press side only: Story Tracker's *Send to RT Press* button and its *In-story document* style are its own work; `scripts/play-story-tracker.cjs` plays its side).
+3. **The paperback cover wrap** (v1.3's section), because a book can't be published to KDP without a cover. The hub agreed this goes before art on the page on 11 December 2026.
+4. **Art on the page** (v1.2's section, which the hub numbers 1.3 for the release).
+5. **The rest of the list, in its own order:** the hardcover case, editions and rule sets, every other format, the suite's remaining links, then the platforms after KDP: Lulu (2.x), IngramSpark (3.x), Barnes & Noble Press (4.x), Google Play Books (5.x). The platforms are already below, each with its interior, covers and what only that printer has.
+
+**Link all starting Press (the hub's decision, 11 December 2026).** RT Story Tracker will start an app with `--link-all=<its app id>` (the exact form is being confirmed with it). When Press is started with that flag and App Link's switch is off, it shows one dialog, "Turn on App Link and link with *app*?", with *Turn on and link* and *Not now*; the listener starts only after the person's click. No flag means no dialog and no listener. The handling is copied from RT Audio Studio's, already merged. When someone links from the other side with the switch off, the message stays "turn it on in Press first".
+
+**After the build items:** one small pull request for the Dependabot alerts that are safe to fix, noting which are development tools only.
+
+**The book folder (the owner's idea, 12 December 2026; planned, nothing built, nothing starts until the owner says).** One folder per book, made by RT Story Tracker, with a sub-folder for each app. The suite's rules are in `recon-core`'s roadmap; what it means for Press:
+
+- **The marker.** `recon-book.json` at the book's root: `format`, `bookId`, `title`, `createdBy`, `createdAt` and `folders` (story, press, desk, audio). No secrets, written last. Press finds a book by its `bookId`, not by its path.
+- **Reading.** Story Tracker writes `story/book.rtbook` when the person sends or exports to the folder. It is encrypted with the book's password: Press asks for it once per session and never keeps it unless the person chooses the system key store. Standard encryption only; Story Tracker gives the format (salt, parameters, version), which goes into [the .rtbook file](docs/design/rtbook.md).
+- **Writing.** Only in `press/`: one project file (layout choices, the author's own pages, theme, edition, and the hash of the text it was set from), and the outputs for each platform. Press copies no story text there, only ids and hashes.
+- **Sync rules**, accepted for the whole suite: one writer per file and only its own sub-folder; save to a temporary file and rename; a conflicted copy is detected and the person asked, never merged silently; a file still syncing or an online-only placeholder isn't read; nothing is built because a file changed; an output's stamp is checked against the source before upload; a moved folder is found again by its marker.
+- **First start.** Before the tutorial: "Have you used RT Story Tracker (or another RT app) before?" If yes, where is the book folder? Press reads the marker and the `story/` file and sets the project up. If no, it starts fresh. If the folder holds loose files, Press asks permission before sorting and asks what each file is.
+- **Send to RT Press with a folder** opens the folder by its book id; the path, App Link and start-argument ways stay for a book with no folder.
+- **A "What's new" window** after each update, in plain words with one OK button, and *Help → Recent changes*, comes to every app from the suite.
+
+**The Settings window (the owner's rule, 11 December 2026).** Preferences must be a proper window, like RT Story Tracker's and RT Markdown Reader's: sections or tabs instead of one long list, sized to fit its content and the screen, and closing when a click lands outside it. It is done in the next update that touches settings, which is the one that adds App Link's switch.
 
 **Two of the owner's ideas wait until after the suite's alphas. They are plans only: nothing is built, and nothing starts until
 the owner says.** Both need the apps to find each other when closed, which goes in `recon-core` once. Details are in RT

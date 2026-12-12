@@ -7,6 +7,7 @@ const { AppSettings } = require('./app-settings');
 const { readGuides } = require('./help');
 const { launchPathFor, sharedFolder } = require('./installed');
 const { Linking, linkAllFrom } = require('./linking');
+const { SentError, bookFileFrom, checkSentFile, cleanTitle } = require('./sent-book');
 const { buildMenu, commandList, runCommand } = require('./menu');
 const { SharedThemes } = require('./press/shared-themes');
 const { hardenWindow } = require('./security');
@@ -139,6 +140,102 @@ async function askToLinkAll({ name }) {
   };
   const { response } = await (mainWindow ? dialog.showMessageBox(mainWindow, box) : dialog.showMessageBox(box));
   return response === 0;
+}
+
+// A book another app sends, or a file this app is started with. The path is checked before anything is read (sent-book.js), the
+// book is read, and then the person is asked, by its title, before it is opened. The file is deleted only after the book is saved in
+// the project, by the session, and not when the person says Not now: then it stays where it is. Test hooks: RTPRESS_TEST_OPEN_ANSWER
+// (open | decline | silent) and RTPRESS_TEST_OPEN_LOG (a file the question is written to), only in an app run from the source.
+let receiving = false;
+// What the window is told about a book that was taken in. A book sent while the page is still loading (the program was started with
+// it) waits here until the page says it is listening, so it is never told to nobody.
+let listening = false;
+let unsaid = null;
+function tellWindow(payload) {
+  if (listening) send('press:book-sent', payload);
+  else unsaid = payload;
+}
+
+function showWindow() {
+  if (!mainWindow) return;
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+async function showBox(box) {
+  showWindow();
+  const { response } = await (mainWindow ? dialog.showMessageBox(mainWindow, box) : dialog.showMessageBox(box));
+  return response;
+}
+
+async function askToOpen({ title, from }) {
+  const box = {
+    type: 'question',
+    message: title ? words(`Open “${title}” in RT Press?`) : words('Open this book in RT Press?'),
+    detail: `${from ? words(`${from.name} sent this book.`) + ' ' : ''}${words('RT Press keeps the book in its own encrypted project, then deletes the .rtbook file, which holds the book unencrypted. If you choose Not now, the file stays where it is.')}`,
+    buttons: [words('Open'), words('Not now')],
+    defaultId: from ? 1 : 0,
+    cancelId: 1,
+    noLink: true,
+  };
+  const answer = testing() ? process.env.RTPRESS_TEST_OPEN_ANSWER : '';
+  if (testing() && process.env.RTPRESS_TEST_OPEN_LOG) fs.appendFileSync(process.env.RTPRESS_TEST_OPEN_LOG, `${JSON.stringify({ message: box.message, detail: box.detail, buttons: box.buttons, defaultId: box.defaultId })}\n`);
+  if (answer === 'open') return true;
+  if (answer === 'decline') return false;
+  if (answer === 'silent') return new Promise(() => {});
+  return (await showBox(box)) === 0;
+}
+
+const REPLACING = {
+  corrections: ['Replace your corrections?', 'You have corrected this book here. Bringing it in again takes the words as the file has them. The pages you added stay.'],
+  another: ['Replace this book?', 'This is a different book. The pages you wrote and the words you corrected in the book that is here will be gone. Your files are not changed.'],
+};
+async function askToReplace(kind) {
+  const [message, detail] = REPLACING[kind];
+  if (testing() && process.env.RTPRESS_TEST_REPLACE_ANSWER) return process.env.RTPRESS_TEST_REPLACE_ANSWER === 'replace';
+  return (await showBox({ type: 'warning', message: words(message), detail: words(detail), buttons: [words('Replace'), words('Cancel')], defaultId: 1, cancelId: 1, noLink: true })) === 0;
+}
+
+// Resolves true when the book was opened, false when the person said Not now (or the other app gave up waiting), and throws a SentError
+// that says why not otherwise. `sent.late` is set by App Link when it has told the other app it timed out.
+async function receiveSentBook(given, from = null, sent = { late: false }) {
+  if (!session) throw new SentError('failed', 'RT Press isn’t ready to open a book.');
+  if (receiving) throw new SentError('busy', 'RT Press is already asking about a book.');
+  receiving = true;
+  try {
+    const { file } = checkSentFile(given);
+    if (ownBook) throw new SentError('busy', 'Finish the tutorial first, then send the book again.');
+    if (session.building) throw new SentError('busy', 'Wait for the build to finish.');
+    const got = session.readFile(file);
+    if (got.error) throw new SentError('failed', got.error);
+    const title = cleanTitle(got.read.details.title || got.read.book.title);
+    if (!(await askToOpen({ title, from })) || sent.late) return false;
+    let result = session.takeRead(file, got.read);
+    if (result.confirm) {
+      if (!(await askToReplace(result.confirm)) || sent.late) return false;
+      result = session.takeRead(file, got.read, { confirmed: true });
+    }
+    if (result.error) throw new SentError(result.error.startsWith('Wait') ? 'busy' : 'failed', result.error);
+    const { refreshed, removed, removeError, ...state } = result;
+    tellWindow({ state, refreshed, removed, removeError });
+    return true;
+  } finally {
+    receiving = false;
+  }
+}
+
+// A book that did not come over App Link has nobody to be told, so the person is. Not now is not an error.
+async function receiveFromOutside(given) {
+  try {
+    await receiveSentBook(given);
+  } catch (error) {
+    if (!(error instanceof SentError)) {
+      await showBox({ type: 'error', message: words('RT Press couldn’t open that book.'), buttons: [words('OK')], noLink: true });
+      return;
+    }
+    await showBox({ type: 'error', message: words('RT Press couldn’t open that book.'), detail: words(error.message), buttons: [words('OK')], noLink: true });
+  }
 }
 
 // What a linked app is told: one short line, never any of the book.
@@ -321,6 +418,12 @@ function registerBook() {
   });
   handle('press:preview', () => session?.preview() ?? { ok: false, reason: 'busy' });
   handle('press:page', (number) => session?.page(number) ?? null);
+  handle('press:sent-listening', () => {
+    listening = true;
+    const waiting = unsaid;
+    unsaid = null;
+    return waiting;
+  });
   handle('press:in-practice', () => Boolean(ownBook));
   handleBook('press:practice-start', () => startPractice());
   handleBook('press:practice-leave', () => leavePractice());
@@ -451,6 +554,7 @@ function createWindow() {
   });
   hardenWindow(window, { openExternal: (url) => shell.openExternal(url) });
   // Only a copy that matched its theme.lock gets here, and it is put into the window by the app, never fetched by the page.
+  window.webContents.on('did-start-loading', () => { listening = false; });
   window.webContents.on('did-finish-load', () => {
     if (sharedTheme.state === 'ready') window.webContents.insertCSS(sharedTheme.css);
   });
@@ -463,6 +567,14 @@ function createWindow() {
   return window;
 }
 
+// macOS hands over a double-clicked file this way, and may do it before the app is ready.
+let earlyFile = null;
+app.on('open-file', (event, file) => {
+  event.preventDefault();
+  if (!mainWindow) earlyFile = file;
+  else if (bookFileFrom([file])) receiveFromOutside(file);
+});
+
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
@@ -470,6 +582,9 @@ if (!app.requestSingleInstanceLock()) {
     // Link all starts an app that is already open the same way, as a second start that hands this one its argument.
     const asked = linkAllFrom(argv);
     if (asked.asked && linking) linking.linkAllAsked(asked).then((on) => { if (on) send('press:link-changed'); }).catch(() => {});
+    // A book file, from another app starting this one with it, or a file double-clicked while this is open.
+    const sentFile = bookFileFrom(argv);
+    if (sentFile && mainWindow) receiveFromOutside(sentFile);
     if (!mainWindow) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
@@ -496,6 +611,7 @@ if (!app.requestSingleInstanceLock()) {
       version: app.getVersion(),
       ask: askToLink,
       askLinkAll: askToLinkAll,
+      open: ({ from, path: given, sent }) => receiveSentBook(given, from, sent),
       describe: describeForLink,
       launchPath: launch,
       packaged: app.isPackaged,
@@ -509,6 +625,10 @@ if (!app.requestSingleInstanceLock()) {
     // Another app's Link all starts this one with --link-all=<its id>. Without that flag nothing is asked and nothing listens.
     const startedByLinkAll = linkAllFrom(process.argv);
     if (startedByLinkAll.asked) mainWindow.webContents.once('did-finish-load', () => { linking.linkAllAsked(startedByLinkAll).then((on) => { if (on) send('press:link-changed'); }).catch(() => {}); });
+    // A book file this app was started with, by another app or by a double-click, or one the system handed over before it was ready.
+    const startedWith = bookFileFrom(process.argv) ?? earlyFile;
+    earlyFile = null;
+    if (startedWith) mainWindow.webContents.once('did-finish-load', () => { receiveFromOutside(startedWith); });
     updater.start();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) mainWindow = createWindow();

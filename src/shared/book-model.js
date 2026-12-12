@@ -13,6 +13,7 @@
 //   document { type: 'doc', content: [block] }
 //   block    { type: 'paragraph', attrs?: { role }, content: [inline] }       text of the story
 //            { type: 'document', content: [paragraph] }                       an in-story document (a letter, a log, a sign)
+//            { type: 'document', quote: true, content: [paragraph] }          an ordinary quotation: indented like a document, in the body type
 //            { type: 'horizontalRule' }                                       a scene break; the theme says how it looks
 //   inline   { type: 'text', text, marks?: [{ type: 'italic' | 'bold' }] }
 //            { type: 'hardBreak' }
@@ -74,6 +75,7 @@ function validateBlock(node, path, problems) {
   if (node.type === 'horizontalRule') return;
   if (node.type === 'document') {
     if (!node.content?.length) problems.push({ path, message: 'an in-story document has no paragraphs' });
+    if (node.quote !== undefined && typeof node.quote !== 'boolean') problems.push({ path, message: 'quote is true or false' });
     (node.content ?? []).forEach((child, i) => validateParagraph(child, `${path}.content[${i}]`, problems));
     return;
   }

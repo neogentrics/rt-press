@@ -72,6 +72,14 @@
       "!node_modules/better-sqlite3-multiple-ciphers/binding.gyp"
     ],
     "copyright": "Copyright © 2026 Recon Towers. All rights reserved.",
+    "fileAssociations": [
+      {
+        "ext": "rtbook",
+        "name": "RT Story Tracker book",
+        "description": "A book sent from RT Story Tracker",
+        "role": "Viewer"
+      }
+    ],
     "win": {
       "target": [
         "nsis"

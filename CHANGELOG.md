@@ -13,15 +13,23 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **App Link and the Apps panel.** A switch in *Preferences* (off until you turn it on; while it is off nothing listens and no app
   is looked for) lets the other Recon Towers apps on this computer find RT Press and ask to link. An app that asks is shown to you
   by name, and nothing links until you click *Link*. A linked app can see a short line about what RT Press is doing, never your
-  book, and RT Press takes no documents from it. The key is kept only in your system's safe store, and where there is none no link
+  book. The key is kept only in your system's safe store, and where there is none no link
   is made. The toolbar's *Recon Towers apps* button, with its dot, opens a panel of every app of the suite: linked, found,
   installed or not installed, with *Open*, *Link* or *Get it*. Finding an app never links it, and nothing is checked in the
   background. See [App Link in Press](docs/design/app-link.md).
+- **Send to RT Press, the RT Press side.** RT Story Tracker can open a finished book here: over App Link (`open_document` with the
+  path of an `.rtbook` file, which RT Press now lists in what it accepts), by starting RT Press with the file (a second start hands
+  it to the RT Press that is open), or by double-clicking an `.rtbook` file. RT Press asks first, by the book's title, and only
+  *Open* opens it. It never reads a file on another computer, and refuses a locked file or one that is too big with a plain
+  message. The `.rtbook` file is deleted only once the book is saved in RT Press's own encrypted project, and not when you say
+  *Not now*. `scripts/play-story-tracker.cjs` plays Story Tracker's side for testing.
 - **Link all.** When another Recon Towers app's *Link all* starts RT Press while App Link is off, one question asks *Turn on App Link and
   link with …?* (*Turn on and link* or *Not now*). Only your click turns it on, and the same click links that app. Without that, nothing
   is asked and nothing listens.
 
 ### Changed
+- **A quotation in a Story Tracker book is an ordinary quotation** (indented, in the body font) unless RT Story Tracker marks it
+  as an in-story document (`attrs.kind` = `document`); until now every quotation was set as a document.
 - **Preferences is a proper window**, as in RT Markdown Reader and RT Story Tracker: General, Appearance, Updates and Recon Towers apps are listed on the left and the one you choose is shown on the right, arrow keys move through the list, and the window is as tall as its tallest section needs and no taller than the screen (a section scrolls when there is no room). A click on the page beside it closes it, as do Escape, the cross and Done. Nothing in it changed except where it is.
 - **The theme pop-up is laid out as RT Markdown Reader's:** Auto and the shared ten in one wrapped grid under *Theme*, each other
   group under its heading two to a row, and no scroll box inside the pop-up (before, the list scrolled by itself inside it). A new

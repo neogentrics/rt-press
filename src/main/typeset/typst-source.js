@@ -519,7 +519,9 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
         lines.push(theme.opener.wholeLines ? `#whole(middle: true)[\n${mark}\n]` : mark);
         first = true;
       } else if (block.type === 'document') {
-        for (const p of block.content) usesRuns('body', p.content, section.title || section.id, { italic: theme.document.italic });
+        // An ordinary quotation (a blockquote that is not an in-story document) is set in the book's own type, not the document's italic.
+        const italic = block.quote ? false : theme.document.italic;
+        for (const p of block.content) usesRuns('body', p.content, section.title || section.id, { italic });
         const inner = block.content.map((p) => `par(${inlineParagraph(p)})`).join('\n');
         // A document's lines are on the pitch already, so it keeps to the grid when the space around it makes whole lines.
         let [above, below] = [theme.document.space_before_pt, theme.document.space_after_pt];
@@ -527,7 +529,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
           const scale = (Math.max(1, Math.round((above + below) / bodyPitch)) * bodyPitch) / (above + below);
           [above, below] = [above * scale, below * scale];
         }
-        lines.push(`#block(inset: (left: ${inch(theme.document.indent_in)}, right: ${inch(theme.document.indent_in)}), above: ${pt(above)}, below: ${pt(below)}, {\n  set text(style: ${theme.document.italic ? '"italic"' : '"normal"'})\n  set par(justify: false, first-line-indent: 0pt)\n${inner}\n})`);
+        lines.push(`#block(inset: (left: ${inch(theme.document.indent_in)}, right: ${inch(theme.document.indent_in)}), above: ${pt(above)}, below: ${pt(below)}, {\n  set text(style: ${italic ? '"italic"' : '"normal"'})\n  set par(justify: false, first-line-indent: 0pt)\n${inner}\n})`);
         first = false;
       } else if (roleOf(roleName(block, section))) {
         lines.push(paragraph(block, first, section));

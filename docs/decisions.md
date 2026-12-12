@@ -515,8 +515,29 @@ carry on and miss the bottom line went from 27 to 17 with the rule above.
   another book.
 - **The matter in Story Tracker's book details** (copyright, dedication, acknowledgements, about the author, also by, stay
   connected) comes in as pages that are read-only like the chapters. The title page and contents page are Press's.
-- **In a Story Tracker chapter**, a quotation block is set as an in-story document, since Story Tracker can't yet mark one.
-  Colours, highlighting, underlining and strike-through are left out with a notice, since the inside is black.
+- **In a Story Tracker chapter**, a blockquote is an in-story document only when it says so: `attrs.kind` = `document` (agreed with
+  Story Tracker, 12 December 2026, which writes that style). A blockquote with no kind, or another kind, is an ordinary
+  quotation in the body font, with no notice. Colours, highlighting, underlining and strike-through are left out with a notice, since the inside is black.
+
+### Taking a book from RT Story Tracker
+
+✅ The build session's choices, 12 December 2026, with the answers the planning session passed on from the owner and from
+RT Story Tracker. Details are in [working with the suite](design/working-with-the-suite.md#how-a-book-arrives).
+
+- **Two ways in, one way through.** App Link's `open_document` with a `path` (when linked), the program started with the path as
+  its only argument (when it isn't, and a second start hands it to the open one), and a double-clicked file (Press registers
+  `.rtbook`) all go to one function, which checks the path, reads the file, asks the person and only then takes the book in.
+- **The person is always asked** before a sent book opens: *Open “title” in RT Press?* The title is cleaned of control
+  characters and text-reversing marks, and the sending app's name is the one it was linked with. A send over App Link answers
+  `{ opened: false }` to *Not now*. A yes that arrives after the other app was told `timed_out` opens nothing.
+- **Only a file on this computer.** A path that is relative, an address, or to another computer (`\\server\share`, `//host`, or
+  something that resolves there) is `not_allowed`. The book's text is never taken over the link. A locked file (the encrypted
+  format) or one over 300 MiB is refused with a plain message and left alone.
+- **When the file is deleted:** only after Press has read it and saved the book in its own encrypted project; never before,
+  and never after *Not now* (Story Tracker sweeps what is left at its next start). The file holds the book unencrypted, so
+  this is the plan's own rule. The question says it, and the window says whether it was done.
+- **Nothing new listens.** Taking a book over App Link needs the switch on, as everything else does. The start-up and
+  double-click ways need no listener at all.
 
 ### The checks
 
