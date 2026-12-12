@@ -74,6 +74,16 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 **After the build items:** one small pull request for the Dependabot alerts that are safe to fix, noting which are development tools only.
 
+**The book folder (the owner's idea, 12 December 2026; planned, nothing built, nothing starts until the owner says).** One folder per book, made by RT Story Tracker, with a sub-folder for each app. The suite's rules are in `recon-core`'s roadmap; what it means for Press:
+
+- **The marker.** `recon-book.json` at the book's root: `format`, `bookId`, `title`, `createdBy`, `createdAt` and `folders` (story, press, desk, audio). No secrets, written last. Press finds a book by its `bookId`, not by its path.
+- **Reading.** Story Tracker writes `story/book.rtbook` when the person sends or exports to the folder. It is encrypted with the book's password: Press asks for it once per session and never keeps it unless the person chooses the system key store. Standard encryption only; Story Tracker gives the format (salt, parameters, version), which goes into [the .rtbook file](docs/design/rtbook.md).
+- **Writing.** Only in `press/`: one project file (layout choices, the author's own pages, theme, edition, and the hash of the text it was set from), and the outputs for each platform. Press copies no story text there, only ids and hashes.
+- **Sync rules**, accepted for the whole suite: one writer per file and only its own sub-folder; save to a temporary file and rename; a conflicted copy is detected and the person asked, never merged silently; a file still syncing or an online-only placeholder isn't read; nothing is built because a file changed; an output's stamp is checked against the source before upload; a moved folder is found again by its marker.
+- **First start.** Before the tutorial: "Have you used RT Story Tracker (or another RT app) before?" If yes, where is the book folder? Press reads the marker and the `story/` file and sets the project up. If no, it starts fresh. If the folder holds loose files, Press asks permission before sorting and asks what each file is.
+- **Send to RT Press with a folder** opens the folder by its book id; the path, App Link and start-argument ways stay for a book with no folder.
+- **A "What's new" window** after each update, in plain words with one OK button, and *Help → Recent changes*, comes to every app from the suite.
+
 **The Settings window (the owner's rule, 11 December 2026).** Preferences must be a proper window, like RT Story Tracker's and RT Markdown Reader's: sections or tabs instead of one long list, sized to fit its content and the screen, and closing when a click lands outside it. It is done in the next update that touches settings, which is the one that adds App Link's switch.
 
 **Two of the owner's ideas wait until after the suite's alphas. They are plans only: nothing is built, and nothing starts until
