@@ -62,6 +62,14 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
   *Link* in Press, the key kept only in the system's safe store, and the Apps panel as in RT Story Tracker. Press already writes
   its installed file. Taking in documents (`open_document`, *Send to RT Press*) stays in v1.7.
 
+**The owner's priority (11 December 2026): RT Press is the most-needed app after RT Story Tracker, ahead of RT Author Desk, and is to catch up with this roadmap as fast as it can be built, stopping at green pull requests.** In this order:
+
+1. **The next release**, the three things above, plus the Settings window below. Pull request 18 has the theme and App Link, and is green.
+2. **Taking a book from RT Story Tracker** (*Send to RT Press*), so a finished book opens in Press ready to format. Brought forward from v1.7. How it works is in [working with the suite](docs/design/working-with-the-suite.md#how-a-book-arrives): RT Story Tracker writes the `.rtbook` file, and Press takes it in through App Link's `open_document` with a path when linked, or by being started with that path when it isn't. No shared folder. Press lists `rtbook` in what it accepts, and asks the person before it opens a book that was sent.
+3. **The rest of the list, in its own order:** art on the page, the paperback cover, the hardcover case, editions and rule sets, every other format, the suite's remaining links, then the platforms after KDP: Lulu (2.x), IngramSpark (3.x), Barnes & Noble Press (4.x), Google Play Books (5.x). The platforms are already below, each with its interior, covers and what only that printer has. The order is KDP first because it is the one built, then by how many authors use each. **A suggestion for the owner: the paperback cover could go before art on the page, because a book can't be published to KDP without a cover.**
+
+**The Settings window (the owner's rule, 11 December 2026).** Preferences must be a proper window, like RT Story Tracker's and RT Markdown Reader's: sections or tabs instead of one long list, sized to fit its content and the screen, and closing when a click lands outside it. It is done in the next update that touches settings, which is the one that adds App Link's switch.
+
 **Two of the owner's ideas wait until after the suite's alphas. They are plans only: nothing is built, and nothing starts until
 the owner says.** Both need the apps to find each other when closed, which goes in `recon-core` once. Details are in RT
 Markdown Reader's `docs/app-suite.md`, *Two ideas for after the alphas*.
