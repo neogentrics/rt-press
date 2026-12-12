@@ -30,7 +30,7 @@ and no 1.1.0 installer has been run by hand.
 - **The margin checks measure a line to its full thickness**, not along its middle. No book made by 1.0 draws a line.
 
 ### Changed
-- **A newer `tar` for the build tools.** `electron-builder` (a build-time tool that never ships in the app) pulled in `tar` 7, which has 19 open security advisories; the project now asks for `tar` 8 in its `overrides`. Nothing in the app changed. Two advisories for `minimatch` and one for `glob`, also build-time only, stay open: their fixes are new major versions that the build tool's own code can't use yet.
+- **Newer `tar` and `node-gyp` for the build tools.** `electron-builder` (a build-time tool that never ships in the app) pulled in `tar` 7, which has 19 open security advisories; the project now asks for `tar` 8 and, because `node-gyp` 12 can't use it, `node-gyp` 13, in its `overrides`. Nothing in the app changed. Two advisories for `minimatch` and one for `glob`, also build-time only, stay open: their fixes are new major versions that the build tool's own code can't use yet.
 - **Twenty-six window themes**, from the ten: the suite's shared themes v0.4.0 add sixteen. The theme button, *Preferences*
   and *View → Theme* list them under headings, the ten first, and the theme button shows each one's colours. A theme the
   suite adds later will be listed with no change to Press. *Paper (light)* and *Night (dark)*, and Forest and Dusk, are now
