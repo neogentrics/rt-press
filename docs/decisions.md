@@ -588,3 +588,13 @@ export every file type, because it is the app used just before uploading to stor
 ✅ No temporary description field in Press. It waits until RT Author Desk's Listing kit exists, then offers *Use the listing
 description* over App Link as a starting point. The back-cover blurb stays Press's own text. Author Desk has been asked to set
 a version target so its Listing kit exists before Press v1.3.
+
+## The paperback cover wrap, 11 December 2026
+
+### One page, from the book's page count
+
+✅ The cover is one PDF page: bleed, back, spine, front, bleed, set from the book's page count and paper, and it says when the
+book's pages move and the spine with them. A cover that is out of date, or that failed a check, isn't saved. Press places art and
+sets type; it has no painting tools. A hardcover's case wrap is v1.4 and is refused with a plain message until then. The numbers
+and what was and wasn't checked are in [the cover wrap](design/cover-wrap.md).
+

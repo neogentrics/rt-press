@@ -25,3 +25,4 @@ RT Press lays out a finished book for print, checks it against your printer's ru
 - [The book's pages](#help=pages)
 - [Page turns](#help=page-turns)
 - [The checks](#help=checks)
+- [The cover wrap](#help=cover)

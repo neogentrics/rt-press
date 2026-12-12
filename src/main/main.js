@@ -390,6 +390,23 @@ const pickSave = async (suggested) => {
   return canceled ? null : filePath;
 };
 
+const pickCoverArt = async () => {
+  // A test names, in this file, the picture to be chosen next.
+  if (process.env.RTPRESS_TEST_PICK_COVER_ART) return fs.readFileSync(process.env.RTPRESS_TEST_PICK_COVER_ART, 'utf8').trim() || null;
+  const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
+    title: words('Choose a picture'),
+    properties: ['openFile'],
+    filters: [{ name: words('Pictures'), extensions: ['png', 'jpg', 'jpeg'] }, { name: words('All files'), extensions: ['*'] }],
+  });
+  return canceled ? null : filePaths[0];
+};
+const pickSaveCover = async (suggested, title, extensions) => {
+  if (process.env.RTPRESS_TEST_SAVE_PATH) return process.env.RTPRESS_TEST_SAVE_PATH;
+  const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, { title: words(title), defaultPath: suggested, filters: extensions.map((e) => ({ name: e.toUpperCase(), extensions: [e] })) });
+  return canceled ? null : filePath;
+};
+const bookFileName = () => (session.state().details.title || 'book').replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'book';
+
 function registerBook() {
   handleBook('press:state', () => session.state());
   handleBook('press:import', (confirmed) => bringIn('folder', confirmed === true));
@@ -427,6 +444,25 @@ function registerBook() {
   handle('press:in-practice', () => Boolean(ownBook));
   handleBook('press:practice-start', () => startPractice());
   handleBook('press:practice-leave', () => leavePractice());
+  handleBook('press:cover-set', (changes) => session.setCover(changes ?? {}));
+  handleBook('press:cover-art', async (slot) => {
+    const file = await pickCoverArt();
+    if (!file) return { cancelled: true };
+    return session.setCoverArt(slot, file);
+  });
+  handleBook('press:cover-art-remove', (slot) => session.removeCoverArt(slot));
+  handleBook('press:cover-build', () => session.buildCover());
+  handleBook('press:cover-picture', () => session.coverPicture());
+  handleBook('press:cover-export', async () => {
+    const file = await pickSaveCover(path.join(app.getPath('documents'), `${bookFileName()} - cover.pdf`), 'Save the cover', ['pdf']);
+    if (!file) return { cancelled: true };
+    return session.exportCoverTo(file);
+  });
+  handleBook('press:cover-template', async () => {
+    const file = await pickSaveCover(path.join(app.getPath('documents'), `${bookFileName()} - cover template.pdf`), 'Save the cover template', ['pdf', 'png']);
+    if (!file) return { cancelled: true };
+    return session.exportTemplateTo(file);
+  });
   handleBook('press:export', async () => {
     const title = (session.state().details.title || 'interior').replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'interior';
     const file = await pickSave(path.join(app.getPath('documents'), `${title} - interior.pdf`));

@@ -17,6 +17,8 @@ const computerFonts = require('../typeset/computer-fonts');
 const { refusal } = require('../typeset/resolve-fonts');
 const bookPages = require('./book-pages');
 const { buildBook } = require('./pipeline');
+const coverWrap = require('./cover');
+const { wrapFor } = require('../../shared/cover-wrap');
 const { ThemeShelf } = require('./theme-shelf');
 const { PAPER_NAMES, choices, limitsFor, validateSettings, withDefaultSettings } = require('./settings');
 
@@ -78,6 +80,10 @@ class Session {
     this.report = store.get('report');
     this.keep = store.get('keep_turns', []);
     this.last = null; // the last build, with its PDF
+    this.cover = coverWrap.withDefaultCover(store.get('cover_design')); // the cover's choices
+    this.coverArt = store.get('cover_art') ?? {}; // the pictures chosen for it: { full, front, back }, each with its name and base64 data
+    this.lastCover = null; // the last cover build, with its PDF
+    this.coverBuilding = false;
     this.draft = null; // a quick preview made since, of the book as it is now
     this.building = false;
     this.previewing = false;
@@ -124,6 +130,7 @@ class Session {
       paperNames: PAPER_NAMES,
       limits: limitsFor(this.settings),
       build: this.last ? this.summary(this.last) : null,
+      cover: this.coverState(),
     };
   }
 
@@ -510,6 +517,140 @@ class Session {
     if (/\p{Extended_Pictographic}/u.test(path.basename(file))) return { error: 'KDP refuses a file with emoji in its name. Save it under another name.' };
     fs.writeFileSync(file, this.last.pdf);
     return { ok: true, file, bytes: this.last.pdf.length };
+  }
+
+  // ---- The cover wrap ----
+
+  // The page count the cover is set for: the book's, as last built, or where there is no build yet the one the author gave.
+  coverPages() {
+    if (this.last?.ok && Number.isInteger(this.last.pages)) return { pages: this.last.pages, from: 'book' };
+    return Number.isInteger(this.cover.pages) ? { pages: this.cover.pages, from: 'author' } : { pages: null, from: null };
+  }
+
+  // What a cover is made from, as one string, so that a cover made from something else can be told as out of date.
+  coverKey() {
+    const art = Object.fromEntries(Object.entries(this.coverArt).map(([slot, one]) => [slot, [one.name, one.data.length, one.width, one.height]]));
+    const own = this.store.get('cover');
+    const { trim, paper, body_font: body, title_font: title, subtitle_font: subtitle } = this.settings;
+    return JSON.stringify({ cover: this.cover, art, own: own?.data ? own.data.length : 0, title: this.details.title, subtitle: this.details.subtitle, author: this.details.author, trim, paper, body, title_font: title, subtitle_font: subtitle, pages: this.coverPages().pages });
+  }
+
+  // What the Cover tab shows: the choices, the pictures (named, never their bytes), the spine, and the last cover build.
+  coverState() {
+    const settings = this.settings;
+    const { pages, from } = this.coverPages();
+    const wrap = pages ? wrapFor({ trim: settings.trim, pages, paper: settings.paper }) : null;
+    const built = this.lastCover;
+    const art = Object.fromEntries(coverWrap.ART_SLOTS.map((slot) => {
+      const one = this.coverArt[slot];
+      return [slot, one ? { name: one.name, width: one.width, height: one.height } : null];
+    }));
+    const kept = this.store.get('cover');
+    return {
+      supported: settings.format === 'paperback',
+      cover: this.cover,
+      art,
+      // The book's own cover, from RT Story Tracker, stands in for the front where none is chosen.
+      bookCover: kept?.data ? { width: kept.width, height: kept.height } : null,
+      pages,
+      pagesFrom: from,
+      spine_in: wrap?.spine_in ?? null,
+      spineText: wrap ? Boolean(wrap.spineText) : null,
+      size: wrap ? { width_in: wrap.width_in, height_in: wrap.height_in } : null,
+      // The book's pages (or its paper) changed since the cover was last built, so its spine is the old width.
+      spineMoved: built?.ok && wrap && built.wrap.spine_in !== wrap.spine_in ? { was: built.wrap.pages, now: pages, was_in: built.wrap.spine_in, now_in: wrap.spine_in } : null,
+      build: built ? { stale: built.key !== this.coverKey(), ok: built.ok, messages: built.messages ?? null, checks: built.checks ?? [], ready: Boolean(built.ready), bytes: built.bytes ?? 0, pages: built.wrap?.pages ?? null, pictureReady: Boolean(built.picture), builtAt: built.builtAt } : null,
+    };
+  }
+
+  // Changes the cover's choices: only the ones given. Where a choice is wrong, says so and changes nothing.
+  setCover(changes) {
+    if (!changes || typeof changes !== 'object') return { error: 'There is nothing to change.' };
+    const next = coverWrap.withDefaultCover({ ...this.cover, ...changes, design: { ...this.cover.design, ...(changes.design ?? {}) } });
+    if (changes.pages !== undefined) {
+      if (changes.pages === null || changes.pages === '') delete next.pages;
+      else if (!Number.isInteger(changes.pages) || changes.pages < 24 || changes.pages > 828) return { error: 'The page count is a whole number from 24 to 828.' };
+    }
+    const problems = coverWrap.validateCover(next);
+    if (problems.length) return { error: problems[0].message, problems };
+    this.cover = next;
+    this.store.set('cover_design', this.cover);
+    return this.state();
+  }
+
+  // Reads a picture for one place on the cover and keeps it. A file that isn't a PNG or JPEG is refused with why.
+  setCoverArt(slot, file) {
+    if (!coverWrap.ART_SLOTS.includes(slot)) return { error: 'There is nowhere for that picture to go.' };
+    const got = coverWrap.readArt(file);
+    if (got.error) return { error: got.error };
+    this.coverArt = { ...this.coverArt, [slot]: { ...got.art, name: path.basename(file).replace(/[\u0000-\u001f]/g, '').slice(0, 255) } };
+    this.store.set('cover_art', this.coverArt);
+    // A picture for a place not yet in use turns that way of placing art on.
+    const mode = slot === 'full' ? 'full' : 'split';
+    if (this.cover.art_mode !== mode) return this.setCover({ art_mode: mode });
+    return this.state();
+  }
+
+  removeCoverArt(slot) {
+    if (!coverWrap.ART_SLOTS.includes(slot)) return { error: 'There is nowhere for that picture to go.' };
+    const { [slot]: gone, ...rest } = this.coverArt;
+    this.coverArt = rest;
+    this.store.set('cover_art', this.coverArt);
+    return this.state();
+  }
+
+  // Builds the cover as it stands, with a picture of it for the window. `options` says: the template alone, or the guides over it.
+  async buildCover(options = {}) {
+    if (this.coverBuilding) return { ok: false, messages: 'A cover is already being made.' };
+    if (this.settings.format !== 'paperback') return { ok: false, messages: 'A hardcover’s case wrap comes in a later release of RT Press.' };
+    const { pages } = this.coverPages();
+    if (!pages) return { ok: false, messages: 'The spine needs the book’s page count. Build the book first, or give the number of pages in the Cover tab.' };
+    this.coverBuilding = true;
+    try {
+      const output = path.join(this.workDir, 'cover', options.template ? 'template.pdf' : 'cover.pdf');
+      fs.mkdirSync(path.dirname(output), { recursive: true });
+      const bookCover = this.store.get('cover');
+      const result = await coverWrap.buildCover({
+        trim: this.settings.trim, pages, paper: this.settings.paper, cover: this.cover, details: this.details, art: this.coverArt,
+        bookCover: bookCover?.data ? { type: bookCover.type, width: bookCover.width, height: bookCover.height, data: bookCover.data } : null,
+        settings: this.settings, fontFolder: this.fontFolder, computerFontFolders: this.computerFontFolders, resourcesPath: this.resourcesPath,
+        workDir: path.join(this.workDir, 'cover'), output, template: Boolean(options.template), guides: Boolean(options.guides), preview: options.preview !== false, now: this.now,
+      });
+      if (options.template) return result.ok ? { ok: true, output: result.output, picture: result.picture } : result;
+      this.lastCover = { ...result, key: this.coverKey(), builtAt: this.now().toISOString() };
+      return this.coverState().build;
+    } finally {
+      this.coverBuilding = false;
+    }
+  }
+
+  // The cover as a picture the window can show, with or without the guides.
+  coverPicture() {
+    const files = this.lastCover?.picture?.files;
+    if (!files?.length) return null;
+    return `data:image/png;base64,${fs.readFileSync(files[0]).toString('base64')}`;
+  }
+
+  // Writes the finished cover where the author chose. Only a cover that passed every check is saved.
+  exportCoverTo(file) {
+    if (!this.lastCover?.ok) return { error: 'There is no finished cover yet. Make the cover first.' };
+    if (!this.lastCover.ready) return { error: `The cover did not pass: ${this.lastCover.checks.filter((c) => !c.ok).map((c) => c.summary).join('; ')}` };
+    if (/\p{Extended_Pictographic}/u.test(path.basename(file))) return { error: 'KDP refuses a file with emoji in its name. Save it under another name.' };
+    fs.copyFileSync(this.lastCover.output, file);
+    return { ok: true, file, bytes: this.lastCover.bytes };
+  }
+
+  // The template for a cover artist: the whole page with the bleed, the trim, the spine and the safe areas marked, as a PDF, or as a
+  // PNG at 300 pixels to the inch where the file's name ends in .png.
+  async exportTemplateTo(file) {
+    if (/\p{Extended_Pictographic}/u.test(path.basename(file))) return { error: 'KDP refuses a file with emoji in its name. Save it under another name.' };
+    const made = await this.buildCover({ template: true, preview: /\.png$/i.test(file) });
+    if (!made.ok) return { error: made.messages };
+    if (/\.png$/i.test(file)) {
+      if (!made.picture?.files?.length) return { error: 'The template picture could not be made.' };
+      fs.copyFileSync(made.picture.files[0], file);
+    } else fs.copyFileSync(made.output, file);
+    return { ok: true, file };
   }
 
   close() {

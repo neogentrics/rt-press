@@ -11,6 +11,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { tempDir, writeDocx } = require('../test/helpers/docx.cjs');
+const { dusk } = require('../test/helpers/png.cjs');
 
 const root = path.join(__dirname, '..');
 const out = path.join(root, 'docs', 'screenshots');
@@ -41,7 +42,7 @@ async function withApp(chapters, title, work) {
   const app = await electron.launch({
     executablePath: packaged ?? require('electron'),
     args: [...(packaged ? [] : [root]), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
-    env: { ...environment, RTPRESS_USER_DATA: path.join(base, 'profile'), XDG_CONFIG_HOME: path.join(base, 'config'), NMR_LINK_DIR: path.join(base, 'shared'), RTPRESS_DISABLE_UPDATES: '1', RTPRESS_TEST_PICK_FOLDER: chapters, RTPRESS_TEST_PICK_DRAWING: path.join(base, 'drawing.txt') },
+    env: { ...environment, RTPRESS_USER_DATA: path.join(base, 'profile'), XDG_CONFIG_HOME: path.join(base, 'config'), NMR_LINK_DIR: path.join(base, 'shared'), RTPRESS_DISABLE_UPDATES: '1', RTPRESS_TEST_PICK_FOLDER: chapters, RTPRESS_TEST_PICK_DRAWING: path.join(base, 'drawing.txt'), RTPRESS_TEST_PICK_COVER_ART: path.join(base, 'cover-art.txt') },
   });
   try {
     console.log(`Photographing RT Press ${await app.evaluate(({ app: running }) => `${running.getVersion()}${running.isPackaged ? ', packaged' : ', from the source'}`)}`);
@@ -54,7 +55,7 @@ async function withApp(chapters, title, work) {
     await window.fill('#title', title);
     await window.fill('#author', 'A. Writer');
     await window.locator('#author').blur();
-    await work(window, (drawing) => fs.writeFileSync(path.join(base, 'drawing.txt'), path.join(root, 'test', 'fixtures', 'art', drawing)));
+    await work(window, (drawing) => fs.writeFileSync(path.join(base, 'drawing.txt'), path.join(root, 'test', 'fixtures', 'art', drawing)), (file) => fs.writeFileSync(path.join(base, 'cover-art.txt'), file));
   } finally {
     await app.close();
     fs.rmSync(base, { recursive: true, force: true });
@@ -187,6 +188,28 @@ const built = (window, ready) => window.waitForSelector(`#results-title:has-text
     await window.waitForSelector('#customize-title');
     await settle();
     await shot(window, 'customize');
+  });
+  // The cover wrap: a made-up dusk picture across the whole wrap, a made-up blurb, and a made-up ISBN.
+  await withApp(madeUp(3, 6), 'The Lantern Road', async (window, _choose, chooseCover) => {
+    const art = path.join(tempDir('rtpress-shots-art-'), 'dusk.png');
+    fs.writeFileSync(art, dusk(3900, 2775));
+    chooseCover(art);
+    await window.click('#tab-cover');
+    await window.fill('#cover-pages', '280');
+    await window.locator('#cover-pages').blur();
+    await window.fill('#cover-blurb', 'A lantern at the end of a long road, and the one who lit it.\n\nA made-up story, for a made-up picture.');
+    await window.locator('#cover-blurb').blur();
+    await window.fill('#cover-isbn', '978-3-16-148410-0');
+    await window.locator('#cover-isbn').blur();
+    await window.selectOption('#cover-art-mode', 'full');
+    await window.click('#cover-art-full-choose');
+    await window.waitForFunction(() => document.getElementById('cover-art-full-name').textContent.includes('dusk'));
+    await window.evaluate(() => { document.getElementById('cover-text').value = '#fbf3e4'; document.getElementById('cover-text').dispatchEvent(new Event('change')); });
+    await window.click('#cover-make');
+    await window.waitForFunction(() => { const i = document.getElementById('cover-picture'); return !i.hidden && i.naturalWidth > 100 && i.complete; }, null, { timeout: 180000 });
+    await settle();
+    await shot(window, 'cover');
+    await shot(window.locator('.cover-figure'), 'cover-wrap');
   });
   console.log(`Pictures are in ${out}`);
 })().catch((error) => {

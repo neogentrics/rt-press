@@ -2,6 +2,7 @@
 // to, Help Center, tutorial, About, Preferences and updates). The menus live in the main process and send their commands here.
 import { openAbout } from './about.js';
 import { createAppearance } from './appearance.js';
+import { createCover } from './cover-ui.js';
 import { openCustomize } from './customize.js';
 import { turnsReport } from './turns-report.js';
 import { pageRanges } from '../shared/page-ranges.js';
@@ -220,6 +221,16 @@ function showBookThemes() {
   $('theme-delete').hidden = !chosen?.own;
 }
 
+// The Cover tab. A change to the cover is not a change to the interior, so what was built of the interior stays as it was.
+const cover = createCover({
+  getState: () => state,
+  taken: (next) => {
+    state = { ...next, build: state.build };
+    cover.show();
+  },
+  say: (text) => set('step', text),
+});
+
 // A change to the state that came from somewhere other than a build: what was built is now out of date.
 function takeState(next) {
   const previous = state.build;
@@ -227,6 +238,7 @@ function takeState(next) {
   state.build = previous ? { ...previous, stale: true } : null;
   showBook();
   showSettings();
+  cover.show();
   syncControls();
   if (previous) set('step', 'The settings changed. Build again to see the effect.');
   schedulePreview();
@@ -620,6 +632,7 @@ function refresh(next) {
   state = next;
   showBook();
   showSettings();
+  cover.show();
   showBuild(state.build);
 }
 
@@ -742,6 +755,9 @@ async function build() {
   try {
     const result = await window.rtPress.build();
     state.build = result;
+    // The spine follows the pages just built.
+    state.cover = (await window.rtPress.getState()).cover;
+    cover.show();
     showBuild(result);
     set('step', '');
   } catch (error) {
@@ -848,6 +864,7 @@ function wire() {
   $('import-empty').addEventListener('click', () => run('import-chapters'));
   $('open-empty').addEventListener('click', () => run('open-book'));
   wireSide();
+  cover.wire();
   // The pages are sized to the space they have, which needs their shape.
   for (const side of ['left', 'right']) {
     const img = $(`page-${side}`);

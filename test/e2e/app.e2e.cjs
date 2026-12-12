@@ -501,6 +501,107 @@ async function sentBook() {
   }
 }
 
+// The Cover tab: the spine from the book's pages, the words and the ISBN, a picture, the made cover with its checks and its picture,
+// the cover out of date when something changes, the files saved, and the same in another language.
+async function coverTab() {
+  if (packaged) return;
+  const { grey } = require('../helpers/png.cjs');
+  const folder = path.join(base, 'cover-tab');
+  fs.mkdirSync(folder, { recursive: true });
+  const art = path.join(folder, 'wrap.png');
+  const choice = path.join(folder, 'choice.txt');
+  const saved = path.join(folder, 'saved.pdf');
+  fs.writeFileSync(art, grey(900, 600));
+  fs.writeFileSync(choice, art);
+  const app = await launch({ RTPRESS_USER_DATA: path.join(folder, 'profile'), RTPRESS_TEST_PICK_FOLDER: madeUpChapters(), RTPRESS_TEST_PICK_COVER_ART: choice, RTPRESS_TEST_SAVE_PATH: saved });
+  try {
+    const { window, errors } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    await window.click('#import');
+    await window.waitForSelector('#chapters li');
+    await window.fill('#title', 'The Made-Up Orchard');
+    await window.fill('#author', 'A. Grower');
+    await window.press('#author', 'Tab');
+
+    // The tab takes the main area, and gives it back.
+    await window.click('#tab-cover');
+    await visible(window, '#cover-view');
+    assert.equal(await window.getAttribute('body', 'data-view'), 'cover');
+    assert.equal(await window.isVisible('#preview'), false);
+    assert.match(await window.textContent('#cover-spine'), /follows the book’s page count/);
+    assert.equal(await window.isDisabled('#cover-export'), true);
+
+    // Before the book is built the page count is the author's.
+    await window.fill('#cover-pages', '300');
+    await window.press('#cover-pages', 'Tab');
+    await textIs(window, '#cover-spine', /0\.\d+ in wide for 300 pages, the count you gave/);
+    await window.fill('#cover-blurb', 'A made-up orchard, a made-up fox.\n\nA second paragraph on the back.');
+    await window.press('#cover-blurb', 'Tab');
+    await window.fill('#cover-isbn', '978-3-16-148410-0');
+    await window.press('#cover-isbn', 'Tab');
+    await window.click('#cover-make');
+    await window.waitForFunction(() => document.querySelectorAll('#cover-checks li').length > 5, null, { timeout: 120000 });
+    assert.match(await window.textContent('#cover-summary'), /passed every check/);
+    await window.waitForFunction(() => { const img = document.getElementById('cover-picture'); return !img.hidden && img.naturalWidth > 100; });
+    const shape = await window.evaluate(() => { const img = document.getElementById('cover-picture'); return img.naturalWidth / img.naturalHeight; });
+    assert.ok(Math.abs(shape - (13 / 9.25)) < 0.05, `the picture is the shape of the wrap: ${shape}`);
+    assert.equal(await window.isDisabled('#cover-export'), false);
+    assert.equal(await window.locator('#cover-checks li.fail').count(), 0);
+
+    // A change makes the cover out of date, and out of date it can't be saved.
+    await window.fill('#cover-blurb', 'Another set of words.');
+    await window.press('#cover-blurb', 'Tab');
+    await textIs(window, '#cover-summary', /make the cover again/);
+    assert.equal(await window.isDisabled('#cover-export'), true);
+
+    // A picture that is too small for the wrap fails its check, and says how sharp it is.
+    await window.selectOption('#cover-art-mode', 'full');
+    await window.click('#cover-art-full-choose');
+    await textIs(window, '#cover-art-full-name', /wrap\.png \(900 × 600 px\)/);
+    await window.click('#cover-make');
+    await window.waitForSelector('#cover-checks li.fail[data-check="art-wrap-ppi"]', { timeout: 120000 });
+    assert.match(await window.textContent('#cover-summary'), /1 check did not pass/);
+    assert.equal(await window.isDisabled('#cover-export'), true);
+    await window.click('#cover-art-full-remove');
+    await window.selectOption('#cover-art-mode', 'none');
+    await window.click('#cover-make');
+    await textIs(window, '#cover-summary', /passed every check/);
+    await window.waitForFunction(() => !document.getElementById('cover-export').disabled);
+
+    // The cover is saved as a PDF, and so is the template.
+    await window.click('#cover-export');
+    await textIs(window, '#step', /Saved .* MB to /);
+    assert.equal(fs.readFileSync(saved).subarray(0, 5).toString(), '%PDF-');
+    fs.rmSync(saved);
+    await window.click('#cover-template');
+    for (let tries = 0; tries < 150 && !fs.existsSync(saved); tries += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(fs.readFileSync(saved).subarray(0, 5).toString(), '%PDF-');
+
+    // Building the book makes the spine follow it, and says where the spine was built for another count.
+    await window.click('#tab-book');
+    assert.equal(await window.getAttribute('body', 'data-view'), 'book');
+    await window.click('#build');
+    await window.waitForSelector('#results:not([hidden])');
+    await window.waitForFunction(() => !document.getElementById('export').disabled, null, { timeout: 120000 });
+    await window.click('#tab-cover');
+    await visible(window, '#cover-spine-moved');
+    assert.match(await window.textContent('#cover-spine'), /the book as last built/);
+    assert.match(await window.textContent('#cover-spine-moved'), /The book is now \d+ pages, not 300/);
+    assert.equal(await window.isVisible('#cover-pages-row'), false);
+
+    // A hardcover has no case wrap yet, and the tab says so.
+    await interiorTab(window);
+    await window.selectOption('#format', 'hardcover');
+    await window.click('#tab-cover');
+    await visible(window, '#cover-unsupported');
+    assert.equal(await window.isDisabled('#cover-make'), true);
+    assert.deepEqual(await unnamed(window), []);
+    assert.deepEqual(errors, []);
+  } finally {
+    await app.close();
+  }
+}
+
 async function appLink() {
   const folder = path.join(base, 'app-link');
   fs.mkdirSync(folder, { recursive: true });
@@ -655,7 +756,7 @@ async function appLink() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
+      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');
@@ -1476,6 +1577,7 @@ async function appLink() {
     await appLink();
     await linkAll();
     await sentBook();
+    await coverTab();
   } finally {
     fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 });
     fs.rmSync(chapters, { recursive: true, force: true, maxRetries: 5 });

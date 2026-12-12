@@ -29,17 +29,25 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
 const withDefaultCover = (given) => ({ ...DEFAULT_COVER, ...(given ?? {}), design: { ...DEFAULT_COVER.design, ...(given?.design ?? {}) } });
 
 // What is wrong with a cover's choices, as sentences; none when they are fine.
+const SIZE_MESSAGES = {
+  title_pt: 'The title size is 12 to 120 pt.',
+  subtitle_pt: 'The subtitle size is 8 to 60 pt.',
+  author_pt: 'The author size is 8 to 60 pt.',
+  blurb_pt: 'The size of the back-cover words is 7 to 20 pt.',
+  spine_pt: 'The spine type size is 6 to 48 pt.',
+};
 function validateCover(cover) {
   const problems = [];
   const need = (path, ok, message) => { if (!ok) problems.push({ path, message }); };
-  need('blurb', typeof cover.blurb === 'string' && cover.blurb.length <= MAX_BLURB, `the back-cover words are at most ${MAX_BLURB} characters`);
-  need('isbn', typeof cover.isbn === 'string' && cover.isbn.length <= 40, 'the ISBN is a short line of digits');
-  need('art_mode', ART_MODES.includes(cover.art_mode), 'the art is none, one picture for the whole wrap, or one for the front and one for the back');
+  need('blurb', typeof cover.blurb === 'string' && cover.blurb.length <= MAX_BLURB, 'The back-cover words are at most 4000 characters.');
+  need('isbn', typeof cover.isbn === 'string' && cover.isbn.length <= 40, 'The ISBN is a short line of digits.');
+  need('art_mode', ART_MODES.includes(cover.art_mode), 'The art is none, one picture for the whole wrap, or one for the front and one for the back.');
   const d = cover.design ?? {};
-  for (const key of ['background', 'text']) need(key, HEX.test(d[key] ?? ''), `the ${key === 'text' ? 'type' : 'background'} colour is six hex digits, like #1a2b3c`);
-  need('spine_background', d.spine_background === '' || HEX.test(d.spine_background ?? ''), 'the spine colour is six hex digits, or empty to match the cover');
-  for (const [key, [low, high]] of Object.entries(LIMITS)) need(key, Number.isFinite(d[key]) && d[key] >= low && d[key] <= high, `${key.replace('_pt', '').replace('_', ' ')} size is ${low} to ${high} pt`);
-  need('spine_text', typeof d.spine_text === 'boolean', 'spine text is on or off');
+  need('background', HEX.test(d.background ?? ''), 'The background colour is six hex digits, like #1a2b3c.');
+  need('text', HEX.test(d.text ?? ''), 'The type colour is six hex digits, like #1a2b3c.');
+  need('spine_background', d.spine_background === '' || HEX.test(d.spine_background ?? ''), 'The spine colour is six hex digits, or empty to match the cover.');
+  for (const [key, [low, high]] of Object.entries(LIMITS)) need(key, Number.isFinite(d[key]) && d[key] >= low && d[key] <= high, SIZE_MESSAGES[key]);
+  need('spine_text', typeof d.spine_text === 'boolean', 'Spine text is on or off.');
   return problems;
 }
 
@@ -118,4 +126,4 @@ async function buildCover({ trim, pages, paper, cover: given, details = {}, art 
   return { ok: true, output: made.output, bytes: made.bytes, wrap, checks, ready: checks.every((c) => c.ok), fonts: found.fonts, picture, messages: made.messages };
 }
 
-module.exports = { ART_SLOTS, DEFAULT_COVER, buildCover, readArt, validateCover, withDefaultCover };
+module.exports = { ART_SLOTS, SIZE_MESSAGES, DEFAULT_COVER, buildCover, readArt, validateCover, withDefaultCover };

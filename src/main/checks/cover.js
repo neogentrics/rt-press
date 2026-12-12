@@ -7,6 +7,12 @@ const { normalizeIsbn } = require('../../shared/barcode');
 
 const PAPER_NAMES = { 'black-white': 'white paper', 'black-cream': 'cream paper', 'black-groundwood': 'groundwood paper', 'standard-colour': 'standard colour paper', 'premium-colour': 'premium colour paper' };
 const MIN_PPI = 300;
+// What each picture's checks are called, whole, so that each can be translated whole.
+const ART_TITLES = {
+  wrap: { read: 'The wrap art is a picture Press can read', sharp: 'The wrap art is sharp enough', fits: 'The wrap art fits the shape', unread: 'the wrap art isn’t a PNG or a JPEG' },
+  front: { read: 'The front art is a picture Press can read', sharp: 'The front art is sharp enough', fits: 'The front art fits the shape', unread: 'the front art isn’t a PNG or a JPEG' },
+  back: { read: 'The back art is a picture Press can read', sharp: 'The back art is sharp enough', fits: 'The back art fits the shape', unread: 'the back art isn’t a PNG or a JPEG' },
+};
 const inch = (n) => `${Math.round(n * 1000) / 1000} in`;
 
 // art: { mode, regions: [{ name, width_in, height_in, pixels: { width, height } | null }] } where each region is what a picture is
@@ -22,16 +28,16 @@ function coverChecks({ wrap, paper, design, art, fits = [], isbn = '', blurb = '
   if (art.mode === 'none') check('art', 'The cover has art', true, 'no art: the cover is the colour you chose, with type', true);
   for (const region of art.regions ?? []) {
     if (!region.pixels) {
-      check(`art-${region.name}`, `The ${region.name} art is a picture Press can read`, false, `the ${region.name} art isn’t a PNG or a JPEG`);
+      check(`art-${region.name}`, ART_TITLES[region.name].read, false, ART_TITLES[region.name].unread);
       continue;
     }
     // The picture is fitted to cover the region, so what shows is the part that fits: how much of it is cut off.
     const scale = Math.max(region.width_in / region.pixels.width, region.height_in / region.pixels.height);
     const cropped = 1 - Math.min(region.width_in / (region.pixels.width * scale), region.height_in / (region.pixels.height * scale));
     const actual = Math.round(Math.max(region.pixels.width / region.width_in, region.pixels.height / region.height_in));
-    check(`art-${region.name}-ppi`, `The ${region.name} art is sharp enough`, actual >= MIN_PPI, actual >= MIN_PPI ? `${actual} pixels per inch over ${inch(region.width_in)} × ${inch(region.height_in)}` : `${actual} pixels per inch over ${inch(region.width_in)} × ${inch(region.height_in)}; ${MIN_PPI} is wanted`);
+    check(`art-${region.name}-ppi`, ART_TITLES[region.name].sharp, actual >= MIN_PPI, actual >= MIN_PPI ? `${actual} pixels per inch over ${inch(region.width_in)} × ${inch(region.height_in)}` : `${actual} pixels per inch over ${inch(region.width_in)} × ${inch(region.height_in)}; ${MIN_PPI} is wanted`);
     const trimmed = Math.round(cropped * 100);
-    check(`art-${region.name}-fit`, `The ${region.name} art fits the shape`, true, trimmed > 5 ? `${trimmed}% of the picture is cut off to fit` : 'it fits the shape, with no more than 5% cut off', trimmed > 5);
+    check(`art-${region.name}-fit`, ART_TITLES[region.name].fits, true, trimmed > 5 ? `${trimmed}% of the picture is cut off to fit` : 'it fits the shape, with no more than 5% cut off', trimmed > 5);
   }
 
   // Type: each piece fits the room KDP leaves for it.
@@ -50,10 +56,10 @@ function coverChecks({ wrap, paper, design, art, fits = [], isbn = '', blurb = '
   else if (!normalizeIsbn(given)) check('barcode', 'The ISBN makes a barcode', false, 'that isn’t a valid ISBN: check the digits');
   else check('barcode', 'The barcode is clear of the spine and the trim', true, `${COVER.barcode.width_in} × ${COVER.barcode.height_in} in, on white, ${COVER.barcode.from_spine_in} in from the spine and the trim`);
 
-  check('size', 'The file is within KDP’s size', bytes <= COVER.max_bytes, `${(bytes / 1048576).toFixed(1)} MB of ${COVER.max_bytes / 1048576} MB`);
+  check('size', 'The file is within KDP’s size', bytes <= COVER.max_bytes, `${(bytes / 1048576).toFixed(bytes < 1048576 ? 2 : 1)} MB of ${COVER.max_bytes / 1048576} MB`);
   // Press does not convert colours, and says so.
   check('colour', 'Colours', true, 'the file is set in RGB colours; KDP’s guide asks for CMYK pictures and Press does not convert them yet', true);
   return results;
 }
 
-module.exports = { coverChecks };
+module.exports = { ART_TITLES, coverChecks };
