@@ -111,9 +111,13 @@ read. The encrypted file is the same zip, sealed:
   fails the check like a changed byte of the book.
 - **A writer** makes a new salt each time the person unlocks the book and keeps the key it derived for that session, so
   saving doesn't ask for the password again. Every file still gets a fresh nonce. A key is never used for more than 2^32 files.
-- **A reader** refuses a file whose settings are out of range (log2 N 14 to 20, r 1 to 16, p 1 to 4), so a hostile file can't
-  make it spend minutes or gigabytes, and gives *The password is wrong, or the file was changed* when the tag doesn't match:
-  the two can't be told apart, and the message must not pretend to. It needs `maxmem` of at least 256 MB for scrypt.
+- **A reader** refuses a file whose settings are out of range (log2 N 14 to 20, r 1 to 16, p 1 to 4) **or whose memory use,
+  128 × N × r bytes, is above 256 MiB** (log2 N 17 with r 8 uses 128 MiB), and does so **before it runs scrypt**, so a hostile
+  file in a synced folder can't make it spend minutes or gigabytes. A file refused for its settings says *This file asks for
+  more than this app will spend to open it*. When the tag doesn't match it says *The password is wrong, or the file was
+  changed*: the two can't be told apart, and the message must not pretend to.
+- **Memory and time:** Node's default `maxmem` is 32 MiB, too small for the normal file, so a reader passes `maxmem` of 320 MiB
+  (the cap plus room) explicitly, and uses the asynchronous scrypt so the window doesn't freeze while the key is made.
 - **Not in the file:** the password, any key, or any readable text. Nothing about the book is outside the ciphertext, not even
   its title.
 - **The size limits above** apply to the plain zip after decrypting.
