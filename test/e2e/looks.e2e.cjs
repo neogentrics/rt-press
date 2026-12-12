@@ -19,6 +19,10 @@ async function main() {
   try {
     const { window, errors } = await opened(app);
     if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    // The system's own settings are set here, because the test machines' differ: a Mac in CI may ask for less transparency, which
+    // rightly turns Glass off (the theme test does the same).
+    const session = await window.context().newCDPSession(window);
+    await session.send('Emulation.setEmulatedMedia', { features: [['prefers-color-scheme', 'light'], ['prefers-contrast', 'no-preference'], ['prefers-reduced-transparency', 'no-preference'], ['forced-colors', 'none']].map(([name, value]) => ({ name, value })) });
     await window.click('#import');
     await window.waitForSelector('#chapters li');
     await window.click('#build');
