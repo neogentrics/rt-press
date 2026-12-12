@@ -51,7 +51,7 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 ## Where it stands
 
-**The next release, whatever its number, carries all three of these. The hub proposes shipping it as 1.2.0, with art on the page moving to 1.3 and the sections below renumbering when the owner agrees; the owner can change it.**
+**The next release, whatever its number, carries all three of these. It ships as 1.2.0 (the hub's decision, 11 December 2026; the owner can change it), together with the Settings window below. The sections below keep their names: a release's number is fixed when it ships, in the order the work is done (see the list that follows), not by where its section sits.**
 
 - **`recon-theme` v0.5.0** (the owner's rule, 8 December 2026): buttons that stand apart in every theme and look, and
   Crystal, a fourth look. `theme/buttons.css` is linked after Press's own styles and the looks, and Press's own button
@@ -66,7 +66,13 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 1. **The next release**, the three things above, plus the Settings window below. Pull request 18 has the theme and App Link, and is green.
 2. **Taking a book from RT Story Tracker** (*Send to RT Press*), so a finished book opens in Press ready to format. Brought forward from v1.7. How it works is in [working with the suite](docs/design/working-with-the-suite.md#how-a-book-arrives): RT Story Tracker writes the `.rtbook` file, and Press takes it in through App Link's `open_document` with a path when linked, or by being started with that path when it isn't. No shared folder. Press lists `rtbook` in what it accepts, and asks the person before it opens a book that was sent.
-3. **The rest of the list, in its own order:** art on the page, the paperback cover, the hardcover case, editions and rule sets, every other format, the suite's remaining links, then the platforms after KDP: Lulu (2.x), IngramSpark (3.x), Barnes & Noble Press (4.x), Google Play Books (5.x). The platforms are already below, each with its interior, covers and what only that printer has. The order is KDP first because it is the one built, then by how many authors use each. **A suggestion for the owner: the paperback cover could go before art on the page, because a book can't be published to KDP without a cover.**
+3. **The paperback cover wrap** (v1.3's section), because a book can't be published to KDP without a cover. The hub agreed this goes before art on the page on 11 December 2026.
+4. **Art on the page** (v1.2's section, which the hub numbers 1.3 for the release).
+5. **The rest of the list, in its own order:** the hardcover case, editions and rule sets, every other format, the suite's remaining links, then the platforms after KDP: Lulu (2.x), IngramSpark (3.x), Barnes & Noble Press (4.x), Google Play Books (5.x). The platforms are already below, each with its interior, covers and what only that printer has.
+
+**Link all starting Press (the hub's decision, 11 December 2026).** RT Story Tracker will start an app with `--link-all=<its app id>` (the exact form is being confirmed with it). When Press is started with that flag and App Link's switch is off, it shows one dialog, "Turn on App Link and link with *app*?", with *Turn on and link* and *Not now*; the listener starts only after the person's click. No flag means no dialog and no listener. The handling is copied from RT Audio Studio's, already merged. When someone links from the other side with the switch off, the message stays "turn it on in Press first".
+
+**After the build items:** one small pull request for the Dependabot alerts that are safe to fix, noting which are development tools only.
 
 **The Settings window (the owner's rule, 11 December 2026).** Preferences must be a proper window, like RT Story Tracker's and RT Markdown Reader's: sections or tabs instead of one long list, sized to fit its content and the screen, and closing when a click lands outside it. It is done in the next update that touches settings, which is the one that adds App Link's switch.
 
