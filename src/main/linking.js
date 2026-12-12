@@ -31,8 +31,8 @@ class Linking {
   // vault is the system's safe store: { available(), seal(text), open(data) }. ask({ id, name }) asks the person, in a window of the
   // app's own. describe() says what the app is doing, as { state, line }. launchPath is where this app starts from, and is null when
   // this isn't an installed copy. startApp starts another installed app, and openPage opens a page in the person's browser.
-  constructor({ settings, vault, home, dataDir, folder = dataDir, version, ask, askLinkAll = async () => false, describe = () => ({ state: 'idle' }), launchPath = null, packaged = false, startApp = launchInstalled, openPage = () => {}, platform = process.platform, askMs }) {
-    Object.assign(this, { settings, vault, home, dataDir, version, ask, askLinkAll, describe, launchPath, packaged, startApp, openPage, platform, askMs });
+  constructor({ settings, vault, home, dataDir, folder = dataDir, version, ask, askLinkAll = async () => false, open = null, describe = () => ({ state: 'idle' }), launchPath = null, packaged = false, startApp = launchInstalled, openPage = () => {}, platform = process.platform, askMs }) {
+    Object.assign(this, { settings, vault, home, dataDir, version, ask, askLinkAll, open, describe, launchPath, packaged, startApp, openPage, platform, askMs });
     this.file = path.join(folder, LINKS_FILE);
     this.server = null;
     this.preAnswered = null;
@@ -86,6 +86,7 @@ class Linking {
       save: (links) => this.save(links),
       safe: () => this.safe(),
       ask: (who) => this.askOrPreAnswered(who),
+      open: this.open,
       status: () => this.describe(),
       askMs: this.askMs,
     });

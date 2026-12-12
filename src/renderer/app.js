@@ -659,6 +659,11 @@ async function bringIn(ask) {
     return;
   }
   if (result.cancelled) return;
+  showBrought(result);
+}
+
+// After a book came in, from a folder or a file or from another app: show it, and say what happened to the file.
+function showBrought(result) {
   refresh(result.state);
   const said = [];
   if (result.refreshed) said.push('The book was brought in again. Your design and your own pages are kept. Build to see which pages moved.');
@@ -897,6 +902,9 @@ function wire() {
   window.rtPress.onUpdate(showUpdate);
   // App Link was turned on from outside the window (the person said yes to Link all's question): the icon and the panel catch up.
   window.rtPress.onLinkChanged(() => window.rtPress.linkStatus().then(announce).catch(() => {}));
+  window.rtPress.onBookSent((result) => showBrought(result));
+  // A book sent before this page was listening is told now.
+  window.rtPress.sentListening().then((result) => { if (result) showBrought(result); }).catch(() => {});
 }
 
 async function start() {

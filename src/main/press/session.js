@@ -175,13 +175,23 @@ class Session {
   // Opens a book from one file: an .rtbook, or a Word, Markdown or EPUB file. Answers as importFolder does. An .rtbook holds
   // the book unencrypted, so once the book is safe in the project the file is deleted, and the answer says whether it was.
   openFile(file, { confirmed = false } = {}) {
+    const got = this.readFile(file);
+    return got.error ? got : this.takeRead(file, got.read, { confirmed });
+  }
+
+  // Reads a book file without taking it in, so the person can be told what it is before it is. Answers { read } or { error }.
+  readFile(file) {
     if (this.building) return { error: 'Wait for the build to finish.' };
-    let read;
     try {
-      read = openBookFile(file, { year: this.now().getFullYear() });
+      return { read: openBookFile(file, { year: this.now().getFullYear() }) };
     } catch (error) {
       return { error: error.message };
     }
+  }
+
+  // Puts what readFile read in the project, and where it was an .rtbook deletes the file once the book is saved there.
+  takeRead(file, read, { confirmed = false } = {}) {
+    if (this.building) return { error: 'Wait for the build to finish.' };
     const name = path.basename(file);
     if (read.book.source.type === 'files') read.book.source.path = path.resolve(file);
     const answer = this.takeBook({

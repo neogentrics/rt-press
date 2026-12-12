@@ -60,14 +60,14 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 - **App Link, so Press can be linked** (the owner said yes on 11 December 2026): a listener that is off until a Preferences
   switch turns it on, *hello*, *pair*, *status* and *unlink* as in RT Markdown Reader's `docs/app-link.md`, the person's click on
   *Link* in Press, the key kept only in the system's safe store, and the Apps panel as in RT Story Tracker. Press already writes
-  its installed file. Taking in documents (`open_document`, *Send to RT Press*) stays in v1.7.
+  its installed file. Taking in a book (`open_document` with an `.rtbook` path, *Send to RT Press*) was brought forward; see item 2 below.
   **Built on the `app-link` branch, not released:** see [App Link in Press](docs/design/app-link.md) for what is in and what
   isn't, and what was checked.
 
 **The owner's priority (11 December 2026): RT Press is the most-needed app after RT Story Tracker, ahead of RT Author Desk, and is to catch up with this roadmap as fast as it can be built, stopping at green pull requests.** In this order:
 
 1. **The next release**, the three things above, plus the Settings window below. Pull request 18 has the theme and App Link, and is green.
-2. **Taking a book from RT Story Tracker** (*Send to RT Press*), so a finished book opens in Press ready to format. Brought forward from v1.7. How it works is in [working with the suite](docs/design/working-with-the-suite.md#how-a-book-arrives): RT Story Tracker writes the `.rtbook` file, and Press takes it in through App Link's `open_document` with a path when linked, or by being started with that path when it isn't. No shared folder. Press lists `rtbook` in what it accepts, and asks the person before it opens a book that was sent.
+2. **Taking a book from RT Story Tracker** (*Send to RT Press*), so a finished book opens in Press ready to format. Brought forward from v1.7. How it works is in [working with the suite](docs/design/working-with-the-suite.md#how-a-book-arrives): RT Story Tracker writes the `.rtbook` file, and Press takes it in through App Link's `open_document` with a path when linked, or by being started with that path when it isn't. No shared folder. Press lists `rtbook` in what it accepts, and asks the person before it opens a book that was sent. **Built on the `send-to-press` branch, not released** (the Press side only: Story Tracker's *Send to RT Press* button and its *In-story document* style are its own work; `scripts/play-story-tracker.cjs` plays its side).
 3. **The paperback cover wrap** (v1.3's section), because a book can't be published to KDP without a cover. The hub agreed this goes before art on the page on 11 December 2026.
 4. **Art on the page** (v1.2's section, which the hub numbers 1.3 for the release).
 5. **The rest of the list, in its own order:** the hardcover case, editions and rule sets, every other format, the suite's remaining links, then the platforms after KDP: Lulu (2.x), IngramSpark (3.x), Barnes & Noble Press (4.x), Google Play Books (5.x). The platforms are already below, each with its interior, covers and what only that printer has.
