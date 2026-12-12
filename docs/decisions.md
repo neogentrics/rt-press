@@ -376,6 +376,10 @@ refused. The build session's choices, open to the owner; the whole design is in 
 - **Link all, the update card and the versions nudge are not built.** None is needed to be found and linked.
 - **An installed file of an app that has gone is left alone,** not deleted: it is the other app's.
 
+### The update card (12 December 2026, the owner's rule: one card for every app)
+
+A new version is shown as recon-core's one update card (v0.2.0, taken in with `core-sync` and `core.lock`), not as a bar. Press keeps its own updater. Restart waits, saying why, while the interior is being built.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind

@@ -188,6 +188,53 @@ function pretendFonts() {
   return folder;
 }
 
+// The suite's one update card: a made-up update is announced to the window; the card shows at the bottom without taking the keyboard,
+// meets contrast, says Later with Escape and leaves a dot on Help, and a version that can't replace itself gets the download page.
+async function updateCard() {
+  const app = await launch({ RTPRESS_USER_DATA: path.join(base, 'update-card') });
+  try {
+    const { window, errors } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    const tell = (status) => app.evaluate(({ BrowserWindow }, s) => { BrowserWindow.getAllWindows()[0].webContents.send('press:update', s); }, status);
+    assert.equal(await window.locator('.rt-update-notice:visible').count(), 0, 'no card while there is nothing to say');
+    await tell({ state: 'downloading', version: '9.9.9' });
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(await window.locator('.rt-update-notice:visible').count(), 0, 'no card while it downloads');
+    const before = await window.evaluate(() => document.activeElement?.id ?? '');
+    await tell({ state: 'ready', version: '9.9.9' });
+    await window.waitForSelector('.rt-update-notice:visible');
+    assert.match(await window.textContent('.rt-update-notice'), /Version 9\.9\.9 is ready to install\./);
+    assert.deepEqual(await window.locator('.rt-update-notice button').allTextContents(), ['Restart to update', 'Later']);
+    assert.equal(await window.evaluate(() => document.activeElement?.id ?? ''), before, 'the card does not take the keyboard');
+    const box = await window.evaluate(() => { const c = document.querySelector('.rt-update-notice').getBoundingClientRect(); const t = document.querySelector('.toolbar').getBoundingClientRect(); return { top: c.top, bottomOfToolbar: t.bottom, width: c.width, window: innerWidth }; });
+    assert.ok(box.top > box.bottomOfToolbar, 'the card does not cover the toolbar');
+    assert.deepEqual((await measureContrast(app, window)).failures, [], 'the update card meets WCAG AA');
+    // Later, with Escape on the card: gone, a dot on Help, focus back where it was.
+    await window.focus('.rt-update-later');
+    await window.keyboard.press('Escape');
+    await window.waitForSelector('.rt-update-notice', { state: 'hidden' });
+    assert.equal(await window.getAttribute('#tb-help', 'data-update-dot'), '', 'a dot on Help');
+    await tell({ state: 'ready', version: '9.9.9' });
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(await window.locator('.rt-update-notice:visible').count(), 0, 'Later holds for that version');
+    await tell({ state: 'available', version: '9.9.10' });
+    await window.waitForSelector('.rt-update-notice:visible');
+    assert.deepEqual(await window.locator('.rt-update-notice button').allTextContents(), ['Open the download page', 'Later'], 'a newer version brings it back, with the download page');
+    assert.match(await window.textContent('.rt-update-notice'), /Version 9\.9\.10 is available\./);
+    // In Spanish it is the same card in the window's words.
+    await command(window, 'preferences');
+    await visible(window, '#preferences[open]');
+    await window.selectOption('#pref-language', 'es');
+    await window.click('#prefs-done');
+    await gone(window, '#preferences');
+    await window.waitForFunction(() => /Abrir la página de descarga/.test(document.querySelector('.rt-update-notice')?.textContent ?? ''));
+    assert.match(await window.textContent('.rt-update-notice'), /La versión 9\.9\.10 está disponible\./);
+    assert.deepEqual(errors, []);
+  } finally {
+    await app.close();
+  }
+}
+
 // App Link and the Apps panel, with a made-up app of the suite beside the real one: off until the switch is ticked, then the person
 // answers when another app asks, and asks another app, and a link survives the app being closed and opened again.
 async function appLink() {
@@ -1156,6 +1203,7 @@ async function appLink() {
 
   try {
     await bookFiles();
+    await updateCard();
     await appLink();
   } finally {
     fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 });

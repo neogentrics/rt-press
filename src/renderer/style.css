@@ -3,6 +3,7 @@
    system's own light or dark: the rule applies only to a root with no theme, so a theme that left a token out would show up as
    missing rather than being quietly filled in. Every side is written as a start or an end, never left or right, so the layout
    turns round for a language written right to left; only the page pictures keep their own sides. */
+@import '../main/core/update-notice/update-notice.css'; /* the one update card of every Recon Towers app, taken in from recon-core (core.lock) */
 :root {
   color-scheme: light dark;
   font-family: system-ui, sans-serif;

@@ -30,7 +30,6 @@ An installed file whose program has gone is ignored and **left alone**: it belon
 
 - **Link all** and **Open in Recon apps** (recon-core's `link-all`, unreleased there). The panel links one app at a time.
 - **"Update available"** and the versions file: the site doesn't publish it yet, so nothing is asked of any server.
-- **The shared update card** (recon-core `update-notice`): Press's own update bar is unchanged.
 - **Facts** (`get_fact`) and **`kinds`** in `hello`: not in protocol 1 as the spec states it, and the owner hasn't agreed `kinds`.
 
 ## When the switch is off and an app asks
@@ -54,3 +53,12 @@ no, busy, timed_out and no_safe_store; wrong or short keys; every error code; a 
 panel's states; an installed file that lies, is relative, or has gone. `test/e2e/app.e2e.cjs` does it in the real window: the
 switch, the icon's dot, the question answered, a restart that keeps the link, *Link* pressed in the panel, and the panel's contrast.
 Not checked: a real RT Markdown Reader or RT Story Tracker linking with a real RT Press; Windows named pipes by hand; a Mac's keychain.
+
+## The update card
+
+Recon-core's `update-notice` (v0.2.0) is taken in with `scripts/core-sync.mjs` into `src/main/core/` and recorded in `core.lock`; a test fails if a
+file there is edited, removed or added to. It is the same card as in RT Story Tracker (its files are byte for byte the same). Press keeps its own updater
+and only says what state it is in (`ready` or `available`; downloading shows nothing). The old bar above the page is gone. *Later* puts the dot on
+the Help button; there is one window, so no message to other windows is needed. While the interior is being built, Restart says *Finish building the
+interior first.* and does nothing. The Help menu keeps *Restart to Update (version)*, and *Check for Updates…* still answers in its own dialog.
+The card's words are in the window's three languages. The theme e2e measures it in every theme and look.

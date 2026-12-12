@@ -19,6 +19,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   background. See [App Link in Press](docs/design/app-link.md).
 
 ### Changed
+- **One update card for every Recon Towers app.** A new version is now shown as a card at the bottom of the window, with *Restart to update* (or *Open the download page* where this copy can't replace itself) and *Later*, in place of the bar above the page. *Later* hides it until the next start or a newer version and leaves a dot on *Help*; it never takes the keyboard, and it waits, saying why, while the interior is being built. From recon-core (`update-notice`, taken in with `core.lock`).
 - **Buttons stand apart from what is behind them** in every theme and every look, Solid included: each takes a colour from
   across the wheel from the theme's own, and the main button keeps the accent. From recon-theme v0.5.0 (`buttons.css`, which
   Press now loads after its own styles and after the looks). High Contrast is left alone, as before.

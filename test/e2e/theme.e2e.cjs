@@ -67,7 +67,7 @@ async function withBook(window) {
 }
 
 // Every theme with every look, with and without the colour-safe colours, chosen from the menus. Returns what fell short.
-async function matrix(app, window, offered, { except = [], windows = [], hinted = false } = {}) {
+async function matrix(app, window, offered, { except = [], windows = [], hinted = false, card = false } = {}) {
   const short = [];
   let combinations = 0;
   for (const entry of offered.themes) {
@@ -88,6 +88,18 @@ async function matrix(app, window, offered, { except = [], windows = [], hinted 
         assert.ok(found.measured > 60, `${where}: ${found.measured} pieces of text and icons measured`);
         short.push(...found.failures.map((f) => `${where}: ${f}`));
         combinations += 1;
+
+        // The suite's update card, over the same page, in the same theme and look.
+        if (card) {
+          const tell = (status) => app.evaluate(({ BrowserWindow }, x) => { BrowserWindow.getAllWindows()[0].webContents.send('press:update', x); }, status);
+          await tell({ state: 'ready', version: '9.9.9' });
+          await window.waitForSelector('.rt-update-notice:visible');
+          const solid = await window.evaluate(() => getComputedStyle(document.querySelector('.rt-update-notice')).backgroundColor);
+          if (/^rgba\(.*, 0\)$|^rgba\(.*, 0?\.\d+\)$/.test(solid)) short.push(`${where}: the update card is see-through (${solid})`);
+          short.push(...(await measureContrast(app, window, { margin })).failures.map((f) => `${where}, update card: ${f}`));
+          await tell({ state: 'idle' });
+          await window.waitForSelector('.rt-update-notice', { state: 'hidden' });
+        }
 
         // Preferences and the theme button's pop-up are chrome too.
         if (!safe) {
@@ -385,7 +397,7 @@ async function fixtureThemes(chapters) {
     await rootIs(window, 'light', 'metallic');
 
     // Contrast, on the real text, in every theme with every look. The theme that can't be read is left for last, and must fail.
-    const readable = await matrix(app, window, offered, { except: ['unreadable'] });
+    const readable = await matrix(app, window, offered, { except: ['unreadable'], card: true });
     assert.deepEqual(readable.short, [], 'every readable theme meets WCAG AA with every look');
     assert.equal(readable.combinations, 3 * 3 * 2);
     // And again on a small screen, where the dialogs scroll.
