@@ -1,0 +1,59 @@
+'use strict';
+// The cover wrap's checks, in the same shape as the interior's: each has an id, a title, whether it passed, a one-line summary, and
+// `advice` where it is only a thing to look at. Pure: it reads the numbers the build measured and what was chosen, never a file.
+// KDP's rules are in docs/design/print-rules.md (KDP: covers).
+const { COVER } = require('../../shared/cover-wrap');
+const { normalizeIsbn } = require('../../shared/barcode');
+
+const PAPER_NAMES = { 'black-white': 'white paper', 'black-cream': 'cream paper', 'black-groundwood': 'groundwood paper', 'standard-colour': 'standard colour paper', 'premium-colour': 'premium colour paper' };
+const MIN_PPI = 300;
+const inch = (n) => `${Math.round(n * 1000) / 1000} in`;
+
+// art: { mode, regions: [{ name, width_in, height_in, pixels: { width, height } | null }] } where each region is what a picture is
+// asked to fill. fits: what the typesetter measured, [{ name, size, room }]. bytes: the size of the finished file.
+function coverChecks({ wrap, paper, design, art, fits = [], isbn = '', blurb = '', bytes = 0 }) {
+  const results = [];
+  const check = (id, title, ok, summary, advice = false) => results.push({ id, title, ok, summary, ...(advice && ok ? { advice: true } : {}) });
+
+  check('wrap-size', 'The page is the whole wrap', true, `${inch(wrap.width_in)} × ${inch(wrap.height_in)}: 0.125 in of bleed, the back, the spine, the front and 0.125 in of bleed`);
+  check('spine', 'The spine fits the page count', true, `${inch(wrap.spine_in)} for ${wrap.pages} pages on ${PAPER_NAMES[paper] ?? paper}`);
+
+  // The pictures.
+  if (art.mode === 'none') check('art', 'The cover has art', true, 'no art: the cover is the colour you chose, with type', true);
+  for (const region of art.regions ?? []) {
+    if (!region.pixels) {
+      check(`art-${region.name}`, `The ${region.name} art is a picture Press can read`, false, `the ${region.name} art isn’t a PNG or a JPEG`);
+      continue;
+    }
+    // The picture is fitted to cover the region, so what shows is the part that fits: how much of it is cut off.
+    const scale = Math.max(region.width_in / region.pixels.width, region.height_in / region.pixels.height);
+    const cropped = 1 - Math.min(region.width_in / (region.pixels.width * scale), region.height_in / (region.pixels.height * scale));
+    const actual = Math.round(Math.max(region.pixels.width / region.width_in, region.pixels.height / region.height_in));
+    check(`art-${region.name}-ppi`, `The ${region.name} art is sharp enough`, actual >= MIN_PPI, actual >= MIN_PPI ? `${actual} pixels per inch over ${inch(region.width_in)} × ${inch(region.height_in)}` : `${actual} pixels per inch over ${inch(region.width_in)} × ${inch(region.height_in)}; ${MIN_PPI} is wanted`);
+    const trimmed = Math.round(cropped * 100);
+    check(`art-${region.name}-fit`, `The ${region.name} art fits the shape`, true, trimmed > 5 ? `${trimmed}% of the picture is cut off to fit` : 'it fits the shape, with no more than 5% cut off', trimmed > 5);
+  }
+
+  // Type: each piece fits the room KDP leaves for it.
+  const names = { 'front-title': 'The title fits the front', 'front-author': 'The author’s name fits the front', 'back-blurb': 'The back-cover words fit the back', spine: 'The spine text fits the spine' };
+  for (const fit of fits) {
+    const ok = fit.size <= fit.room + 1e-6;
+    check(`fit-${fit.name}`, names[fit.name] ?? fit.name, ok, ok ? `${inch(fit.size)} of ${inch(fit.room)}` : `${inch(fit.size)} is more than the ${inch(fit.room)} there is inside the safe area`);
+  }
+  check('spine-text', 'Spine text only on a book long enough', true, wrap.spineText ? (design.spine_text ? 'the spine has the title and the author' : 'the spine is left plain') : `${wrap.pages} pages is too few: KDP wants spine text only from ${COVER.spine_text_from_pages} pages, so the spine is left plain`, !wrap.spineText);
+  check('safe-area', 'Type stays inside the safe area', fits.every((f) => f.size <= f.room + 1e-6), `0.125 in inside the trim and clear of the spine`);
+  if (String(blurb).trim() === '') check('blurb', 'The back cover has words', true, 'no back-cover words yet', true);
+
+  // The barcode.
+  const given = String(isbn).trim();
+  if (!given) check('barcode', 'The barcode space is clear', true, 'no ISBN given: the space is left clear and KDP places its own barcode there', true);
+  else if (!normalizeIsbn(given)) check('barcode', 'The ISBN makes a barcode', false, 'that isn’t a valid ISBN: check the digits');
+  else check('barcode', 'The barcode is clear of the spine and the trim', true, `${COVER.barcode.width_in} × ${COVER.barcode.height_in} in, on white, ${COVER.barcode.from_spine_in} in from the spine and the trim`);
+
+  check('size', 'The file is within KDP’s size', bytes <= COVER.max_bytes, `${(bytes / 1048576).toFixed(1)} MB of ${COVER.max_bytes / 1048576} MB`);
+  // Press does not convert colours, and says so.
+  check('colour', 'Colours', true, 'the file is set in RGB colours; KDP’s guide asks for CMYK pictures and Press does not convert them yet', true);
+  return results;
+}
+
+module.exports = { coverChecks };
