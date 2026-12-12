@@ -235,6 +235,67 @@ async function updateCard() {
   }
 }
 
+// Link all: another app starts this one with --link-all=<its id>. With the switch off, one question; only a click turns it on, the same
+// click links that app (it is not asked again), and without the flag nothing is asked and nothing listens. From the source only.
+async function linkAll() {
+  if (packaged) return;
+  const folder = path.join(base, 'link-all');
+  fs.mkdirSync(folder, { recursive: true });
+  const mine = path.join(shared, 'rt-press.json');
+  const environment = (answer) => ({ RTPRESS_USER_DATA: path.join(folder, 'profile'), RTPRESS_TEST_VAULT: 'memory', RTPRESS_TEST_LINK_ALL_ANSWER: answer, RTPRESS_TEST_LINK_ANSWER: 'silent' });
+  const open = async (answer, argv) => {
+    const app = await launch(environment(answer), argv);
+    const { window } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    return { app, window };
+  };
+  const waitFor = async (check, what) => {
+    for (let tries = 0; tries < 100; tries += 1) {
+      if (await check()) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.fail(`never: ${what}`);
+  };
+  fs.rmSync(mine, { force: true });
+  // No flag: no question and no listener, even though the test would say yes.
+  let { app, window } = await open('link', []);
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert.equal(fs.existsSync(mine), false, 'no flag, nothing listens');
+    await command(window, 'preferences');
+    await visible(window, '#preferences[open]');
+    assert.equal(await window.isChecked('#pref-link'), false);
+  } finally {
+    await app.close();
+  }
+  // Not now: nothing is turned on.
+  ({ app, window } = await open('decline', ['--link-all=rt-story-tracker']));
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert.equal(fs.existsSync(mine), false, 'Not now: nothing listens');
+  } finally {
+    await app.close();
+  }
+  // Turn on and link: it listens, and that app's own request is answered by that yes, once.
+  ({ app, window } = await open('link', ['--link-all', 'rt-story-tracker']));
+  try {
+    await waitFor(() => fs.existsSync(mine), 'listening after Turn on and link');
+    const endpoint = JSON.parse(fs.readFileSync(mine, 'utf8')).endpoint;
+    const { key } = await call(endpoint, 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker' });
+    assert.match(key, /^[0-9a-f]{64}$/, 'linked by the one yes');
+    await window.click('#tb-apps');
+    await window.waitForSelector('#linked-apps .app-row');
+    assert.equal(await window.$eval('[data-app="rt-story-tracker"]', (row) => row.dataset.state), 'linked');
+    assert.equal(await window.getAttribute('#tb-apps .apps-dot', 'data-dot'), 'green', 'the icon caught up');
+    await window.keyboard.press('Escape');
+    // The yes was for that one request: another app asks, and the person is asked (the test leaves that unanswered).
+    await assert.rejects(call(endpoint, 'pair', { app: 'rt-audio-studio', name: 'RT Audio Studio' }, 1500), () => true);
+  } finally {
+    await app.close();
+  }
+  fs.rmSync(path.join(folder, 'profile'), { recursive: true, force: true });
+}
+
 // App Link and the Apps panel, with a made-up app of the suite beside the real one: off until the switch is ticked, then the person
 // answers when another app asks, and asks another app, and a link survives the app being closed and opened again.
 async function appLink() {
@@ -389,7 +450,7 @@ async function appLink() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onAppearance',
+      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');
@@ -1205,6 +1266,7 @@ async function appLink() {
     await bookFiles();
     await updateCard();
     await appLink();
+    await linkAll();
   } finally {
     fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 });
     fs.rmSync(chapters, { recursive: true, force: true, maxRetries: 5 });

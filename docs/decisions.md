@@ -370,10 +370,11 @@ refused. The build session's choices, open to the owner; the whole design is in 
 
 - **A key is never kept in memory.** Where there is no system safe store, Press answers `no_safe_store` and asks nobody. RT
   Markdown Reader and RT Story Tracker keep it until the app closes; the suite's rule says the safe store only.
-- **Nothing listens while the switch is off**, so Press can't ask *Turn on App Link and link?* when an app asks: there is nothing to
-  ask. The panel's *Turn on*, and Preferences, are the ways. **Open, the owner's:** whether to add a short-lived listener after
-  start for that one question.
-- **Link all, the update card and the versions nudge are not built.** None is needed to be found and linked.
+- **Nothing listens while the switch is off.** A request can't arrive, so the question *Turn on App Link and link with …?* is asked
+  when another app's Link all **starts** Press with `--link-all=<its id>` (decided 12 December 2026 by the hub; the flag is
+  RT Story Tracker's, as RT Audio Studio does it): one dialog, *Turn on and link* or *Not now*; no flag, no dialog and no listener.
+  The panel's *Turn on* and Preferences are the other ways. The short-lived listener is not built and is not needed.
+- **The versions nudge is not built.** It isn't needed to be found and linked. (The update card is: see below.)
 - **An installed file of an app that has gone is left alone,** not deleted: it is the other app's.
 
 ### The update card (12 December 2026, the owner's rule: one card for every app)

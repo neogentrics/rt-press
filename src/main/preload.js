@@ -66,5 +66,6 @@ contextBridge.exposeInMainWorld('rtPress', {
   onStep: listen('press:step'),
   onCommand: listen('press:command'),
   onUpdate: listen('press:update'),
+  onLinkChanged: listen('press:link-changed'),
   onAppearance: listen('press:appearance'),
 });

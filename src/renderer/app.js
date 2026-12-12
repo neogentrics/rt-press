@@ -15,6 +15,7 @@ import { openPreferences } from './prefs.js';
 import { createTour } from './tour.js';
 import { reveal, wireSide } from './side.js';
 import { drawToolbar } from './toolbar.js';
+import { announce } from './apps-panel.js';
 import { createUpdateNotice } from '../main/core/update-notice/update-notice.js';
 import { checkForUpdates } from './updates.js';
 
@@ -894,6 +895,8 @@ function wire() {
   });
   window.rtPress.onCommand(run);
   window.rtPress.onUpdate(showUpdate);
+  // App Link was turned on from outside the window (the person said yes to Link all's question): the icon and the panel catch up.
+  window.rtPress.onLinkChanged(() => window.rtPress.linkStatus().then(announce).catch(() => {}));
 }
 
 async function start() {

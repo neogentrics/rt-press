@@ -9,7 +9,7 @@ const path = require('node:path');
 const test = require('node:test');
 const { AppLink, LinkError, call, cleanName } = require('../src/main/app-link');
 const { launchInstalled, readInstalled, writeInstalled } = require('../src/main/installed');
-const { Linking } = require('../src/main/linking');
+const { Linking, linkAllFrom } = require('../src/main/linking');
 const { AppSettings } = require('../src/main/app-settings');
 const suite = require('../src/shared/suite-apps');
 
@@ -23,16 +23,18 @@ const vault = (available = true) => ({ available: () => available, seal: (text) 
 const settings = (on) => { const s = new AppSettings(folder('s')); s.save({ appLink: on }); return s; };
 
 // RT Press, as the app makes it, with a made-up answer for the person.
-function press({ on = true, safe = true, answer = true, askMs, shared = folder('shared'), status } = {}) {
+function press({ on = true, safe = true, answer = true, askMs, shared = folder('shared'), status, allAnswer = true } = {}) {
   const asked = [];
+  const askedAll = [];
   const linking = new Linking({
     settings: settings(on), vault: vault(safe), home: shared, dataDir: folder('d'), folder: folder('f'), version: '1.2.3', askMs,
     ask: async (who) => { asked.push(who); return typeof answer === 'function' ? answer(who) : answer; },
+    askLinkAll: async (who) => { askedAll.push(who); return allAnswer; },
     describe: status ?? (() => ({ state: 'open', line: 'A book is open' })),
   });
   // The shared folder of this test, not the person's own.
   linking.sharedFolder = () => shared;
-  return { linking, asked, shared };
+  return { linking, asked, askedAll, shared };
 }
 
 // Another app, which speaks the protocol with its own id, and keeps its keys in memory.
@@ -275,4 +277,68 @@ test('the shared list and the words are the suite\'s', () => {
   assert.equal(suite.dotOf({ on: true, apps: [{}] }), 'grey');
   assert.equal(suite.dotWords('amber'), 'Recon Towers apps: Apps found, none linked');
   for (const app of suite.SUITE_APPS) assert.match(app.page, /^https:\/\/recontowers\.com\/projects\//);
+});
+
+test('the only argument read from another app is --link-all, in either form, and its id is a claim that must be an app of the suite', () => {
+  assert.deepEqual(linkAllFrom(['electron', '.', '--link-all=rt-story-tracker']), { asked: true, id: 'rt-story-tracker' });
+  assert.deepEqual(linkAllFrom(['--link-all', 'rt-story-tracker']), { asked: true, id: 'rt-story-tracker' });
+  assert.deepEqual(linkAllFrom(['--link-all']), { asked: true, id: '' });
+  assert.deepEqual(linkAllFrom(['--link-all=not-a-suite-app']), { asked: true, id: '' }, 'an app nobody knows is not named');
+  assert.deepEqual(linkAllFrom(['--link-all=rt-press']), { asked: true, id: '' }, 'and not this one');
+  assert.deepEqual(linkAllFrom(['--link-all', '../../etc']), { asked: true, id: '' });
+  for (const odd of [['--link-allx'], ['link-all'], ['--link-all-now=rt-story-tracker'], ['/books/--link-all=rt-story-tracker'], [], null, undefined, 'x']) assert.equal(linkAllFrom(odd).asked, false, JSON.stringify(odd));
+});
+
+test('Link all with the switch off asks once, and the person\u2019s yes turns it on and links that app, once', async (t) => {
+  const { linking, asked, askedAll, shared } = press({ on: false });
+  t.after(() => linking.close());
+  assert.equal(await linking.linkAllAsked({ id: 'rt-story-tracker' }), true);
+  assert.deepEqual(askedAll, [{ id: 'rt-story-tracker', name: 'RT Story Tracker' }], 'named from the suite\u2019s list');
+  assert.equal(linking.settings.values.appLink, true, 'the switch is on, as the person chose');
+  const { endpoint } = JSON.parse(fs.readFileSync(path.join(shared, 'rt-press.json'), 'utf8'));
+  const given = await call(endpoint, 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker' });
+  assert.match(given.key, /^[0-9a-f]{64}$/);
+  assert.deepEqual(asked, [], 'that yes was the answer: it is not asked again');
+  // Once only, and only that app.
+  await call(endpoint, 'unlink', { app: 'rt-story-tracker', key: given.key });
+  await call(endpoint, 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker' });
+  assert.equal(asked.length, 1, 'a second request is asked as always');
+});
+
+test('Link all\u2019s yes is for the app that started it, and runs out', async (t) => {
+  const { linking, asked, shared } = press({ on: false, answer: false });
+  t.after(() => linking.close());
+  await linking.linkAllAsked({ id: 'rt-story-tracker' });
+  const { endpoint } = JSON.parse(fs.readFileSync(path.join(shared, 'rt-press.json'), 'utf8'));
+  await assert.rejects(call(endpoint, 'pair', { app: 'rt-audio-studio', name: 'RT Audio Studio' }), (e) => e.code === 'declined');
+  assert.deepEqual(asked.map((a) => a.id), ['rt-audio-studio'], 'another app is asked');
+  assert.match((await call(endpoint, 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker' })).key, /^[0-9a-f]{64}$/, 'and it is still there for the app that started it');
+  const late = press({ on: false, answer: false });
+  t.after(() => late.linking.close());
+  await late.linking.linkAllAsked({ id: 'rt-story-tracker' });
+  late.linking.preAnswered.until = Date.now() - 1;
+  const where = JSON.parse(fs.readFileSync(path.join(late.shared, 'rt-press.json'), 'utf8')).endpoint;
+  await assert.rejects(call(where, 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker' }), (e) => e.code === 'declined', 'three minutes later it is asked again');
+});
+
+test('Link all with Not now, with no safe store, or with the switch already on turns nothing on and asks nothing more', async (t) => {
+  const no = press({ on: false, allAnswer: false });
+  t.after(() => no.linking.close());
+  assert.equal(await no.linking.linkAllAsked({ id: 'rt-story-tracker' }), false);
+  assert.equal(no.askedAll.length, 1);
+  assert.equal(no.linking.settings.values.appLink, false);
+  assert.equal(fs.existsSync(path.join(no.shared, 'rt-press.json')), false, 'nothing listens');
+  const bare = press({ on: false, safe: false });
+  t.after(() => bare.linking.close());
+  assert.equal(await bare.linking.linkAllAsked({ id: 'rt-story-tracker' }), false);
+  assert.equal(bare.askedAll.length, 0, 'no safe store: no link could be kept, so no question');
+  const already = press({ on: true });
+  t.after(() => already.linking.close());
+  await already.linking.apply();
+  assert.equal(await already.linking.linkAllAsked({ id: 'rt-story-tracker' }), false);
+  assert.equal(already.askedAll.length, 0, 'switch on: the ordinary Link question is the only one');
+  const unknown = press({ on: false });
+  t.after(() => unknown.linking.close());
+  assert.equal(await unknown.linking.linkAllAsked({ id: 'someone-else' }), true);
+  assert.deepEqual(unknown.askedAll, [{ id: '', name: 'another app' }], 'a name nobody can vouch for is never shown');
 });

@@ -17,6 +17,9 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   is made. The toolbar's *Recon Towers apps* button, with its dot, opens a panel of every app of the suite: linked, found,
   installed or not installed, with *Open*, *Link* or *Get it*. Finding an app never links it, and nothing is checked in the
   background. See [App Link in Press](docs/design/app-link.md).
+- **Link all.** When another Recon Towers app's *Link all* starts RT Press while App Link is off, one question asks *Turn on App Link and
+  link with …?* (*Turn on and link* or *Not now*). Only your click turns it on, and the same click links that app. Without that, nothing
+  is asked and nothing listens.
 
 ### Changed
 - **One update card for every Recon Towers app.** A new version is now shown as a card at the bottom of the window, with *Restart to update* (or *Open the download page* where this copy can't replace itself) and *Later*, in place of the bar above the page. *Later* hides it until the next start or a newer version and leaves a dot on *Help*; it never takes the keyboard, and it waits, saying why, while the interior is being built. From recon-core (`update-notice`, taken in with `core.lock`).

@@ -5,20 +5,37 @@
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const { APP_ID, APP_NAME, AppLink, LinkError, MIN_PROTOCOL, PROTOCOL, sharedFolder } = require('./app-link');
+const { APP_ID, APP_NAME, AppLink, LinkError, MIN_PROTOCOL, PROTOCOL, cleanName, sharedFolder } = require('./app-link');
 const { launchInstalled, readInstalled, validId, writeInstalled } = require('./installed');
 const { SUITE_APPS, appById, linkability, stateOf } = require('../shared/suite-apps');
 
 const LINKS_FILE = 'app-links.bin';
+// The yes to "Turn on App Link and link with …?" answers that app's own request, once, and only for this long.
+const PRE_ANSWER_MS = 3 * 60 * 1000;
+
+// The one thing taken from another app's start: `--link-all=<its app id>`, also `--link-all <id>` and a bare `--link-all`. Nothing else
+// is read. The id is only a claim: it is used only if it is an app of the suite, and its name is then the suite's own, never one typed in.
+function linkAllFrom(argv) {
+  const list = Array.isArray(argv) ? argv.map(String) : [];
+  for (let at = 0; at < list.length; at += 1) {
+    const match = /^--link-all(?:=(.*))?$/.exec(list[at]);
+    if (!match) continue;
+    const given = match[1] !== undefined ? match[1] : (/^[a-z0-9][a-z0-9-]{0,63}$/.test(list[at + 1] ?? '') ? list[at + 1] : '');
+    const known = given && given !== APP_ID ? appById(given) : null;
+    return { asked: true, id: known ? known.id : '' };
+  }
+  return { asked: false, id: '' };
+}
 
 class Linking {
   // vault is the system's safe store: { available(), seal(text), open(data) }. ask({ id, name }) asks the person, in a window of the
   // app's own. describe() says what the app is doing, as { state, line }. launchPath is where this app starts from, and is null when
   // this isn't an installed copy. startApp starts another installed app, and openPage opens a page in the person's browser.
-  constructor({ settings, vault, home, dataDir, folder = dataDir, version, ask, describe = () => ({ state: 'idle' }), launchPath = null, packaged = false, startApp = launchInstalled, openPage = () => {}, platform = process.platform, askMs }) {
-    Object.assign(this, { settings, vault, home, dataDir, version, ask, describe, launchPath, packaged, startApp, openPage, platform, askMs });
+  constructor({ settings, vault, home, dataDir, folder = dataDir, version, ask, askLinkAll = async () => false, describe = () => ({ state: 'idle' }), launchPath = null, packaged = false, startApp = launchInstalled, openPage = () => {}, platform = process.platform, askMs }) {
+    Object.assign(this, { settings, vault, home, dataDir, version, ask, askLinkAll, describe, launchPath, packaged, startApp, openPage, platform, askMs });
     this.file = path.join(folder, LINKS_FILE);
     this.server = null;
+    this.preAnswered = null;
   }
 
   sharedFolder() {
@@ -68,7 +85,7 @@ class Linking {
       load: () => this.load(),
       save: (links) => this.save(links),
       safe: () => this.safe(),
-      ask: this.ask,
+      ask: (who) => this.askOrPreAnswered(who),
       status: () => this.describe(),
       askMs: this.askMs,
     });
@@ -77,6 +94,7 @@ class Linking {
   }
 
   async stop() {
+    this.preAnswered = null;
     const { server } = this;
     this.server = null;
     await server?.stop();
@@ -91,6 +109,33 @@ class Linking {
       this.settings.save({ appLink: false });
       return { ...(await this.status()), error: 'App Link couldn’t start.' };
     }
+  }
+
+  // The person's yes to Link all's question was their answer to that app's request, so that one request, from that app, is not asked
+  // again. Any other app, a second request or a late one is asked as always.
+  askOrPreAnswered(who) {
+    const pre = this.preAnswered;
+    if (pre && Date.now() >= pre.until) this.preAnswered = null;
+    if (pre && pre.id === who.id && this.preAnswered) {
+      this.preAnswered = null; // once
+      return Promise.resolve(true);
+    }
+    return this.ask(who);
+  }
+
+  // Another app's Link all started this one (`--link-all=<id>`, see linkAllFrom). With the switch off nothing could answer its request,
+  // so the person is asked once, in one dialog. Only their own click turns the switch on, and it is the same click that links. With no
+  // flag this is never called, and with the switch already on there is nothing to ask. Returns whether it was turned on.
+  async linkAllAsked({ id = '' } = {}) {
+    if (this.settings.values.appLink || this.server) return false;
+    if (!this.safe()) return false; // no safe store: a link could not be kept, and the switch says so
+    const known = id ? appById(id) : null;
+    const name = known ? cleanName(known.name, 'another app') : 'another app';
+    if (!(await this.askLinkAll({ id: known?.id ?? '', name }))) return false;
+    this.preAnswered = known ? { id: known.id, until: Date.now() + PRE_ANSWER_MS } : null;
+    const result = await this.setOn(true);
+    if (result.error) this.preAnswered = null;
+    return !result.error;
   }
 
   // Says this app is installed, so the other apps can find it while it is closed. It holds no secrets, so it is written whether or not
@@ -195,4 +240,4 @@ class Linking {
   }
 }
 
-module.exports = { Linking };
+module.exports = { Linking, linkAllFrom };

@@ -6,7 +6,7 @@ const fs = require('node:fs');
 const { AppSettings } = require('./app-settings');
 const { readGuides } = require('./help');
 const { launchPathFor, sharedFolder } = require('./installed');
-const { Linking } = require('./linking');
+const { Linking, linkAllFrom } = require('./linking');
 const { buildMenu, commandList, runCommand } = require('./menu');
 const { SharedThemes } = require('./press/shared-themes');
 const { hardenWindow } = require('./security');
@@ -108,6 +108,31 @@ async function askToLink({ name }) {
     message: words(`Link ${name} with RT Press?`),
     detail: `${words('It will be able to see a short line about what RT Press is doing. It can’t read or change your book.')}\n\n${words('Only say yes if you’ve just asked it to link.')}`,
     buttons: [words('Link'), words('Don’t Link')],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  };
+  const { response } = await (mainWindow ? dialog.showMessageBox(mainWindow, box) : dialog.showMessageBox(box));
+  return response === 0;
+}
+
+// Another app's Link all started this one while App Link is off. One question, in a window of the app's own, with the other app's name
+// from the suite's list (never a name it typed): Turn on and link, or Not now. Only a click on Turn on and link says yes.
+async function askToLinkAll({ name }) {
+  const answer = testing() ? process.env.RTPRESS_TEST_LINK_ALL_ANSWER : '';
+  if (answer === 'link') return true;
+  if (answer === 'decline') return false;
+  if (answer === 'silent') return new Promise(() => {});
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  }
+  const box = {
+    type: 'question',
+    message: words(`Turn on App Link and link with ${name}?`),
+    detail: words(`App Link is off. ${name} asked to link with RT Press. Turning it on lets Recon Towers apps on this computer find RT Press and ask to link. You can turn it off in Preferences.`),
+    buttons: [words('Turn on and link'), words('Not now')],
     defaultId: 1,
     cancelId: 1,
     noLink: true,
@@ -441,7 +466,10 @@ function createWindow() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, argv) => {
+    // Link all starts an app that is already open the same way, as a second start that hands this one its argument.
+    const asked = linkAllFrom(argv);
+    if (asked.asked && linking) linking.linkAllAsked(asked).then((on) => { if (on) send('press:link-changed'); }).catch(() => {});
     if (!mainWindow) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
@@ -467,6 +495,7 @@ if (!app.requestSingleInstanceLock()) {
       dataDir: app.getPath('userData'),
       version: app.getVersion(),
       ask: askToLink,
+      askLinkAll: askToLinkAll,
       describe: describeForLink,
       launchPath: launch,
       packaged: app.isPackaged,
@@ -477,6 +506,9 @@ if (!app.requestSingleInstanceLock()) {
     linking.registerInstalled();
     // Nothing listens unless the person turned App Link on, and a copy that can't start it stays off.
     linking.apply().catch(() => appSettings.save({ appLink: false }));
+    // Another app's Link all starts this one with --link-all=<its id>. Without that flag nothing is asked and nothing listens.
+    const startedByLinkAll = linkAllFrom(process.argv);
+    if (startedByLinkAll.asked) mainWindow.webContents.once('did-finish-load', () => { linking.linkAllAsked(startedByLinkAll).then((on) => { if (on) send('press:link-changed'); }).catch(() => {}); });
     updater.start();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) mainWindow = createWindow();
