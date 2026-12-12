@@ -239,5 +239,9 @@
     "type": "git",
     "url": "https://github.com/neogentrics/rt-press.git"
   },
-  "desktopName": "rt-press.desktop"
+  "desktopName": "rt-press.desktop",
+  "overrides": {
+    "tar": "^8.1.7",
+    "node-gyp": "^13.2.0"
+  }
 }
