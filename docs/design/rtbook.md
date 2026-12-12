@@ -83,6 +83,60 @@ book is saved, and says so. A file Press couldn't read is left where it is.
 
 A locked project is never sent.
 
+## The encrypted file
+
+Added 12 December 2026, from the owner's decision that a book kept in the shared book folder is **encrypted with the book's
+password**, so nothing readable sits in a synced folder. The file is named `book.rtbook`, in the book folder's `story` folder,
+and any app that needs the book asks the person for the password once.
+
+The plain `.rtbook` above stays as it is: it is for the private hand-off between two apps on one computer, deleted after it is
+read. The encrypted file is the same zip, sealed:
+
+| Bytes | Field | Value |
+|---|---|---|
+| 0–3 | magic | `RTBK` (`52 54 42 4B`) |
+| 4 | version | `1`. A higher number is refused with *Update RT Press to open it* |
+| 5 | key maker | `1` = scrypt |
+| 6 | log2 N | `17` (N = 131072) |
+| 7 | r | `8` |
+| 8 | p | `1` |
+| 9–24 | salt | 16 random bytes |
+| 25–36 | nonce | 12 random bytes, new for every file |
+| 37 … end−16 | ciphertext | the plain `.rtbook` zip, encrypted with AES-256-GCM |
+| last 16 | tag | the GCM tag |
+
+- **Key:** `scrypt(NFKC(password) as UTF-8, salt, N = 2^log2N, r, p)`, 32 bytes. Nothing but Node's `crypto` (or any standard
+  scrypt and AES-GCM) is needed.
+- **Header is checked:** bytes 0–36 are passed to GCM as additional authenticated data, so a changed setting, salt or nonce
+  fails the check like a changed byte of the book.
+- **A writer** makes a new salt each time the person unlocks the book and keeps the key it derived for that session, so
+  saving doesn't ask for the password again. Every file still gets a fresh nonce. A key is never used for more than 2^32 files.
+- **A reader** refuses a file whose settings are out of range (log2 N 14 to 20, r 1 to 16, p 1 to 4) **or whose memory use,
+  128 × N × r bytes, is above 256 MiB** (log2 N 17 with r 8 uses 128 MiB), and does so **before it runs scrypt**, so a hostile
+  file in a synced folder can't make it spend minutes or gigabytes. A file refused for its settings says *This file asks for
+  more than this app will spend to open it*. When the tag doesn't match it says *The password is wrong, or the file was
+  changed*: the two can't be told apart, and the message must not pretend to.
+- **Memory and time:** Node's default `maxmem` is 32 MiB, too small for the normal file, so a reader passes `maxmem` of 320 MiB
+  (the cap plus room) explicitly, and uses the asynchronous scrypt so the window doesn't freeze while the key is made.
+- **Not in the file:** the password, any key, or any readable text. Nothing about the book is outside the ciphertext, not even
+  its title.
+- **The size limits above** apply to the plain zip after decrypting.
+
+A test vector, made-up and safe to publish. Password `correct horse battery`, salt `000102030405060708090a0b0c0d0e0f`, nonce
+`a0a1a2a3a4a5a6a7a8a9aaab`, log2 N 17, r 8, p 1, plain text (UTF-8) `PK-test-book: made-up text, not a real zip`:
+
+```
+key   af5ecdbec02ddf047a3df2b4942e217b0b69c80fd3276e1923abbe0d1c80ea89
+file  5254424b0101110801000102030405060708090a0b0c0d0e0fa0a1a2a3a4a5a6a7a8a9aaab
+      b1c20c10e06545a3ceaf899a0fb5fdeb5a247bd94dde27ce7798515e2c12b7038a9ca61fd24838
+      230d27e750d52a99340cc23a999fab37e3fb02
+```
+
+(95 bytes: 37 of header, 42 of ciphertext, 16 of tag.) The same password with one letter changed must fail.
+
+The shared code that writes and reads this file is the `book-file` piece of `neogentrics/recon-core`; Press takes it in with
+the suite's other shared code rather than keeping a copy.
+
 ## Safety
 
 The file is treated as coming from anywhere: its size and each entry's unpacked size are limited, nesting is limited, every
