@@ -22,6 +22,7 @@
         <div class="side-tabs tabstrip" role="tablist" aria-label="Book and settings">
           <button type="button" class="tab active" role="tab" id="tab-book" aria-controls="book" aria-selected="true">Book</button>
           <button type="button" class="tab" role="tab" id="tab-interior" aria-controls="settings" aria-selected="false" tabindex="-1">Interior</button>
+          <button type="button" class="tab" role="tab" id="tab-cover" aria-controls="cover" aria-selected="false" tabindex="-1">Cover</button>
         </div>
         <section id="book" class="side-panel" role="tabpanel" aria-labelledby="tab-book">
           <p id="import-summary" class="hint">Choose a folder of Word (.docx) chapters, one file for each chapter, or open a whole book: an .rtbook, Word, Markdown or EPUB file.</p>
@@ -211,6 +212,65 @@
             <label>Pin the page count <input id="pin-pages" type="number" min="24" max="900" step="1" placeholder="Not pinned" /></label>
           </details>
         </section>
+        <section id="cover" class="side-panel" role="tabpanel" aria-labelledby="tab-cover" hidden>
+          <p id="cover-unsupported" class="hint" hidden>A hardcover’s case wrap comes in a later release of RT Press. The Cover tab sets a paperback’s wrap: change the Edition on the Interior tab to Paperback.</p>
+          <p id="cover-spine" class="hint"></p>
+          <p id="cover-spine-moved" class="problem" role="status" hidden></p>
+          <label id="cover-pages-row">Page count for the spine <input id="cover-pages" type="number" min="24" max="828" step="1" placeholder="From the built book" /></label>
+          <label>Words on the back <textarea id="cover-blurb" rows="8" maxlength="4000"></textarea></label>
+          <label>ISBN <input id="cover-isbn" type="text" maxlength="40" autocomplete="off" placeholder="978… (for the barcode)" /></label>
+          <label>Cover art
+            <select id="cover-art-mode">
+              <option value="none">None: a colour and type</option>
+              <option value="full">One picture across the whole wrap</option>
+              <option value="split">A picture for the front and one for the back</option>
+            </select>
+          </label>
+          <div id="cover-art-full" class="drawing" hidden>
+            <button type="button" id="cover-art-full-choose">Choose the wrap’s picture…</button>
+            <span id="cover-art-full-name" translate="no"></span>
+            <button type="button" id="cover-art-full-remove" hidden>Remove</button>
+          </div>
+          <div id="cover-art-split" hidden>
+            <div class="drawing">
+              <button type="button" id="cover-art-front-choose">Choose the front’s picture…</button>
+              <span id="cover-art-front-name" translate="no"></span>
+              <button type="button" id="cover-art-front-remove" hidden>Remove</button>
+            </div>
+            <div class="drawing">
+              <button type="button" id="cover-art-back-choose">Choose the back’s picture…</button>
+              <span id="cover-art-back-name" translate="no"></span>
+              <button type="button" id="cover-art-back-remove" hidden>Remove</button>
+            </div>
+          </div>
+          <p id="cover-art-own" class="hint" hidden>No picture is chosen for the front, so the book’s own cover from RT Story Tracker is used.</p>
+          <p id="cover-art-hint" class="hint">A PNG or JPEG, at 300 pixels to the inch or more at the size it is printed. Press shows how many it has.</p>
+          <details id="cover-type-box" class="group">
+            <summary>Colours and type</summary>
+            <div class="pair">
+              <label>Background colour <input id="cover-background" type="color" /></label>
+              <label>Type colour <input id="cover-text" type="color" /></label>
+            </div>
+            <label class="check"><input id="cover-spine-match" type="checkbox" /> The spine is the cover’s colour</label>
+            <label id="cover-spine-colour-row">Spine colour <input id="cover-spine-background" type="color" /></label>
+            <div class="pair">
+              <label>Title (pt) <input id="cover-title-pt" type="number" min="12" max="120" step="1" /></label>
+              <label>Subtitle (pt) <input id="cover-subtitle-pt" type="number" min="8" max="60" step="1" /></label>
+            </div>
+            <div class="pair">
+              <label>Author (pt) <input id="cover-author-pt" type="number" min="8" max="60" step="1" /></label>
+              <label>Back words (pt) <input id="cover-blurb-pt" type="number" min="7" max="20" step="0.5" /></label>
+            </div>
+            <label class="check"><input id="cover-spine-text" type="checkbox" /> Title and author on the spine</label>
+            <label>Spine type (pt) <input id="cover-spine-pt" type="number" min="6" max="48" step="1" /></label>
+          </details>
+          <p class="row">
+            <button type="button" id="cover-make" class="primary">Make the cover</button>
+            <button type="button" id="cover-export" disabled>Save the cover…</button>
+          </p>
+          <p><button type="button" id="cover-template">Save a template for a cover artist…</button></p>
+          <p id="cover-error" class="problem" role="alert" hidden></p>
+        </section>
       </aside>
 
       <main id="main" class="main">
@@ -247,6 +307,18 @@
             <figure class="sheet left"><img id="page-left" alt="Left-hand page" /><figcaption><span id="cap-left"></span><ul id="flags-left" class="page-flags"></ul></figcaption></figure>
             <figure class="sheet right"><img id="page-right" alt="Right-hand page" /><figcaption><span id="cap-right"></span><ul id="flags-right" class="page-flags"></ul></figcaption></figure>
           </div>
+        </section>
+
+        <section id="cover-view" class="cover-view" hidden>
+          <section class="page card">
+            <h2 id="cover-title">The cover</h2>
+            <p id="cover-summary" role="status"></p>
+            <ul id="cover-checks" class="checks" aria-label="Cover checks"></ul>
+          </section>
+          <figure class="cover-figure page card">
+            <img id="cover-picture" alt="The cover wrap: the back, the spine and the front" hidden />
+            <figcaption id="cover-caption" class="hint"></figcaption>
+          </figure>
         </section>
 
         <div id="empty" class="empty page card">

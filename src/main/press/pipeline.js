@@ -65,7 +65,8 @@ function prepareFonts({ book, theme, fontFolder, workDir, computerFontFolders })
   const refuse = (parts) => ({ ok: false, reason: 'fonts', messages: parts.join(' '), parts });
   const refused = all.filter((font) => font.error);
   if (refused.length) return refuse(refused.map(fontRefused));
-  const problems = checkFonts(generateTypst({ book, theme }).uses, jobs);
+  // A book is checked against everything it asks of the fonts; the cover, which has no book, only that they exist.
+  const problems = book ? checkFonts(generateTypst({ book, theme }).uses, jobs) : [];
   if (problems.length) return refuse(problems.map((p) => p.message));
 
   const copies = path.join(workDir, 'computer-fonts');
@@ -271,4 +272,4 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
   };
 }
 
-module.exports = { buildBook, houseChecks, withFrontMatter };
+module.exports = { buildBook, houseChecks, prepareFonts, withFrontMatter };

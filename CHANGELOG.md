@@ -23,6 +23,16 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   *Open* opens it. It never reads a file on another computer, and refuses a locked file or one that is too big with a plain
   message. The `.rtbook` file is deleted only once the book is saved in RT Press's own encrypted project, and not when you say
   *Not now*. `scripts/play-story-tracker.cjs` plays Story Tracker's side for testing.
+- **The paperback cover wrap.** A new **Cover** tab sets the whole cover as the one PDF KDP takes: the back, the spine and the front
+  with their bleed, at the spine the book's page count gives for its paper. It takes the words for the back, the ISBN (drawn as a
+  barcode on white, clear of the spine and the trim, or the space left for KDP's own), a picture across the whole wrap or one for
+  the front and one for the back (PNG or JPEG, with its pixels per inch and how much is cut off checked), the colours and the
+  size of each piece of type, and the title and author on the spine for a book of 80 pages or more. The cover is checked (the
+  type inside the safe area, spine text only on a long enough book, the barcode clear, the size of the file) and is saved only
+  when it passes. When the book's pages change the tab says the spine has moved and the cover is out of date. *Save a template for
+  a cover artist* writes the same page with the bleed, trim, spine and safe areas marked, as a PDF or a 300 ppi PNG. A hardcover's
+  case wrap is for a later release. KDP's own previewer hasn't seen a cover Press made, and Press does not convert pictures to
+  CMYK. See [the cover wrap](docs/design/cover-wrap.md).
 - **Link all.** When another Recon Towers app's *Link all* starts RT Press while App Link is off, one question asks *Turn on App Link and
   link with …?* (*Turn on and link* or *Not now*). Only your click turns it on, and the same click links that app. Without that, nothing
   is asked and nothing listens.

@@ -18,7 +18,7 @@
 
 Designed print interiors and cover wraps, on your own computer. Bring in a finished book and lay it out for print, then check
 it against your printer's rules before you upload. Today that means the interior: your chapters, set in a clean book
-layout, checked against KDP's rules, and saved only when it passes. Page frames and ornaments are in; art and cover wraps come next. For
+layout, checked against KDP's rules, and saved only when it passes. Page frames and ornaments are in, and so is the paperback cover wrap (not yet in a release); art on the page comes next. For
 Windows, Mac and Linux, with no account, no ads and nothing else to install.
 
 RT Press is part of the **Recon Towers** suite, built by its Dev Department. It was inspired by the owner writing his own
@@ -26,7 +26,7 @@ books.
 
 > **RT Press 1.1.0** does a book's whole interior for KDP, paperback and hardcover. **KDP's own previewer hasn't seen a file
 > it made, and no printed copy has been seen**, so check your file there and order a proof before you publish. It draws page
-> frames and ornaments; pictures and covers aren't in it yet. See [what hasn't been checked](#what-hasnt-been-checked).
+> frames and ornaments; pictures inside the book aren't in it yet, and the paperback cover wrap is built but not released. See [what hasn't been checked](#what-hasnt-been-checked).
 
 <table>
 <tr>
@@ -61,9 +61,13 @@ books.
 <td><img src="docs/screenshots/go-to.png" alt="The command box, listing every command with its menu and shortcut"><br><b>Go to anything.</b> <code>Ctrl+K</code> jumps to a chapter. Start with <code>&gt;</code> to run any command by name.</td>
 <td><img src="docs/screenshots/tutorial.png" alt="The tutorial's first step, pointing at the chapters of a practice book"><br><b>A tour on a practice book.</b> Offered the first time, and never touching your own book.</td>
 </tr>
+<tr>
+<td><img src="docs/screenshots/cover.png" alt="The Cover tab: the words for the back, the ISBN, a picture across the whole wrap, and beside them the cover's checks, all passed, above the cover"><br><b>The cover wrap.</b> The spine from the book's page count, the art, the type and the barcode, checked before you save.</td>
+<td><img src="docs/screenshots/cover-wrap.png" alt="The whole wrap: the back with its words and a barcode on white, the spine with the title and author, and the front with the title, over one made-up dusk picture"><br><b>Back, spine and front.</b> The one PDF KDP takes, with the bleed, in a made-up picture.</td>
+</tr>
 </table>
 
-*The pictures are of RT Press 1.1.0, run on Linux from its release tag, with made-up books. The drawn frame and ornament are made-up artwork from the tests.*
+*The pictures are of RT Press 1.1.0, run on Linux from its release tag, with made-up books. The drawn frame and ornament are made-up artwork from the tests. The two cover pictures are from the source, ahead of the release that will hold the cover wrap, with a made-up picture.*
 
 ## Download
 
@@ -95,6 +99,7 @@ date, and Preferences showed in two columns. What that and the tests don't cover
 
 - **KDP's own previewer has seen no file** Press made.
 - **No printed copy** of a book Press set has been seen, so no framed page has been seen in print.
+- **The paperback cover wrap isn't in a release yet.** KDP's previewer hasn't seen a cover Press made; Press sets the cover in RGB and doesn't convert pictures to CMYK; and the Cover tab hasn't been looked at by hand on Windows or a Mac.
 - **Updating from a real release has been tried once, on Linux:** the beta.2 AppImage installed 1.0.0 as it quit, and kept a
   made-up book. Nothing has been updated on Windows, and *Restart to update* hasn't been pressed.
 - **Real Windows hasn't been checked at small window sizes or on more than one monitor**, nor across its display scaling.

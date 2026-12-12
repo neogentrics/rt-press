@@ -6,4 +6,6 @@ The saved file is ready to upload: its bleed is on the top, bottom and outside e
 
 RT Press writes the file. You upload it yourself: RT Press never signs in to a store.
 
+The cover is a separate file, made and saved on the [Cover tab](#help=cover).
+
 Change a setting or your chapters, and build again before you save.

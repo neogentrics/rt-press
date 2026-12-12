@@ -154,6 +154,42 @@ test('everything bringing a book in can say is translated', () => {
   covered([...new Set(made)], 'bringing a book in');
 });
 
+test('everything the cover can say is translated', () => {
+  const { coverChecks, ART_TITLES } = require('../src/main/checks/cover');
+  const { SIZE_MESSAGES, readArt, validateCover, withDefaultCover } = require('../src/main/press/cover');
+  const { wrapFor } = require('../src/shared/cover-wrap');
+  const said = new Set(Object.keys(SIZE_MESSAGES).map((key) => SIZE_MESSAGES[key]));
+  for (const art of Object.values(ART_TITLES)) for (const text of Object.values(art)) said.add(text);
+  const bad = validateCover(withDefaultCover({ blurb: 'x'.repeat(5000), isbn: 'x'.repeat(50), art_mode: 'tiled', design: { background: 'red', text: 'red', spine_background: 'red', spine_text: 'yes', title_pt: 0, subtitle_pt: 0, author_pt: 0, blurb_pt: 0, spine_pt: 0 } }));
+  for (const problem of bad) said.add(problem.message);
+  assert.ok(bad.length >= 12, `${bad.length} complaints`);
+  const trim = { width_in: 6, height_in: 9 };
+  const fits = [{ name: 'front-title', size: 3, room: 5 }, { name: 'front-author', size: 6, room: 5 }, { name: 'back-blurb', size: 2, room: 5 }, { name: 'spine', size: 0.5, room: 0.6 }];
+  const regions = (pixels) => ['wrap', 'front', 'back'].map((name) => ({ name, width_in: 6, height_in: 9, pixels }));
+  const cases = [
+    { pages: 300, paper: 'black-white', mode: 'none', isbn: '', blurb: '', design: { spine_text: true } },
+    { pages: 60, paper: 'black-cream', mode: 'full', isbn: 'nonsense', blurb: 'Words.', design: { spine_text: true }, pixels: { width: 900, height: 1200 } },
+    { pages: 300, paper: 'standard-colour', mode: 'split', isbn: '978-3-16-148410-0', blurb: 'Words.', design: { spine_text: false }, pixels: { width: 5000, height: 4000 } },
+    { pages: 300, paper: 'premium-colour', mode: 'split', isbn: '', blurb: 'Words.', design: { spine_text: true }, pixels: null },
+    { pages: 300, paper: 'black-groundwood', mode: 'full', isbn: '', blurb: 'Words.', design: { spine_text: true }, pixels: { width: 1800, height: 2700 } },
+  ];
+  for (const one of cases) {
+    const wrap = wrapFor({ trim, pages: one.pages, paper: one.paper });
+    const results = coverChecks({ wrap, paper: one.paper, design: one.design, art: { mode: one.mode, regions: one.mode === 'none' ? [] : regions(one.pixels) }, fits, isbn: one.isbn, blurb: one.blurb, bytes: 50 * 1024 * 1024 });
+    for (const result of results) {
+      said.add(result.title);
+      said.add(result.summary);
+    }
+  }
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'rtpress-cover-words-'));
+  fs.writeFileSync(path.join(dir, 'x.txt'), 'x');
+  said.add(readArt(path.join(dir, 'x.txt')).error);
+  said.add(readArt(path.join(dir, 'gone.png')).error);
+  fs.rmSync(dir, { recursive: true, force: true });
+  // Where the size of the type is the title, a number is inside it: those are patterns, so they are checked as they come.
+  covered([...said], 'cover');
+});
+
 test('every message the build and the session can give is translated', () => {
   const found = new Set();
   for (const file of ['src/main/press/pipeline.js', 'src/main/press/session.js']) {
