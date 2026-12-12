@@ -96,7 +96,12 @@ async function matrix(app, window, offered, { except = [], windows = [], hinted 
           await window.waitForSelector('.rt-update-notice:visible');
           const solid = await window.evaluate(() => getComputedStyle(document.querySelector('.rt-update-notice')).backgroundColor);
           if (/^rgba\(.*, 0\)$|^rgba\(.*, 0?\.\d+\)$/.test(solid)) short.push(`${where}: the update card is see-through (${solid})`);
-          short.push(...(await measureContrast(app, window, { margin })).failures.map((f) => `${where}, update card: ${f}`));
+          // The card alone: the page beside it is measured in every other pass, and what peeks out round the card's shadow is not the card's.
+          const only = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.insertCSS('body > *:not(.rt-update-notice) { visibility: hidden !important; }'));
+          const measured = await measureContrast(app, window, { margin });
+          await app.evaluate(({ BrowserWindow }, key) => BrowserWindow.getAllWindows()[0].webContents.removeInsertedCSS(key), only);
+          assert.ok(measured.measured >= 3, `${where}: the card's words and buttons were measured (${measured.measured})`);
+          short.push(...measured.failures.map((f) => `${where}, update card: ${f}`));
           await tell({ state: 'idle' });
           await window.waitForSelector('.rt-update-notice', { state: 'hidden' });
         }
