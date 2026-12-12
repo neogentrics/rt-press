@@ -188,6 +188,91 @@ function pretendFonts() {
   return folder;
 }
 
+// The Settings window: sections listed on the left and one shown on the right, as tall as the tallest needs and no taller than the screen,
+// closed by Escape, Done, the cross and a click on the page beside it, but not by a click inside it or by letting go outside it.
+async function settingsWindow() {
+  const app = await launch({ RTPRESS_USER_DATA: path.join(base, 'settings-window'), RTPRESS_TEST_VAULT: 'memory' });
+  try {
+    const { window, errors } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    const IDS = ['general', 'appearance', 'updates', 'link'];
+    const shown = () => window.evaluate(() => [...document.querySelectorAll('#preferences .prefs-pane')].filter((p) => getComputedStyle(p).visibility !== 'hidden').map((p) => p.id));
+    await command(window, 'preferences');
+    await visible(window, '#preferences[open]');
+    assert.deepEqual(await window.locator('#preferences [role=tab]').allTextContents(), ['General', 'Appearance', 'Updates', 'Recon Towers apps']);
+    assert.deepEqual(await shown(), ['prefs-general'], 'it opens on General');
+    // Moving between sections never changes the size of the window.
+    const size = () => window.evaluate(() => { const r = document.getElementById('preferences').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+    const first = await size();
+    for (const id of IDS) {
+      await window.click(`#prefs-tab-${id}`);
+      assert.deepEqual(await shown(), [`prefs-${id}`]);
+      assert.equal(await window.getAttribute(`#prefs-tab-${id}`, 'aria-selected'), 'true');
+      assert.deepEqual(await size(), first, `${id}: the window keeps its size`);
+    }
+    // Arrow keys move through the list, as in any list of tabs, and Home and End go to the ends.
+    await window.focus('#prefs-tab-general');
+    await window.click('#prefs-tab-general');
+    await window.keyboard.press('ArrowDown');
+    assert.deepEqual(await shown(), ['prefs-appearance']);
+    assert.equal(await window.evaluate(() => document.activeElement.id), 'prefs-tab-appearance');
+    await window.keyboard.press('End');
+    assert.deepEqual(await shown(), ['prefs-link']);
+    await window.keyboard.press('ArrowDown');
+    assert.deepEqual(await shown(), ['prefs-general'], 'and round again');
+    // What the sections hold is still reached by Tab, and only the chosen section's controls are.
+    await window.click('#prefs-tab-updates');
+    assert.equal(await window.locator('#pref-updates').isVisible(), true);
+    assert.equal(await window.locator('#pref-language').isVisible(), false, 'a section that is not chosen is not drawn');
+    assert.deepEqual(await unnamed(window), []);
+    // It fits the screen: a window too short for the tallest section keeps the head and the foot and scrolls the section.
+    for (const [width, height] of [[960, 470], [760, 480], [560, 700], [1280, 720]]) {
+      await window.setViewportSize({ width, height });
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      const fit = await window.evaluate(() => {
+        const box = document.getElementById('preferences').getBoundingClientRect();
+        const foot = document.querySelector('#preferences .prefs-foot').getBoundingClientRect();
+        return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, footBottom: foot.bottom, w: innerWidth, h: innerHeight };
+      });
+      assert.ok(fit.top >= 0 && fit.bottom <= fit.h && fit.left >= 0 && fit.right <= fit.w, `${width}x${height}: inside the window ${JSON.stringify(fit)}`);
+      assert.ok(fit.footBottom <= fit.h, `${width}x${height}: Done is in sight`);
+    }
+    await window.setViewportSize({ width: 1280, height: 720 });
+    // A click inside it does not close it, and letting go outside after pressing inside does not either.
+    await window.click('#preferences h2');
+    assert.equal(await window.locator('#preferences[open]').count(), 1);
+    const box = await window.evaluate(() => { const r = document.getElementById('preferences').getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    await window.mouse.move(box.x + 40, box.y + 20);
+    await window.mouse.down();
+    await window.mouse.move(5, 5);
+    await window.mouse.up();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.equal(await window.locator('#preferences[open]').count(), 1, 'a drag that ends outside is not a click outside');
+    // A click on the page beside it closes it, and so do Escape, the cross and Done.
+    await window.mouse.click(5, 5);
+    await gone(window, '#preferences');
+    for (const how of ['Escape', '#prefs-x', '#prefs-done']) {
+      await command(window, 'preferences');
+      await visible(window, '#preferences[open]');
+      if (how === 'Escape') await window.keyboard.press('Escape');
+      else await window.click(how);
+      await gone(window, '#preferences');
+    }
+    // Reopened, it is on General again, and Help Center is one click away.
+    await command(window, 'preferences');
+    await window.click('#prefs-tab-link');
+    await window.click('#prefs-done');
+    await command(window, 'preferences');
+    assert.deepEqual(await shown(), ['prefs-general']);
+    await window.click('#prefs-help');
+    await gone(window, '#preferences');
+    await visible(window, '#help[open]');
+    assert.deepEqual(errors, []);
+  } finally {
+    await app.close();
+  }
+}
+
 // The suite's one update card: a made-up update is announced to the window; the card shows at the bottom without taking the keyboard,
 // meets contrast, says Later with Escape and leaves a dot on Help, and a version that can't replace itself gets the download page.
 async function updateCard() {
@@ -264,6 +349,7 @@ async function linkAll() {
     assert.equal(fs.existsSync(mine), false, 'no flag, nothing listens');
     await command(window, 'preferences');
     await visible(window, '#preferences[open]');
+    await window.click('#prefs-tab-link');
     assert.equal(await window.isChecked('#pref-link'), false);
   } finally {
     await app.close();
@@ -342,6 +428,7 @@ async function appLink() {
     // 2. Preferences holds the switch. Ticking it starts listening, and the person can still say no to an app that asks.
     await command(window, 'preferences');
     await visible(window, '#preferences[open]');
+    await window.click('#prefs-tab-link');
     assert.equal(await window.isChecked('#pref-link'), false, 'off by default');
     // The built app has no test stand-ins (a made-up safe store, a made-up answer), and a build machine may have no safe store at all, so
     // listening and linking are tried from the source only; the built app is shown the switch, off, and nothing listening.
@@ -419,6 +506,7 @@ async function appLink() {
     await command(window, 'preferences');
     await visible(window, '#preferences[open]');
     lastEndpoint = endpoint();
+    await window.click('#prefs-tab-link');
     await window.uncheck('#pref-link');
     await waitFor(() => !presence(), 'the presence file gone');
     await assert.rejects(call(lastEndpoint, 'hello', {}), (e) => e.code === 'not_running');
@@ -554,11 +642,13 @@ async function appLink() {
     // Preferences holds the app's settings, and keeps them.
     await visible(window, '#preferences');
     assert.deepEqual(await unnamed(window), []);
+    await window.click('#prefs-tab-appearance');
     assert.equal(await window.inputValue('#pref-theme'), 'system');
     if (!themed) {
       assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System', 'Paper', 'Night']);
       assert.match(await window.textContent('#themes-state'), /your system’s own light and dark colours/);
     }
+    await window.click('#prefs-tab-updates');
     assert.equal(await window.isChecked('#pref-updates'), true, 'looking for new versions is on until turned off');
     await window.uncheck('#pref-updates');
     await window.waitForFunction(async () => (await window.rtPress.appSettings()).autoUpdate === false);
@@ -1264,6 +1354,7 @@ async function appLink() {
 
   try {
     await bookFiles();
+    await settingsWindow();
     await updateCard();
     await appLink();
     await linkAll();

@@ -876,16 +876,100 @@ dialog.customize {
 :is(dialog, .popover) :is(.about-version, .about-links span, .about-tech, .about-legal, .pi-detail, .palette-hint) {
   color: var(--text-soft);
 }
-/* Preferences is as wide as the window allows, up to a point, and puts its sections in two columns when there is room for two, so
-   that it needs less height. */
-dialog.prefs {
-  width: min(46rem, 90vw);
-  max-height: calc(100vh - 1rem);
-  padding-block: 0.9rem;
+/* Preferences: a window with its sections listed on the left and the chosen one on the right. It is as tall as its tallest section
+   needs, up to what the screen allows (the sections sit one over another in the same place, so it never changes size as the person
+   moves between them), and only the right side scrolls when there isn't room. */
+dialog.prefs-window {
+  width: min(44rem, calc(100vw - 2rem));
+  max-width: none;
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  overflow: hidden;
 }
-#prefs-sections {
-  columns: 2 17rem;
-  column-gap: 1.75rem;
+dialog.prefs-window[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.prefs-head,
+.prefs-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.6rem 1.2rem;
+}
+.prefs-head {
+  border-bottom: 1px solid var(--rule);
+}
+.prefs-foot {
+  border-top: 1px solid var(--rule);
+}
+.prefs .prefs-head h2 {
+  margin: 0;
+}
+.prefs-head button.quiet,
+.prefs-foot button.quiet {
+  background: transparent;
+  border-color: transparent;
+}
+.prefs-head button.quiet {
+  display: inline-flex;
+  padding: 0.3rem;
+}
+.prefs-body {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr);
+  min-height: 0;
+}
+.prefs-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0.7rem 0.5rem;
+  overflow: auto;
+  border-inline-end: 1px solid var(--rule);
+}
+.prefs-nav [role="tab"] {
+  flex: none;
+  padding: 0.4rem 0.7rem;
+  border: 0;
+  border-inline-start: 3px solid transparent;
+  border-radius: 0.4rem;
+  background: transparent;
+  color: var(--text);
+  text-align: start;
+}
+.prefs-nav [role="tab"]:hover {
+  background: var(--code-bg);
+}
+.prefs-nav [role="tab"][aria-selected="true"] {
+  background: var(--code-bg);
+  border-inline-start-color: var(--accent);
+  font-weight: 600;
+}
+.prefs-panes {
+  display: grid;
+  align-content: start;
+  min-width: 0;
+  overflow: auto;
+  padding: 0.8rem 1.4rem 1rem;
+}
+.prefs-pane {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.prefs-pane.off {
+  visibility: hidden;
+}
+.prefs h3 {
+  margin-top: 0;
+}
+.prefs h4 {
+  margin: 1rem 0 0.2rem;
+}
+.prefs section p,
+.prefs-pane p {
+  margin-block: 0.45rem;
 }
 .prefs-own {
   display: flex;
@@ -894,33 +978,16 @@ dialog.prefs {
   justify-content: space-between;
   gap: 0.25rem 1rem;
 }
-.prefs section {
-  break-inside: avoid;
-  padding-bottom: 0.2rem;
-  border-bottom: 1px solid var(--rule);
-}
-.prefs h2 {
-  margin-bottom: 0.2rem;
-}
-.prefs h3 {
-  margin-top: 0.7rem;
-}
-.prefs .actions {
-  margin-top: 0.7rem;
-}
-.prefs section p {
-  margin-block: 0.45rem;
-}
-/* On a short window (a 1080p laptop at 200% scaling) Preferences closes up a little, so that all of it is in sight without scrolling. */
-@media (max-height: 600px) {
-  .prefs h3 {
-    margin-top: 0.35rem;
+/* Too narrow for the list beside the section: it runs along the top instead. */
+@media (max-width: 36rem) {
+  .prefs-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
-  .prefs section p {
-    margin-block: 0.15rem;
-  }
-  .prefs .actions {
-    margin-top: 0.4rem;
+  .prefs-nav {
+    flex-direction: row;
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--rule);
   }
 }
 .help-dialog {
