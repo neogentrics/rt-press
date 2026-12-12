@@ -15,7 +15,8 @@ const computerFonts = require('../typeset/computer-fonts');
 const { resolveFont } = require('../typeset/resolve-fonts');
 const { readFaces } = require('../typeset/font-file');
 const { generateTypst } = require('../typeset/typst-source');
-const { typesetBook } = require('../typeset/typeset-book');
+const { placeImages, typesetBook } = require('../typeset/typeset-book');
+const { artChecks } = require('../checks/art');
 const { BLEED_IN } = require('../../shared/print-rules');
 const { BOOK_LANGUAGES, bookLanguage, knownLanguage } = require('../../shared/languages');
 const { curlBook } = require('./book-quotes');
@@ -66,7 +67,7 @@ function prepareFonts({ book, theme, fontFolder, workDir, computerFontFolders })
   const refused = all.filter((font) => font.error);
   if (refused.length) return refuse(refused.map(fontRefused));
   // A book is checked against everything it asks of the fonts; the cover, which has no book, only that they exist.
-  const problems = book ? checkFonts(generateTypst({ book, theme }).uses, jobs) : [];
+  const problems = book ? checkFonts(generateTypst({ book, theme, art: Object.fromEntries(book.sections.filter((s) => s.type === 'art').map((s) => [s.id, 'art.png'])) }).uses, jobs) : [];
   if (problems.length) return refuse(problems.map((p) => p.message));
 
   const copies = path.join(workDir, 'computer-fonts');
@@ -108,11 +109,15 @@ function houseChecks({ book, units, splitWords }) {
 // the window shows: pages, the checks, the section start pages, the preview pictures, and how long each step took.
 //   quick   only the pages as pictures, set once with no repair, no evening and no checks, for seeing a change of design at
 //           once. `assumePages` is the count the inside margin is taken for.
-async function buildBook({ book, settings: given, details = {}, keep = [], workDir, fontFolder, computerFontFolders = null, resourcesPath = null, now = () => new Date(), onStep = () => {}, quick = false, assumePages = null }) {
+async function buildBook({ book, settings: given, details = {}, keep = [], workDir, fontFolder, computerFontFolders = null, resourcesPath = null, now = () => new Date(), onStep = () => {}, quick = false, assumePages = null, images = {} }) {
   const settings = withDefaultSettings(given);
   const problems = validateSettings(settings);
   if (problems.length) return { ok: false, reason: 'settings', problems, messages: problems.map((p) => p.message).join('. ') };
   if (!book?.sections?.some((s) => s.type === 'chapter')) return { ok: false, reason: 'no-book', messages: 'There is no book to set yet. Import some chapters first.' };
+
+  // A picture page whose picture isn't there (a book moved from another project) is said, not left out.
+  const missing = book.sections.find((s) => s.type === 'art' && !images[s.id]);
+  if (missing) return { ok: false, reason: 'art', messages: `The picture for “${missing.title || missing.image?.name}” is not in this project. Choose it again under Pages and their order.` };
 
   const timings = {};
   const toSet = withFrontMatter(book, settings, details);
@@ -122,7 +127,7 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
   const heads = { title: toSet.title, author: details.author ?? '' };
   const found = prepareFonts({ book: toSet, theme: themeFromSettings(settings, { details: heads }), fontFolder, workDir, computerFontFolders });
   if (!found.ok) return found;
-  const common = { book: toSet, fontPaths: found.fontPaths, fontMap: found.fontMap, resourcesPath, targetPages: settings.pin_pages ?? null };
+  const common = { book: toSet, fontPaths: found.fontPaths, fontMap: found.fontMap, resourcesPath, targetPages: settings.pin_pages ?? null, images };
 
   const timestamp = Math.floor(now().getTime() / 1000);
 
@@ -239,12 +244,13 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
   const foot_in = theme.frame.style !== 'none' ? theme.margins.bottom_in : 0;
   const report = runChecks(finished.data, { format: settings.format, trim: settings.trim, paper: settings.paper, bleed: settings.bleed, foot_in, frameRoom });
   timings.check = Date.now() - t2;
+  const artReport = artChecks({ book, bleed_in, units: raw.units });
 
   // The preview is set without bleed so the pages show the trim; the pages fall the same way, because margins are measured
   // from the trim.
   onStep('Making the preview');
   const previewDir = path.join(workDir, 'preview');
-  const previewSource = generateTypst({ ...common, theme, steers, bleed_in: 0 }).source;
+  const previewSource = generateTypst({ ...common, theme, steers, bleed_in: 0, art: placeImages(workDir, images) }).source;
   const input = path.join(workDir, 'preview.typ');
   fs.writeFileSync(input, previewSource);
   const pictures = await renderPages({ input, outDir: previewDir, fontPaths: found.fontPaths, embeddedFonts: false, ppi: PREVIEW_PPI, resourcesPath });
@@ -263,8 +269,8 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
     fonts: found.fonts,
     // What set the inside margin: the author, a frame that needed more than the page count gives, or the page count.
     margins: { inside_in: theme.margins.inside_in, from: !automatic ? 'own' : theme.frame.style !== 'none' && theme.margins.inside_in > automaticInside(raw.pages) ? 'frame' : 'page-count' },
-    checks: [...report.results, ...houseChecks({ book, units: raw.units, splitWords })].map(({ id, title, ok, advice, house, summary, parts, pages: at, findings }) => ({ id, title, ok, summary, parts, pages: at, findings: findings ?? [], ...(advice ? { advice } : {}), ...(house ? { house } : {}) })),
-    ready: report.ok,
+    checks: [...report.results, ...artReport, ...houseChecks({ book, units: raw.units, splitWords })].map(({ id, title, ok, advice, house, summary, parts, pages: at, findings }) => ({ id, title, ok, summary, parts, pages: at, findings: findings ?? [], ...(advice ? { advice } : {}), ...(house ? { house } : {}) })),
+    ready: report.ok && artReport.every((c) => c.ok),
     preview: pictures.ok ? { dir: previewDir, files: pictures.files } : null,
     previewMessages: pictures.ok ? '' : pictures.messages,
     timings,

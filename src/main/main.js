@@ -390,11 +390,11 @@ const pickSave = async (suggested) => {
   return canceled ? null : filePath;
 };
 
-const pickCoverArt = async () => {
+const pickCoverArt = async (title = 'Choose a picture') => {
   // A test names, in this file, the picture to be chosen next.
   if (process.env.RTPRESS_TEST_PICK_COVER_ART) return fs.readFileSync(process.env.RTPRESS_TEST_PICK_COVER_ART, 'utf8').trim() || null;
   const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, {
-    title: words('Choose a picture'),
+    title: words(title),
     properties: ['openFile'],
     filters: [{ name: words('Pictures'), extensions: ['png', 'jpg', 'jpeg'] }, { name: words('All files'), extensions: ['*'] }],
   });
@@ -416,6 +416,14 @@ function registerBook() {
   handle('press:fonts', () => session?.fontChoices() ?? { bundled: [], computer: [] });
   handleBook('press:keep', (sentence, keep) => session.setKept(sentence, keep));
   handleBook('press:page-add', (kind) => session.addPage(String(kind)));
+  handleBook('press:page-add-art', async () => {
+    const file = await pickCoverArt('Choose a picture for the page');
+    return file ? session.addArtPage(file) : { cancelled: true };
+  });
+  handleBook('press:page-art-replace', async (id) => {
+    const file = await pickCoverArt('Choose a picture for the page');
+    return file ? session.replaceArtPicture(String(id), file) : { cancelled: true };
+  });
   handleBook('press:page-read', (id) => session.readPage(String(id)));
   handleBook('press:page-edit', (id, changes) => session.editPage(String(id), changes));
   handleBook('press:page-move', (id, by) => session.movePage(String(id), Number(by)));

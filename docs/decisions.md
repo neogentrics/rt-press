@@ -598,3 +598,20 @@ book's pages move and the spine with them. A cover that is out of date, or that 
 sets type; it has no painting tools. A hardcover's case wrap is v1.4 and is refused with a plain message until then. The numbers
 and what was and wasn't checked are in [the cover wrap](design/cover-wrap.md).
 
+## Art on the page, 12 December 2026
+
+### Picture pages first
+
+✅ The first slice of art on the page is the **picture page**: one picture, alone on its page, to the edge with bleed or whole
+inside the margins, on a right-hand page, a left-hand page or the next page. A map, a plate and a sketch on a blank left-hand
+page are all this one kind; only the name differs. A picture with transparency is refused, not flattened, because a flattened
+background would be a guess about the printed colour. Pictures for each Part, in-story documents, epigraphs, verse, tables,
+footnotes and pictures in the text come later, each in its own change. The picture is kept in the encrypted project with the
+book, and goes with its page. Sharpness is read from the finished file by the check that already reads every picture, so there is
+one source of truth for dpi. What was and wasn't checked is in [art on the page](design/art-pages.md).
+
+### Margins and the page edge
+
+✅ The check for outside, top and bottom margins is about what is read. On a page where a picture reaches the trim, it is
+measured from the text alone, so a picture to the edge isn't called a margin failure. The picture itself is checked for its dpi,
+and for having bleed to run into.

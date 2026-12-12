@@ -18,6 +18,7 @@ const { refusal } = require('../typeset/resolve-fonts');
 const bookPages = require('./book-pages');
 const { buildBook } = require('./pipeline');
 const coverWrap = require('./cover');
+const { imageInfo } = require('../artwork/image-size');
 const { wrapFor } = require('../../shared/cover-wrap');
 const { ThemeShelf } = require('./theme-shelf');
 const { PAPER_NAMES, choices, limitsFor, validateSettings, withDefaultSettings } = require('./settings');
@@ -84,6 +85,7 @@ class Session {
     this.coverArt = store.get('cover_art') ?? {}; // the pictures chosen for it: { full, front, back }, each with its name and base64 data
     this.lastCover = null; // the last cover build, with its PDF
     this.coverBuilding = false;
+    this.artIds = store.get('art_ids', []); // the art pages whose pictures the project holds
     this.draft = null; // a quick preview made since, of the book as it is now
     this.building = false;
     this.previewing = false;
@@ -263,6 +265,7 @@ class Session {
     this.last = null;
     this.forgetDraft();
     this.store.set('book', this.book);
+    this.pruneImages();
     this.store.set('details', this.details);
     this.store.set('settings', this.settings);
     this.store.set('report', this.report);
@@ -277,6 +280,7 @@ class Session {
     this.report = null;
     this.last = null;
     this.store.set('book', this.book);
+    this.pruneImages();
     this.store.set('details', this.details);
     this.store.set('report', this.report);
     return this.state();
@@ -306,6 +310,59 @@ class Session {
     if (book === this.book) return;
     this.book = book;
     this.store.set('book', book);
+    this.pruneImages();
+  }
+
+  // The pictures of art pages are kept beside the book, one each; one whose page is gone is let go, so the project doesn't keep it.
+  pruneImages() {
+    const now = (this.book?.sections ?? []).filter((s) => s.type === 'art').map((s) => s.id);
+    const held = new Set([...this.artIds.filter((id) => now.includes(id)), ...now.filter((id) => this.store.get(`image:${id}`))]);
+    for (const id of this.artIds) if (!now.includes(id)) this.store.set(`image:${id}`, null);
+    this.artIds = [...held];
+    this.store.set('art_ids', this.artIds);
+  }
+
+  // The pictures of the book's art pages, for the typesetter: { section id: { type, data } }.
+  images() {
+    return Object.fromEntries((this.book?.sections ?? []).filter((s) => s.type === 'art').map((s) => [s.id, this.store.get(`image:${s.id}`)]).filter(([, picture]) => picture));
+  }
+
+  // Reads a picture for a page: a PNG or a JPEG that a printer takes. Gives { image: { name, type, width, height }, picture: { type, data } } or { error }.
+  readPicture(file) {
+    let data;
+    try {
+      if (fs.statSync(file).size > 40 * 1024 * 1024) return { error: 'That picture is too large: 40 MB is the most.' };
+      data = fs.readFileSync(file);
+    } catch {
+      return { error: 'That picture can’t be read.' };
+    }
+    const info = imageInfo(data);
+    if (!info) return { error: 'A picture on a page is a PNG or a JPEG. That file is neither.' };
+    if (info.alpha) return { error: 'That picture has transparency, which KDP can’t print. Save it again without transparency, on a white background.' };
+    const type = info.type === 'png' ? 'image/png' : 'image/jpeg';
+    return { image: { name: path.basename(file).replace(/[\u0000-\u001f]/g, '').slice(0, 255), type, width: info.width, height: info.height }, picture: { type, data: data.toString('base64') } };
+  }
+
+  // Adds a page that is a picture, after the story.
+  addArtPage(file) {
+    const got = this.readPicture(file);
+    if (got.error) return { error: got.error };
+    const id = `page-${crypto.randomUUID()}`;
+    this.store.set(`image:${id}`, got.picture);
+    const title = got.image.name.replace(/\.[^.]+$/, '');
+    const result = this.changePages((book) => bookPages.addArtPage(book, { id, image: got.image, title }));
+    if (result.error) this.store.set(`image:${id}`, null);
+    return result;
+  }
+
+  // Puts another picture on an art page.
+  replaceArtPicture(id, file) {
+    const got = this.readPicture(file);
+    if (got.error) return { error: got.error };
+    const held = this.book?.sections.find((s) => s.id === id && s.type === 'art');
+    if (!held) return { error: 'That page is not in the book.' };
+    this.store.set(`image:${id}`, got.picture);
+    return this.changePages((book) => bookPages.editPage(book, id, { image: got.image }));
   }
 
   // ---- the book's pages ----
@@ -453,7 +510,7 @@ class Session {
     this.building = true;
     this.forgetDraft();
     try {
-      const result = await buildBook({ book: this.book, settings: this.settings, details: this.details, keep: this.keep, workDir: this.workDir, fontFolder: this.fontFolder, computerFontFolders: this.computerFontFolders, resourcesPath: this.resourcesPath, now: this.now, onStep });
+      const result = await buildBook({ book: this.book, settings: this.settings, details: this.details, keep: this.keep, workDir: this.workDir, fontFolder: this.fontFolder, computerFontFolders: this.computerFontFolders, resourcesPath: this.resourcesPath, now: this.now, onStep, images: this.images() });
       this.last = { ...result, builtAt: this.now().toISOString() };
       if (result.ok) this.rememberLayout();
       return this.summary(this.last);
@@ -493,7 +550,7 @@ class Session {
     this.previewing = true;
     const asked = this.changes;
     try {
-      const result = await buildBook({ book: this.book, settings: this.settings, details: this.details, workDir: path.join(this.workDir, 'draft'), fontFolder: this.fontFolder, computerFontFolders: this.computerFontFolders, resourcesPath: this.resourcesPath, now: this.now, quick: true, assumePages: this.last?.pages ?? null });
+      const result = await buildBook({ book: this.book, settings: this.settings, details: this.details, workDir: path.join(this.workDir, 'draft'), fontFolder: this.fontFolder, computerFontFolders: this.computerFontFolders, resourcesPath: this.resourcesPath, now: this.now, quick: true, assumePages: this.last?.pages ?? null, images: this.images() });
       if (asked !== this.changes) return { ok: false, reason: 'out-of-date' };
       if (!result.ok) return { ok: false, reason: result.reason, messages: result.messages, parts: result.parts, problems: result.problems ?? [] };
       this.draft = result;
