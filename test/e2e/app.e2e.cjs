@@ -193,7 +193,8 @@ function pretendFonts() {
 async function appLink() {
   const folder = path.join(base, 'app-link');
   fs.mkdirSync(folder, { recursive: true });
-  const mine = path.join(shared, 'rt-press.json');
+  // The built app ignores NMR_LINK_DIR; on Linux it follows XDG_CONFIG_HOME, which the harness points at its own folder.
+  const mine = path.join(packaged && process.platform === 'linux' ? path.join(configHome, 'Recon Towers', 'app-link') : shared, 'rt-press.json');
   const presence = () => fs.existsSync(mine);
   const environment = { RTPRESS_USER_DATA: path.join(folder, 'profile'), RTPRESS_TEST_VAULT: 'memory', RTPRESS_TEST_LINK_ANSWER: 'link' };
   const open = async (extra = {}) => {
@@ -234,6 +235,12 @@ async function appLink() {
     await command(window, 'preferences');
     await visible(window, '#preferences[open]');
     assert.equal(await window.isChecked('#pref-link'), false, 'off by default');
+    // The built app has no test stand-ins (a made-up safe store, a made-up answer), and a build machine may have no safe store at all, so
+    // listening and linking are tried from the source only; the built app is shown the switch, off, and nothing listening.
+    if (packaged) {
+      assert.equal(presence(), false, 'nothing listens in the built app while the switch is off');
+      return;
+    }
     await window.check('#pref-link');
     await waitFor(presence, 'the presence file');
     assert.equal(await window.getAttribute('#tb-apps .apps-dot', 'data-dot'), 'grey');

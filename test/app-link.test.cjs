@@ -89,7 +89,7 @@ test('a link is made once, with a key only the person\'s yes creates, and the ke
   assert.equal(linking.load()['rt-story-tracker'].key, given.key);
   // With the key, the other app can ask what it is doing, and unlink.
   assert.deepEqual(await call(endpoint, 'status', { app: 'rt-story-tracker', key: given.key }), { state: 'open', line: 'A book is open' });
-  await assert.rejects(call(endpoint, 'status', { app: 'rt-story-tracker', key: `${given.key.slice(0, 63)}0` }), (e) => e.code === 'not_linked');
+  await assert.rejects(call(endpoint, 'status', { app: 'rt-story-tracker', key: `${given.key.slice(0, 63)}${given.key.endsWith('0') ? '1' : '0'}` }), (e) => e.code === 'not_linked');
   await assert.rejects(call(endpoint, 'status', { app: 'rt-story-tracker', key: 'short' }), (e) => e.code === 'not_linked');
   await assert.rejects(call(endpoint, 'status', { app: 'rt-audio-studio', key: given.key }), (e) => e.code === 'not_linked');
   assert.deepEqual(await call(endpoint, 'unlink', { app: 'rt-story-tracker', key: given.key }), { unlinked: true });
@@ -206,7 +206,7 @@ test('an app that needs a newer protocol than this one is found and told so, and
   t.after(() => linking.close());
   await linking.apply();
   // A made-up app that says, in hello, that it needs protocol 2.
-  const endpoint = path.join(folder('n'), 'newer.sock');
+  const endpoint = process.platform === 'win32' ? `\\\\.\\pipe\\rt-newer-${process.pid}-${Date.now()}` : path.join(folder('n'), 'newer.sock');
   const server = net.createServer((conn) => {
     conn.on('data', () => conn.write(`${JSON.stringify({ id: 1, result: { protocol: 2, minProtocol: 2, app: 'rt-author-desk', name: 'RT Author Desk', version: '9.0.0', accepts: [] } })}\n`));
   });
