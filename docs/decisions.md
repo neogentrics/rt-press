@@ -381,6 +381,10 @@ refused. The build session's choices, open to the owner; the whole design is in 
 
 A new version is shown as recon-core's one update card (v0.2.0, taken in with `core-sync` and `core.lock`), not as a bar. Press keeps its own updater. Restart waits, saying why, while the interior is being built.
 
+### The Settings window (12 December 2026, the owner's rule)
+
+Preferences is a window like RT Story Tracker's and RT Markdown Reader's: sections listed on the left (General, Appearance, Updates, Recon Towers apps; the tutorial sits under General), the chosen one on the right, arrow keys and Home and End in the list, Done, a cross and Help Center. The sections sit one over another in the same place, so the window is as tall as the tallest and never changes size as the person moves between them; it is no taller than the window (`100vh - 2rem`), and only the right side scrolls. It opens on General every time. In a window narrower than 36rem the list runs along the top. **A click on the page beside it closes it**: the build session looked in both sibling apps and found no such behaviour there (they close with Escape, the cross and Done), so this is Press's own, in `openDialog({ closeOnOutside })`: the press and the release must both be outside, so a drag that ends outside never closes it. Only Preferences uses it. Not decided: the other dialogs.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind
