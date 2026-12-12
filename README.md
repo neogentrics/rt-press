@@ -65,9 +65,13 @@ books.
 <td><img src="docs/screenshots/cover.png" alt="The Cover tab: the words for the back, the ISBN, a picture across the whole wrap, and beside them the cover's checks, all passed, above the cover"><br><b>The cover wrap.</b> The spine from the book's page count, the art, the type and the barcode, checked before you save.</td>
 <td><img src="docs/screenshots/cover-wrap.png" alt="The whole wrap: the back with its words and a barcode on white, the spine with the title and author, and the front with the title, over one made-up dusk picture"><br><b>Back, spine and front.</b> The one PDF KDP takes, with the bleed, in a made-up picture.</td>
 </tr>
+<tr>
+<td><img src="docs/screenshots/art-page.png" alt="Two facing pages: on the left a picture of a dusk sky over a dark hill, running to the edge of the page, and on the right a chapter's first page"><br><b>A picture page.</b> A map, a plate or a sketch, to the edge with bleed or whole inside the margins, on the page you choose.</td>
+<td></td>
+</tr>
 </table>
 
-*The pictures are of RT Press 1.1.0, run on Linux from its release tag, with made-up books. The drawn frame and ornament are made-up artwork from the tests. The two cover pictures are from the source, ahead of the release that will hold the cover wrap, with a made-up picture.*
+*The pictures are of RT Press 1.1.0, run on Linux from its release tag, with made-up books. The drawn frame and ornament are made-up artwork from the tests. The two cover pictures and the picture page are from the source, ahead of the releases that will hold them, with a made-up picture.*
 
 ## Download
 

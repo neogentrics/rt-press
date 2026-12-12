@@ -602,6 +602,82 @@ async function coverTab() {
   }
 }
 
+// A picture page: chosen from a file, put in the list, set on a left-hand page, given another picture, built and checked, and taken
+// out again.
+async function artPage() {
+  if (packaged) return;
+  const { grey } = require('../helpers/png.cjs');
+  const folder = path.join(base, 'art-page');
+  fs.mkdirSync(folder, { recursive: true });
+  const art = path.join(folder, 'The Old Map.png');
+  const other = path.join(folder, 'Another.png');
+  const choice = path.join(folder, 'choice.txt');
+  fs.writeFileSync(art, grey(2000, 3000));
+  fs.writeFileSync(other, grey(2100, 3100));
+  fs.writeFileSync(choice, art);
+  const app = await launch({ RTPRESS_USER_DATA: path.join(folder, 'profile'), RTPRESS_TEST_PICK_FOLDER: madeUpChapters(), RTPRESS_TEST_PICK_COVER_ART: choice });
+  try {
+    const { window, errors } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    await window.click('#import');
+    await window.waitForSelector('#chapters li');
+    await window.fill('#title', 'The Made-Up Orchard');
+    await window.fill('#author', 'A. Grower');
+    await window.press('#author', 'Tab');
+    await bookTab(window);
+    await window.click('#pages-open');
+    await visible(window, '#pages');
+    const rows = () => window.$$eval('#pages-list li', (all) => all.map((li) => li.dataset.kind));
+    const before = (await rows()).length;
+
+    // Adding one takes the picture first, and opens the page to be named and placed.
+    await window.selectOption('#page-kind', 'art');
+    await window.click('#page-add');
+    await visible(window, '#page-editor');
+    assert.equal(await window.inputValue('#edit-title'), 'The Old Map');
+    assert.match(await window.textContent('#edit-picture-name'), /The Old Map\.png \(2000 × 3000 px\)/);
+    assert.equal(await window.inputValue('#edit-fit'), 'bleed');
+    assert.equal(await window.inputValue('#edit-side'), 'right');
+    assert.deepEqual(await unnamed(window), []);
+    await window.fill('#edit-title', 'The valley');
+    await window.selectOption('#edit-side', 'left');
+    await window.click('#edit-save');
+    await gone(window, '#page-editor');
+    assert.equal((await rows()).length, before + 1);
+    assert.ok((await rows()).includes('art'));
+    await window.waitForFunction(() => [...document.querySelectorAll('#pages-list li')].some((li) => li.dataset.kind === 'art' && /The valley/.test(li.textContent)));
+
+    // Another picture can be chosen for the same page, and its size is shown.
+    fs.writeFileSync(choice, other);
+    await window.click('#pages-list li[data-kind="art"] .page-edit');
+    await visible(window, '#page-editor');
+    assert.equal(await window.inputValue('#edit-side'), 'left');
+    await window.click('#edit-picture');
+    await textIs(window, '#edit-picture-name', /Another\.png \(2100 × 3100 px\)/);
+    await window.click('#edit-cancel');
+    await gone(window, '#page-editor');
+    await window.click('#pages-done');
+    await gone(window, '#pages');
+
+    // Built, the book has the picture on a left-hand page, and every check holds.
+    await window.click('#build');
+    await window.waitForSelector('#results:not([hidden])');
+    await window.waitForFunction(() => !document.getElementById('export').disabled, null, { timeout: 180000 });
+    assert.equal(await window.locator('#checks li.fail').count(), 0, 'no check fails with a picture page in the book');
+    assert.deepEqual(await unnamed(window), []);
+
+    // Taken out, the page and its picture go.
+    await window.click('#pages-open');
+    await visible(window, '#pages');
+    await window.click('#pages-list li[data-kind="art"] .page-remove');
+    await window.waitForFunction((n) => document.querySelectorAll('#pages-list li').length === n, before);
+    assert.deepEqual(errors, []);
+  } finally {
+    await app.close();
+  }
+}
+
+
 async function appLink() {
   const folder = path.join(base, 'app-link');
   fs.mkdirSync(folder, { recursive: true });
@@ -756,7 +832,7 @@ async function appLink() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
+      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');
@@ -1578,6 +1654,7 @@ async function appLink() {
     await linkAll();
     await sentBook();
     await coverTab();
+    await artPage();
   } finally {
     fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 });
     fs.rmSync(chapters, { recursive: true, force: true, maxRetries: 5 });

@@ -245,12 +245,16 @@ function runChecks(buffer, spec) {
 
     if (marks.minTextPt !== null && marks.minTextPt < smallest) smallest = marks.minTextPt;
     if (marks.minTextPt !== null && marks.minTextPt < FILE.min_text_pt - 0.05) smallText.push({ page: page.number, message: `${Math.round(marks.minTextPt * 10) / 10} pt` });
-    if (!marks.box || !trim) continue;
+    // A picture run to the edge of the page, past the trim into the bleed, is meant to; the margins are for what is read, so on
+    // such a page they are measured from the text alone, and a page of only a picture has none to measure.
+    const toTheEdge = marks.pictures.length > 0 && marks.box && (marks.box.x0 <= trim[0] + TOLERANCE_PT || marks.box.x1 >= trim[2] - TOLERANCE_PT || marks.box.y0 <= trim[1] + TOLERANCE_PT || marks.box.y1 >= trim[3] - TOLERANCE_PT);
+    const read = toTheEdge ? marks.textBox : marks.box;
+    if (!read || !trim) continue;
     const recto = page.number % 2 === 1;
-    const inside = recto ? marks.box.x0 - trim[0] : trim[2] - marks.box.x1;
-    const outside = recto ? trim[2] - marks.box.x1 : marks.box.x0 - trim[0];
+    const inside = recto ? read.x0 - trim[0] : trim[2] - read.x1;
+    const outside = recto ? trim[2] - read.x1 : read.x0 - trim[0];
     if (required !== null && inside + TOLERANCE_PT < required * POINTS_PER_INCH) insideFailures.push({ page: page.number, message: `${inches(inside)} in` });
-    for (const [value, label] of [[outside, 'outside'], [trim[3] - marks.box.y1, 'top'], [marks.box.y0 - trim[1], 'bottom']]) {
+    for (const [value, label] of [[outside, 'outside'], [trim[3] - read.y1, 'top'], [read.y0 - trim[1], 'bottom']]) {
       if (value + TOLERANCE_PT < outer) outerFailures.push({ page: page.number, message: `${label} ${inches(value)} in` });
     }
   }

@@ -33,11 +33,20 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   a cover artist* writes the same page with the bleed, trim, spine and safe areas marked, as a PDF or a 300 ppi PNG. A hardcover's
   case wrap is for a later release. KDP's own previewer hasn't seen a cover Press made, and Press does not convert pictures to
   CMYK. See [the cover wrap](docs/design/cover-wrap.md).
+- **Picture pages.** *Pages and their order* can add a **Picture page**: a full-page picture (a map, a sketch, a plate, a letter
+  scanned whole) from a PNG or a JPEG, set **to the edge of the page, with bleed**, or **whole, inside the margins**. It stands on a
+  right-hand page, on a left-hand page (so a sketch can fill the page that would otherwise be blank before a chapter), or on the
+  next page. Its name is for you and isn't printed. *Choose another picture…* swaps the picture in place. The picture is kept in
+  the encrypted project with the book, and goes when its page does. The checks say when a picture to the edge has no Bleed to run
+  into, and the existing check for 300 pixels to the inch reads the finished file. A picture with transparency is refused with a
+  plain message, and one more than 40 MB is too big. Pictures for each Part, in-story documents, epigraphs, verse, tables,
+  footnotes and pictures inside a chapter are not in yet. See [art on the page](docs/design/art-pages.md).
 - **Link all.** When another Recon Towers app's *Link all* starts RT Press while App Link is off, one question asks *Turn on App Link and
   link with …?* (*Turn on and link* or *Not now*). Only your click turns it on, and the same click links that app. Without that, nothing
   is asked and nothing listens.
 
 ### Changed
+- **The outside, top and bottom margin check leaves a picture run to the edge alone.** On a page whose picture reaches past the trim into the bleed, the margins are measured from the text; a page of only a picture has none to measure. Before, such a page would have failed.
 - **A quotation in a Story Tracker book is an ordinary quotation** (indented, in the body font) unless RT Story Tracker marks it
   as an in-story document (`attrs.kind` = `document`); until now every quotation was set as a document.
 - **Preferences is a proper window**, as in RT Markdown Reader and RT Story Tracker: General, Appearance, Updates and Recon Towers apps are listed on the left and the one you choose is shown on the right, arrow keys move through the list, and the window is as tall as its tallest section needs and no taller than the screen (a section scrolls when there is no room). A click on the page beside it closes it, as do Escape, the cross and Done. Nothing in it changed except where it is.

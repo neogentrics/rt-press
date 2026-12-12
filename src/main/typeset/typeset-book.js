@@ -10,11 +10,25 @@ const QUESTION = '(units: query(<unit>).map(m => m.value), content-pages: query(
 // With tracing on, the same question also returns every line and paragraph and where it landed.
 const TRACE_QUESTION = '(units: query(<unit>).map(m => m.value), content-pages: query(<content-end>).first().value, pages: query(<total-pages>).first().value, lines: query(<line>).map(m => m.value), paras: query(<paras>).first().value, cuts: query(<cut>).map(m => m.value))';
 
-// Options: book, theme, bleed_in, trace, steers, workDir (made if it is missing), output (the PDF), fontPaths, fontMap, targetPages, timestamp, timeLimitMs.
+// The pictures of a book's art pages, written beside the document where the typesetter may read them: { section id: file name }.
+// `images` is { section id: { type, data (base64) } }.
+function placeImages(dir, images) {
+  const files = {};
+  for (const [id, picture] of Object.entries(images ?? {})) {
+    const name = `art-${id.replace(/[^A-Za-z0-9_-]+/g, '_')}.${picture.type === 'image/png' ? 'png' : 'jpg'}`;
+    const file = path.join(dir, name);
+    if (!fs.existsSync(file) || fs.statSync(file).size !== Buffer.byteLength(picture.data, 'base64')) fs.writeFileSync(file, Buffer.from(picture.data, 'base64'));
+    files[id] = name;
+  }
+  return files;
+}
+
+// Options: book, theme, bleed_in, images, trace, steers, workDir (made if it is missing), output (the PDF), fontPaths, fontMap, targetPages, timestamp, timeLimitMs.
 // Returns { ok, output, pages, contentPages, units: [{ id, type, kind, title, page }], compileMs, evalMs, fonts, notes, messages }.
-async function typesetBook({ book, theme, workDir, output, fontPaths = [], fontMap = {}, targetPages = null, bleed_in = 0, trace = false, steers = [], timestamp = null, timeLimitMs, ...where }) {
-  const { source, notes, fontFamilies } = generateTypst({ book, theme, fontMap, targetPages, bleed_in, trace, steers });
+async function typesetBook({ book, theme, workDir, output, fontPaths = [], fontMap = {}, targetPages = null, bleed_in = 0, trace = false, steers = [], timestamp = null, timeLimitMs, images = {}, ...where }) {
   fs.mkdirSync(workDir, { recursive: true });
+  const art = placeImages(workDir, images);
+  const { source, notes, fontFamilies } = generateTypst({ book, theme, fontMap, targetPages, bleed_in, trace, steers, art });
   const input = path.join(workDir, 'book.typ');
   fs.writeFileSync(input, source);
   // A book is set with the fonts in these folders and no others, not even the typesetter's own.
@@ -27,4 +41,4 @@ async function typesetBook({ book, theme, workDir, output, fontPaths = [], fontM
   return { ok: true, output: made.output, bytes: made.bytes, pages, contentPages, units, compileMs: made.ms, evalMs: asked.ms, fonts: fontFamilies, notes, messages: made.messages, source, trace: trace ? { lines, paras, cuts } : null };
 }
 
-module.exports = { typesetBook };
+module.exports = { placeImages, typesetBook };

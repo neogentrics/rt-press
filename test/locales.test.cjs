@@ -190,6 +190,14 @@ test('everything the cover can say is translated', () => {
   covered([...said], 'cover');
 });
 
+test('everything the art pages can say is translated', () => {
+  const { artChecks } = require('../src/main/checks/art');
+  const book = { sections: [{ type: 'art', id: 'a', title: 'Map', fit: 'bleed', image: { width: 1, height: 1 } }] };
+  const said = new Set();
+  for (const bleed_in of [0, 0.125]) for (const check of artChecks({ book, bleed_in, units: [{ id: 'a', page: 3 }] })) { said.add(check.title); said.add(check.summary); }
+  covered([...said], 'art pages');
+});
+
 test('every message the build and the session can give is translated', () => {
   const found = new Set();
   for (const file of ['src/main/press/pipeline.js', 'src/main/press/session.js']) {

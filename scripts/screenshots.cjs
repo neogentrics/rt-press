@@ -211,6 +211,30 @@ const built = (window, ready) => window.waitForSelector(`#results-title:has-text
     await shot(window, 'cover');
     await shot(window.locator('.cover-figure'), 'cover-wrap');
   });
+  // A picture page: a made-up dusk picture, to the edge of a left-hand page that would otherwise be blank, beside the chapter that follows.
+  await withApp(madeUp(5, 30), 'The Lantern Road', async (window, _choose, chooseCover) => {
+    const art = path.join(tempDir('rtpress-shots-art-'), 'The Old Road.png');
+    fs.writeFileSync(art, dusk(2000, 3000));
+    chooseCover(art);
+    await window.click('#tab-interior');
+    await window.check('#bleed');
+    const added = await window.evaluate(() => window.rtPress.addArtPage());
+    await window.evaluate(async (id) => {
+      await window.rtPress.editPage(id, { side: 'left', fit: 'bleed', title: 'The old road' });
+      for (let i = 0; i < 3; i += 1) await window.rtPress.movePage(id, -1);
+    }, added.page);
+    await window.click('#tab-book');
+    await window.click('#build');
+    await window.waitForFunction(() => document.getElementById('export').disabled);
+    await window.waitForFunction(() => !document.getElementById('export').disabled, null, { timeout: 180000 });
+    await built(window, 'Ready to save');
+    const start = await window.evaluate(async (id) => (await window.rtPress.getState()).build.startPages[id], added.page);
+    await window.fill('#goto', String(start));
+    await window.locator('#goto').blur();
+    await window.waitForFunction(() => ['page-left', 'page-right'].every((id) => document.getElementById(id).complete && document.getElementById(id).naturalWidth > 0));
+    await settle();
+    await shot(window.locator('.spread'), 'art-page');
+  });
   console.log(`Pictures are in ${out}`);
 })().catch((error) => {
   console.error(error);

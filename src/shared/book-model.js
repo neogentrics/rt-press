@@ -7,6 +7,9 @@
 //   section  { type: 'part',    id, title }
 //            { type: 'chapter', id, title, subtitle?, document }
 //            { type: 'matter',  id, kind, placement: 'front' | 'back', title, subtitle?, document, folio?, ornament? }
+//            { type: 'art',     id, title, image: { name, type, width, height }, fit: 'bleed' | 'margins', side: 'right' | 'left' | 'next', own: true }
+//   An art page is a picture on a page of its own: to the edge of the page (with bleed) or whole inside the margins. The title
+//   names it for the author; it isn't printed. The picture's bytes are kept beside the book, never in it.
 //   matter's `folio: false` leaves the page number off its pages (a title page), and `ornament` is a mark set above its title.
 //   A section Press added itself says `own: true`; its words are written here, whatever the book came from.
 //   `source` says where the book came from: { type: 'files' | 'story-tracker', ... }. Only a book from files is corrected here.
@@ -21,7 +24,10 @@
 // A role is a name the theme can give a look to (a closing line, a dedication). It is optional and changes no text.
 
 const FORMAT = 1;
-const SECTION_TYPES = ['part', 'chapter', 'matter'];
+const SECTION_TYPES = ['part', 'chapter', 'matter', 'art'];
+const ART_FITS = ['bleed', 'margins'];
+const ART_SIDES = ['right', 'left', 'next'];
+const ART_TYPES = ['image/png', 'image/jpeg'];
 const PLACEMENTS = ['front', 'back'];
 // In the order the owner's books and most others put them; a page added in Press goes where this order puts it, and can be moved.
 const MATTER_KINDS = ['title-page', 'copyright', 'dedication', 'acknowledgements', 'contents', 'introduction', 'note', 'prologue', 'epilogue', 'appendix', 'preview', 'also-by', 'stay-connected', 'other'];
@@ -120,9 +126,15 @@ function validateBook(book) {
       if (section.folio !== undefined && typeof section.folio !== 'boolean') problems.push({ path, message: 'folio is true or false' });
       if (section.ornament !== undefined && typeof section.ornament !== 'string') problems.push({ path, message: 'an ornament is text' });
     }
-    if (section.type !== 'part') validateDocument(section.document, `${path}.document`, problems);
+    if (section.type === 'art') {
+      const image = section.image ?? {};
+      if (!ART_TYPES.includes(image.type) || !(image.width > 0) || !(image.height > 0) || !Number.isInteger(image.width) || !Number.isInteger(image.height)) problems.push({ path, message: 'an art page has a PNG or JPEG picture with its size' });
+      if (!ART_FITS.includes(section.fit)) problems.push({ path, message: 'art goes to the edge of the page or inside the margins' });
+      if (!ART_SIDES.includes(section.side)) problems.push({ path, message: 'art goes on a right-hand page, a left-hand page or the next page' });
+    }
+    if (section.type !== 'part' && section.type !== 'art') validateDocument(section.document, `${path}.document`, problems);
   });
   return problems;
 }
 
-module.exports = { FORMAT, MARKS, MATTER_KINDS, PLACEMENTS, SECTION_TYPES, countWords, createBook, emptyDocument, textOfNode, validateBook };
+module.exports = { ART_FITS, ART_SIDES, FORMAT, MARKS, MATTER_KINDS, PLACEMENTS, SECTION_TYPES, countWords, createBook, emptyDocument, textOfNode, validateBook };
