@@ -49,7 +49,7 @@ function effectiveTheme(setting, available, prefersDark) {
   return chosen ?? resolveTheme(prefersDark ? 'dark' : 'light', available);
 }
 
-const KNOWN_LOOKS = [{ id: 'solid', label: 'Solid' }, { id: 'metallic', label: 'Metallic' }, { id: 'glass', label: 'Glass' }];
+const KNOWN_LOOKS = [{ id: 'solid', label: 'Solid' }, { id: 'metallic', label: 'Metallic' }, { id: 'glass', label: 'Glass' }, { id: 'crystal', label: 'Crystal' }];
 const inWords = (id) => id.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 const orderLooks = (ids) => [...new Set(['solid', ...ids])]
   .sort((a, b) => (KNOWN_LOOKS.findIndex((l) => l.id === a) + 1 || 99) - (KNOWN_LOOKS.findIndex((l) => l.id === b) + 1 || 99))

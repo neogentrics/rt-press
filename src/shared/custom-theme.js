@@ -76,6 +76,11 @@ function pressCss(source) {
   if (brand.panel) rules.push(`${looks} :is(.toolbar, .tabstrip, .sidebar) { --text: var(--heading); --text-soft: var(--heading); --muted: var(--heading); }`);
   // A main button of a colour with little to spare keeps the colour exactly and loses its gloss.
   if (brand.accent && inkOn(brand.accent).ratio < GLOSS_NEEDS) rules.push(`${looks} :is(.tb-primary, .big-btn) { background: var(--accent-fill, var(--accent)); }`);
+  // Crystal's buttons take their colour from the desk behind them, which a background of your own can leave without a hue
+  // (black or white), and its chosen item in a list is glossed over that. With your accent, it is the accent, flat, in its own
+  // words; without one, the buttons take the theme's accent as their base.
+  if (brand.accent) rules.push(`${own}[data-surface="crystal"] :is(.seg button.active, .row-selected) { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-fill); }`);
+  else if (brand.background) rules.push(`${own}[data-surface="crystal"] { --btn-base: var(--accent); }`);
   // Glass lets the background through its sheets and dialogs, which over a colour of your own could leave their words unread,
   // so there they are solid and keep the sheen.
   if (brand.background) rules.push(`${own}[data-surface="glass"] :is(.page, dialog, .popover) { --g-pane: 100%; background-color: var(--page); }`);

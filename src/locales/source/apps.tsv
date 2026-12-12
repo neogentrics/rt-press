@@ -1,0 +1,58 @@
+en	es	fr	de
+Recon Towers apps	Aplicaciones de Recon Towers	Applications Recon Towers	Recon-Towers-Apps
+Turn on	Activar	Activer	Einschalten
+App Link is off, so no other app can find this one and none can be linked.	App Link está desactivado: ninguna otra aplicación puede encontrar esta ni se puede vincular ninguna.	App Link est désactivé : aucune autre application ne peut trouver celle-ci et aucune ne peut être liée.	App Link ist ausgeschaltet. Keine andere App kann diese finden, und keine kann verknüpft werden.
+Refresh	Actualizar	Actualiser	Aktualisieren
+Starting {0}…	Iniciando {0}…	Démarrage de {0}…	{0} wird gestartet …
+Open {0}	Abrir {0}	Ouvrir {0}	{0} öffnen
+Link {0}	Vincular {0}	Lier {0}	{0} verknüpfen
+Get it: {0}	Obtener: {0}	Obtenir : {0}	Holen: {0}
+Remove the link to {0}	Quitar el vínculo con {0}	Supprimer le lien avec {0}	Verknüpfung mit {0} entfernen
+Open	Abrir	Ouvrir	Öffnen
+Link	Vincular	Lier	Verknüpfen
+Get it	Obtener	Obtenir	Holen
+Linked	Vinculada	Liée	Verknüpft
+Found, not linked	Encontrada, sin vincular	Trouvée, non liée	Gefunden, nicht verknüpft
+Installed, not running	Instalada, sin abrir	Installée, non ouverte	Installiert, nicht geöffnet
+Not installed	No instalada	Non installée	Nicht installiert
+Needs an update to link: this app.	Necesita una actualización para vincularse: esta aplicación.	Mise à jour nécessaire pour lier : cette application.	Zum Verknüpfen ist ein Update nötig: diese App.
+Needs an update to link: {0}.	Necesita una actualización para vincularse: {0}.	Mise à jour nécessaire pour lier : {0}.	Zum Verknüpfen ist ein Update nötig: {0}.
+Recon Towers apps: App Link is off	Aplicaciones de Recon Towers: App Link está desactivado	Applications Recon Towers : App Link est désactivé	Recon-Towers-Apps: App Link ist ausgeschaltet
+Recon Towers apps: An app is linked	Aplicaciones de Recon Towers: hay una aplicación vinculada	Applications Recon Towers : une application est liée	Recon-Towers-Apps: Eine App ist verknüpft
+Recon Towers apps: Apps found, none linked	Aplicaciones de Recon Towers: hay aplicaciones, ninguna vinculada	Applications Recon Towers : applications trouvées, aucune liée	Recon-Towers-Apps: Apps gefunden, keine verknüpft
+Recon Towers apps: No other app found	Aplicaciones de Recon Towers: no se encontró ninguna otra	Applications Recon Towers : aucune autre application trouvée	Recon-Towers-Apps: Keine andere App gefunden
+App Link couldn’t start.	No se pudo iniciar App Link.	App Link n’a pas pu démarrer.	App Link konnte nicht gestartet werden.
+That app isn’t known.	No se conoce esa aplicación.	Cette application n’est pas connue.	Diese App ist nicht bekannt.
+Turn on App Link first.	Active primero App Link.	Activez d’abord App Link.	Schalten Sie zuerst App Link ein.
+This app only starts the Recon Towers apps.	Esta aplicación solo inicia las aplicaciones de Recon Towers.	Cette application ne démarre que les applications Recon Towers.	Diese App startet nur die Recon-Towers-Apps.
+Don’t Link	No vincular	Ne pas lier	Nicht verknüpfen
+Read, edit, listen to and publish documents	Leer, editar, escuchar y publicar documentos	Lire, modifier, écouter et publier des documents	Dokumente lesen, bearbeiten, anhören und veröffentlichen
+Write the book, and keep the story bible	Escribir el libro y llevar la biblia de la historia	Écrire le livre et tenir la bible de l’histoire	Das Buch schreiben und die Story-Bibel führen
+Catalog, accounts, launches and royalties	Catálogo, cuentas, lanzamientos y regalías	Catalogue, comptes, lancements et droits d’auteur	Katalog, Konten, Veröffentlichungen und Tantiemen
+Designed print interiors and cover wraps	Interiores y cubiertas de impresión diseñados	Intérieurs et couvertures mis en page pour l’impression	Gestaltete Buchinnenteile und Umschläge für den Druck
+Audiobooks and podcasts	Audiolibros y pódcast	Livres audio et podcasts	Hörbücher und Podcasts
+A browser for research, which sends clips to your story	Un navegador para investigar, que envía recortes a su historia	Un navigateur pour la recherche, qui envoie des extraits à votre histoire	Ein Browser zum Recherchieren, der Ausschnitte an Ihre Geschichte sendet
+This computer has no safe place to keep a link, so no app can be linked.	Este equipo no tiene un lugar seguro donde guardar un vínculo, así que no se puede vincular ninguna aplicación.	Cet ordinateur n’a aucun endroit sûr où garder un lien, donc aucune application ne peut être liée.	Dieser Computer hat keinen sicheren Ort für eine Verknüpfung, daher kann keine App verknüpft werden.
+Answer in {0}.	Responda en {0}.	Répondez dans {0}.	Antworten Sie in {0}.
+The other Recon Towers apps. Finding one never links it: you link once, and answer in the app being asked.	Las demás aplicaciones de Recon Towers. Encontrar una nunca la vincula: se vincula una vez, y se responde en la aplicación a la que se pregunta.	Les autres applications Recon Towers. En trouver une ne la lie jamais : vous la liez une fois, et vous répondez dans l’application interrogée.	Die anderen Recon-Towers-Apps. Eine App zu finden verknüpft sie nie: Sie verknüpfen einmal und antworten in der App, die gefragt wird.
+A linked app can see a short line about what RT Press is doing. It can’t read your book, and RT Press takes no documents from it.	Una aplicación vinculada puede ver una línea breve sobre lo que hace RT Press. No puede leer su libro, y RT Press no recibe documentos de ella.	Une application liée peut voir une courte ligne sur ce que fait RT Press. Elle ne peut pas lire votre livre, et RT Press n’en reçoit aucun document.	Eine verknüpfte App kann eine kurze Zeile darüber sehen, was RT Press gerade tut. Sie kann Ihr Buch nicht lesen, und RT Press nimmt keine Dokumente von ihr an.
+No other Recon Towers app was found on this computer.	No se encontró ninguna otra aplicación de Recon Towers en este equipo.	Aucune autre application Recon Towers n’a été trouvée sur cet ordinateur.	Auf diesem Computer wurde keine andere Recon-Towers-App gefunden.
+Let Recon Towers apps on this computer find this one and link with it	Permitir que las aplicaciones de Recon Towers de este equipo encuentren esta y se vinculen con ella	Autoriser les applications Recon Towers de cet ordinateur à trouver celle-ci et à se lier à elle	Recon-Towers-Apps auf diesem Computer erlauben, diese App zu finden und sich mit ihr zu verknüpfen
+Recon Towers apps…	Aplicaciones de Recon Towers…	Applications Recon Towers…	Recon-Towers-Apps …
+That app isn’t installed here.	Esa aplicación no está instalada aquí.	Cette application n’est pas installée ici.	Diese App ist hier nicht installiert.
+{0} can’t be found where it was installed.	{0} no se encuentra donde se instaló.	{0} est introuvable là où elle a été installée.	{0} ist nicht mehr dort, wo es installiert wurde.
+This computer has no safe place to keep a link.	Este equipo no tiene un lugar seguro donde guardar un vínculo.	Cet ordinateur n’a aucun endroit sûr où garder un lien.	Dieser Computer hat keinen sicheren Ort für eine Verknüpfung.
+That app isn’t running.	Esa aplicación no está abierta.	Cette application n’est pas ouverte.	Diese App ist nicht geöffnet.
+That app didn’t answer.	Esa aplicación no respondió.	Cette application n’a pas répondu.	Diese App hat nicht geantwortet.
+That app didn’t finish linking.	Esa aplicación no terminó de vincularse.	Cette application n’a pas fini de se lier.	Diese App hat die Verknüpfung nicht abgeschlossen.
+Needs an update to link.	Necesita una actualización para vincularse.	Mise à jour nécessaire pour lier.	Zum Verknüpfen ist ein Update nötig.
+The link was declined.	Se rechazó el vínculo.	Le lien a été refusé.	Die Verknüpfung wurde abgelehnt.
+Nobody answered.	Nadie respondió.	Personne n’a répondu.	Niemand hat geantwortet.
+{0} is already asking something.	{0} ya está preguntando algo.	{0} pose déjà une question.	{0} fragt gerade schon etwas.
+That app isn’t linked.	Esa aplicación no está vinculada.	Cette application n’est pas liée.	Diese App ist nicht verknüpft.
+Link {0} with RT Press?	¿Vincular {0} con RT Press?	Lier {0} à RT Press ?	{0} mit RT Press verknüpfen?
+It will be able to see a short line about what RT Press is doing. It can’t read or change your book.	Podrá ver una línea breve sobre lo que hace RT Press. No puede leer ni cambiar su libro.	Elle pourra voir une courte ligne sur ce que fait RT Press. Elle ne peut ni lire ni modifier votre livre.	Sie kann eine kurze Zeile darüber sehen, was RT Press gerade tut. Sie kann Ihr Buch weder lesen noch ändern.
+Only say yes if you’ve just asked it to link.	Diga que sí solo si acaba de pedirle que se vincule.	Ne dites oui que si vous venez de lui demander de se lier.	Sagen Sie nur Ja, wenn Sie gerade darum gebeten haben, sie zu verknüpfen.
+Turn on App Link and link with {0}?	¿Activar App Link y vincular con {0}?	Activer App Link et lier à {0} ?	App Link einschalten und mit {0} verknüpfen?
+App Link is off. {0} asked to link with RT Press. Turning it on lets Recon Towers apps on this computer find RT Press and ask to link. You can turn it off in Preferences.	App Link está desactivado. {0} pidió vincularse con RT Press. Al activarlo, las aplicaciones de Recon Towers de este equipo pueden encontrar RT Press y pedir vincularse. Puede desactivarlo en Preferencias.	App Link est désactivé. {0} a demandé à se lier à RT Press. L’activer permet aux applications Recon Towers de cet ordinateur de trouver RT Press et de demander à se lier. Vous pouvez le désactiver dans les Préférences.	App Link ist aus. {0} hat gebeten, sich mit RT Press zu verknüpfen. Wenn Sie es einschalten, können Recon-Towers-Apps auf diesem Computer RT Press finden und eine Verknüpfung anfragen. Sie können es in den Einstellungen ausschalten.
+Turn on and link	Activar y vincular	Activer et lier	Einschalten und verknüpfen

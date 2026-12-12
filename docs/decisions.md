@@ -364,6 +364,23 @@ refused. The build session's choices, open to the owner; the whole design is in 
 - **The shared folder and the theme file are a proposal for the suite:** `themes/` in the App Link folder, one small JSON
   file for each. Nothing in the suite had settled them. **Open: the suite's yes, before 1.1 is released.**
 
+### App Link in Press (11 December 2026, the owner's yes)
+
+✅ Built on the `app-link` branch; the whole design is in [App Link in Press](design/app-link.md). The build session's choices:
+
+- **A key is never kept in memory.** Where there is no system safe store, Press answers `no_safe_store` and asks nobody. RT
+  Markdown Reader and RT Story Tracker keep it until the app closes; the suite's rule says the safe store only.
+- **Nothing listens while the switch is off.** A request can't arrive, so the question *Turn on App Link and link with …?* is asked
+  when another app's Link all **starts** Press with `--link-all=<its id>` (decided 12 December 2026 by the hub; the flag is
+  RT Story Tracker's, as RT Audio Studio does it): one dialog, *Turn on and link* or *Not now*; no flag, no dialog and no listener.
+  The panel's *Turn on* and Preferences are the other ways. The short-lived listener is not built and is not needed.
+- **The versions nudge is not built.** It isn't needed to be found and linked. (The update card is: see below.)
+- **An installed file of an app that has gone is left alone,** not deleted: it is the other app's.
+
+### The update card (12 December 2026, the owner's rule: one card for every app)
+
+A new version is shown as recon-core's one update card (v0.2.0, taken in with `core-sync` and `core.lock`), not as a bar. Press keeps its own updater. Restart waits, saying why, while the interior is being built.
+
 ## Open, the owner's
 
 ### App Link: say what an app does with each kind

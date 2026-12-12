@@ -61,6 +61,8 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
   switch turns it on, *hello*, *pair*, *status* and *unlink* as in RT Markdown Reader's `docs/app-link.md`, the person's click on
   *Link* in Press, the key kept only in the system's safe store, and the Apps panel as in RT Story Tracker. Press already writes
   its installed file. Taking in documents (`open_document`, *Send to RT Press*) stays in v1.7.
+  **Built on the `app-link` branch, not released:** see [App Link in Press](docs/design/app-link.md) for what is in and what
+  isn't, and what was checked.
 
 **The owner's priority (11 December 2026): RT Press is the most-needed app after RT Story Tracker, ahead of RT Author Desk, and is to catch up with this roadmap as fast as it can be built, stopping at green pull requests.** In this order:
 

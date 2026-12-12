@@ -68,25 +68,29 @@ export function createAppearance({ changed, customize }) {
     return dot;
   }
 
-  // Buttons of which one at most is pressed.
-  const buttons = (labelId, options, current, pick) => h('div', { class: 'seg', role: 'group', 'aria-labelledby': labelId },
-    options.map((o) => h('button', { type: 'button', class: current === o.value ? 'active' : null, 'data-value': o.value, 'aria-pressed': String(current === o.value), onclick: () => pick(o.value) },
-      o.swatch ? [swatch(o.swatch), h('span', null, o.text)] : o.text)));
+  // Buttons of which one at most is pressed. `kind` says how they are laid out: the ten and Auto in one wrapped grid, the other
+  // themes two to a row with a swatch beside each name (one to a row where a name is long), as in RT Markdown Reader.
+  const buttons = (labelId, options, current, pick, kind = '') => h('div', { class: `seg ${kind}`.trim(), role: 'group', 'aria-labelledby': labelId },
+    options.map((o) => h('button', { type: 'button', class: current === o.value ? 'active' : null, title: o.swatch ? o.text : null, 'data-value': o.value, 'aria-pressed': String(current === o.value), onclick: () => pick(o.value) },
+      o.swatch && kind.startsWith('seg-themes') ? [swatch(o.swatch), h('span', { class: 'theme-name' }, o.text)] : o.text)));
   const segment = (labelId, label, options, current, pick) => h('div', { class: 'pop-row' }, h('div', { class: 'pop-label', id: labelId }, label), buttons(labelId, options, current, pick));
 
   // The themes under the suite's headings, in the order of its list. Without the suite's list there is only one run of them.
   const grouped = () => (info.groups.length ? info.groups.map((g) => ({ ...g, themes: info.themes.filter((t) => t.group === g.id) })).filter((g) => g.themes.length) : [{ id: null, label: null, themes: info.themes }]);
 
-  // Auto first, then every theme under its group's heading. The list scrolls by itself, so the looks stay in sight beneath it.
+
+  // The theme choices as RT Markdown Reader lays them out: Auto and the shared ten in one wrapped grid under "Theme", then each
+  // other group under its own heading, two to a row. One plain list: the pop-up is the only thing that scrolls.
   function themeChoices(current, pick) {
     const option = (t) => ({ value: t.id, text: t.label, swatch: t.swatch });
-    return h('div', { class: 'pop-row' },
+    const [first, ...rest] = grouped();
+    return h('div', { class: 'pop-row theme-list' },
       h('div', { class: 'pop-label', id: 'pop-theme-label' }, 'Theme'),
-      h('div', { class: 'theme-list' },
-        buttons('pop-theme-label', [{ value: 'system', text: 'Auto' }], current, pick),
-        grouped().flatMap((g) => (g.label
-          ? [h('div', { class: 'pop-group', id: `pop-group-${g.id}` }, g.label), buttons(`pop-group-${g.id}`, g.themes.map(option), current, pick)]
-          : [buttons('pop-theme-label', g.themes.map(option), current, pick)]))));
+      buttons('pop-theme-label', [{ value: 'system', text: 'Auto' }, ...(first?.themes ?? []).map(option).map(({ swatch: _drawn, ...plain }) => plain)], current, pick, 'seg-ten'),
+      rest.flatMap((g) => [
+        h('div', { class: 'pop-label pop-group', id: `pop-group-${g.id}` }, g.label),
+        buttons(`pop-group-${g.id}`, g.themes.map(option), current, pick, `seg-themes${g.themes.some((t) => t.label.length > 14) ? ' one' : ''}`),
+      ]));
   }
 
   // The theme shown as chosen: Auto when the saved one isn't among those offered.
@@ -98,7 +102,7 @@ export function createAppearance({ changed, customize }) {
     const draw = () => {
       if (!info.themes.length) return;
       const focused = box.contains(document.activeElement) ? [document.activeElement.closest('.seg')?.getAttribute('aria-labelledby'), document.activeElement.dataset.value, document.activeElement.id] : null;
-      const scrolled = box.querySelector('.theme-list')?.scrollTop ?? 0;
+      const scrolled = box.scrollTop;
       const check = h('input', { type: 'checkbox', id: 'pop-colorsafe', checked: info.settings.colorSafe, onchange: (event) => choose({ colorSafe: event.target.checked }) });
       box.replaceChildren(...[
         themeChoices(chosenTheme(), (value) => choose({ theme: value })),
@@ -106,8 +110,7 @@ export function createAppearance({ changed, customize }) {
         info.colorSafe ? h('label', { class: 'check' }, check, 'Colour-safe colours') : null,
         info.state === 'ready' ? h('button', { type: 'button', class: 'link pop-more', id: 'btn-customize', onclick: () => { box.hidePopover(); customize(); } }, 'Customize colours & fonts…') : null,
       ].filter(Boolean));
-      const list = box.querySelector('.theme-list');
-      if (list) list.scrollTop = scrolled;
+      box.scrollTop = scrolled;
       if (focused) (focused[2] ? box.querySelector(`#${focused[2]}`) : box.querySelector(`[aria-labelledby="${focused[0]}"] [data-value="${focused[1]}"]`))?.focus();
     };
     views.add(draw);

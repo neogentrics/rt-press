@@ -7,6 +7,30 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+### Added
+- **Crystal, a fourth look** (*View → Look*, and in Preferences): cut and bright, where Glass is frosted. From the suite's
+  shared themes, now at recon-theme v0.5.0.
+- **App Link and the Apps panel.** A switch in *Preferences* (off until you turn it on; while it is off nothing listens and no app
+  is looked for) lets the other Recon Towers apps on this computer find RT Press and ask to link. An app that asks is shown to you
+  by name, and nothing links until you click *Link*. A linked app can see a short line about what RT Press is doing, never your
+  book, and RT Press takes no documents from it. The key is kept only in your system's safe store, and where there is none no link
+  is made. The toolbar's *Recon Towers apps* button, with its dot, opens a panel of every app of the suite: linked, found,
+  installed or not installed, with *Open*, *Link* or *Get it*. Finding an app never links it, and nothing is checked in the
+  background. See [App Link in Press](docs/design/app-link.md).
+- **Link all.** When another Recon Towers app's *Link all* starts RT Press while App Link is off, one question asks *Turn on App Link and
+  link with …?* (*Turn on and link* or *Not now*). Only your click turns it on, and the same click links that app. Without that, nothing
+  is asked and nothing listens.
+
+### Changed
+- **The theme pop-up is laid out as RT Markdown Reader's:** Auto and the shared ten in one wrapped grid under *Theme*, each other
+  group under its heading two to a row, and no scroll box inside the pop-up (before, the list scrolled by itself inside it). A new
+  test (`test/e2e/looks.e2e.cjs`) fails if Metallic, Glass or Crystal leaves the toolbar, tab strip, side panel, a button, a text box,
+  a choice box, a dialog or the pop-up looking as Solid has it.
+- **One update card for every Recon Towers app.** A new version is now shown as a card at the bottom of the window, with *Restart to update* (or *Open the download page* where this copy can't replace itself) and *Later*, in place of the bar above the page. *Later* hides it until the next start or a newer version and leaves a dot on *Help*; it never takes the keyboard, and it waits, saying why, while the interior is being built. From recon-core (`update-notice`, taken in with `core.lock`).
+- **Buttons stand apart from what is behind them** in every theme and every look, Solid included: each takes a colour from
+  across the wheel from the theme's own, and the main button keeps the accent. From recon-theme v0.5.0 (`buttons.css`, which
+  Press now loads after its own styles and after the looks). High Contrast is left alone, as before.
+
 ## [1.1.0] - 2026-12-07
 
 **Page frames and ornaments.** Not verified: KDP's previewer has seen no framed file, no framed page has been seen in print,

@@ -67,7 +67,7 @@ async function withBook(window) {
 }
 
 // Every theme with every look, with and without the colour-safe colours, chosen from the menus. Returns what fell short.
-async function matrix(app, window, offered, { except = [], windows = [], hinted = false } = {}) {
+async function matrix(app, window, offered, { except = [], windows = [], hinted = false, card = false } = {}) {
   const short = [];
   let combinations = 0;
   for (const entry of offered.themes) {
@@ -88,6 +88,23 @@ async function matrix(app, window, offered, { except = [], windows = [], hinted 
         assert.ok(found.measured > 60, `${where}: ${found.measured} pieces of text and icons measured`);
         short.push(...found.failures.map((f) => `${where}: ${f}`));
         combinations += 1;
+
+        // The suite's update card, over the same page, in the same theme and look.
+        if (card) {
+          const tell = (status) => app.evaluate(({ BrowserWindow }, x) => { BrowserWindow.getAllWindows()[0].webContents.send('press:update', x); }, status);
+          await tell({ state: 'ready', version: '9.9.9' });
+          await window.waitForSelector('.rt-update-notice:visible');
+          const solid = await window.evaluate(() => getComputedStyle(document.querySelector('.rt-update-notice')).backgroundColor);
+          if (/^rgba\(.*, 0\)$|^rgba\(.*, 0?\.\d+\)$/.test(solid)) short.push(`${where}: the update card is see-through (${solid})`);
+          // The card alone: the page beside it is measured in every other pass, and what peeks out round the card's shadow is not the card's.
+          const only = await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].webContents.insertCSS('body > *:not(.rt-update-notice) { visibility: hidden !important; }'));
+          const measured = await measureContrast(app, window, { margin });
+          await app.evaluate(({ BrowserWindow }, key) => BrowserWindow.getAllWindows()[0].webContents.removeInsertedCSS(key), only);
+          assert.ok(measured.measured >= 3, `${where}: the card's words and buttons were measured (${measured.measured})`);
+          short.push(...measured.failures.map((f) => `${where}, update card: ${f}`));
+          await tell({ state: 'idle' });
+          await window.waitForSelector('.rt-update-notice', { state: 'hidden' });
+        }
 
         // Preferences and the theme button's pop-up are chrome too.
         if (!safe) {
@@ -183,6 +200,7 @@ const OWN = [
   { panel: '#5c5c5c', accent: '#2b8a3e', background: '#000000' },
   { panel: '#808080', accent: '#ffff00', background: '#ffffff' },
   { accent: '#c2255c' },
+  { background: '#000000' },
 ];
 
 const styleOf = (window, selector, property) => window.evaluate(([s, p]) => getComputedStyle(document.querySelector(s)).getPropertyValue(p).trim(), [selector, property]);
@@ -330,8 +348,8 @@ async function fixtureThemes(chapters) {
     await visible(window, '#theme-menu');
     const row = (name) => window.locator(`#theme-menu [aria-labelledby="pop-${name}-label"] button`);
     assert.deepEqual(await window.locator('#theme-menu .theme-list button').allTextContents(), ['Auto', 'Paper', 'Night', 'High Contrast', 'Unreadable']);
-    assert.deepEqual(await window.locator('#theme-menu .pop-group').allTextContents(), ['The shared ten', 'More light themes']);
-    assert.equal(await window.locator('#theme-menu .theme-list .swatch').count(), 4, 'each theme shows its colours');
+    assert.deepEqual(await window.locator('#theme-menu .pop-group').allTextContents(), ['More light themes'], 'the shared ten sit under Theme, as in RT Markdown Reader, and the other groups under their headings');
+    assert.equal(await window.locator('#theme-menu .theme-list .swatch').count(), 1, 'the themes beyond the ten show their colours');
     assert.deepEqual(await row('look').allTextContents(), ['Solid', 'Metallic', 'Glass']);
     assert.equal(await window.getAttribute('#theme-menu button[data-value="system"]', 'aria-pressed'), 'true');
     assert.deepEqual(await unnamed(window), []);
@@ -384,7 +402,7 @@ async function fixtureThemes(chapters) {
     await rootIs(window, 'light', 'metallic');
 
     // Contrast, on the real text, in every theme with every look. The theme that can't be read is left for last, and must fail.
-    const readable = await matrix(app, window, offered, { except: ['unreadable'] });
+    const readable = await matrix(app, window, offered, { except: ['unreadable'], card: true });
     assert.deepEqual(readable.short, [], 'every readable theme meets WCAG AA with every look');
     assert.equal(readable.combinations, 3 * 3 * 2);
     // And again on a small screen, where the dialogs scroll.
@@ -480,15 +498,18 @@ async function suiteThemes(chapters) {
     await window.click('#btn-theme');
     await visible(window, '#theme-menu');
     assert.equal(await window.locator('#theme-menu .theme-list button').count(), offered.themes.length + 1);
-    assert.deepEqual(await window.locator('#theme-menu .pop-group').allTextContents(), offered.groups.map((g) => g.label));
+    assert.deepEqual(await window.locator('#theme-menu .pop-group').allTextContents(), offered.groups.slice(1).map((g) => g.label));
     const last = offered.themes.at(-1).id;
     await window.click(`#theme-menu button[data-value="${last}"]`);
     await rootIs(window, last, 'solid');
+    // One plain list, as in RT Markdown Reader: the pop-up is the only box that scrolls, with no scroll box inside it, and a choice
+    // made far down leaves the pop-up where it was.
+    assert.deepEqual(await window.evaluate(() => [...document.querySelectorAll('#theme-menu *')].filter((e) => ['auto', 'scroll'].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => e.className || e.tagName)), [], 'no scroll box inside the pop-up');
     assert.equal(await window.evaluate((id) => {
-      const list = document.querySelector('#theme-menu .theme-list').getBoundingClientRect();
+      const menu = document.querySelector('#theme-menu').getBoundingClientRect();
       const button = document.querySelector(`#theme-menu button[data-value="${id}"]`).getBoundingClientRect();
-      return button.top >= list.top - 1 && button.bottom <= list.bottom + 1 && document.querySelector('#theme-menu [aria-labelledby="pop-look-label"]').getBoundingClientRect().bottom <= window.innerHeight;
-    }, last), true, 'the list keeps its place, with the looks in sight under it');
+      return button.top >= menu.top - 1 && button.bottom <= menu.bottom + 1;
+    }, last), true, 'the chosen theme is in sight in the pop-up');
     await window.keyboard.press('Escape');
     await window.waitForSelector('#theme-menu', { state: 'hidden' });
     assert.deepEqual(await ticked(app), [`theme-${last}`]);

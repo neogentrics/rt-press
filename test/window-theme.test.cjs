@@ -106,12 +106,23 @@ test('what stays inside the stylesheet is allowed: data, a part of itself, and a
   assert.equal(readSharedTheme(folder).state, 'ready');
 });
 
+test('the stylesheets are read with theme.css first and buttons.css last, whatever their names', () => {
+  const folder = copy();
+  fs.writeFileSync(path.join(folder, 'buttons.css'), '/* the buttons */ .x { color: red; }');
+  fs.writeFileSync(path.join(folder, 'zzz.css'), '.y { color: red; }');
+  writeLock(folder, { source: 'x', tag: 't' });
+  const marks = [...readSharedTheme(folder).css.matchAll(/^\/\* ([a-z.]+) \*\/$/gm)].map((m) => m[1]);
+  assert.equal(marks[0], 'theme.css');
+  assert.equal(marks.at(-1), 'buttons.css');
+  assert.ok(marks.indexOf('zzz.css') < marks.indexOf('buttons.css'));
+});
+
 test('what Press carries in src/theme matches its lock and defines the looks and themes it names', () => {
   const read = readSharedTheme(FOLDER);
   assert.notEqual(read.state, 'refused', read.reason);
 });
 
-test('Press carries every theme the suite\'s list names, both looks and the colour-safe colours, as they were tagged', () => {
+test('Press carries every theme the suite\'s list names, all four looks and the colour-safe colours, as they were tagged', () => {
   const read = readSharedTheme(FOLDER);
   assert.deepEqual([read.state, read.source], ['ready', 'neogentrics/recon-theme'], read.reason);
   assert.match(read.tag, /^v\d+\.\d+\.\d+$/);
@@ -119,7 +130,7 @@ test('Press carries every theme the suite\'s list names, both looks and the colo
   assert.deepEqual(read.themes.map((t) => t.id), list.themes.map((t) => t.id));
   assert.deepEqual(read.groups, list.groups);
   assert.ok(read.themes.length >= 26);
-  assert.deepEqual(read.looks.map((l) => l.id), ['solid', 'metallic', 'glass']);
+  assert.deepEqual(read.looks.map((l) => l.id), ['solid', 'metallic', 'glass', 'crystal']);
   assert.equal(read.colorSafe, true);
   // Every theme name RT Press 1.0 could have saved still means the same theme, so no saved settings need moving.
   for (const saved of ['light', 'sepia', 'mist', 'dark', 'forest', 'dusk', 'blue', 'red', 'yellow', 'contrast']) assert.equal(resolveTheme(saved, read.themes), saved);

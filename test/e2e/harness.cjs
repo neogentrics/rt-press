@@ -18,9 +18,9 @@ const packaged = process.env.RTPRESS_E2E_EXECUTABLE || null;
 // app (which ignores that) by the settings folder Linux uses, so a test on a developer's machine leaves nothing behind.
 const shared = path.join(base, 'shared');
 const configHome = path.join(base, 'config');
-const launch = (extra = {}) => electron.launch({
+const launch = (extra = {}, argv = []) => electron.launch({
   executablePath: packaged ?? require('electron'),
-  args: [...(packaged ? [] : [root]), ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
+  args: [...(packaged ? [] : [root]), ...argv, ...(process.platform === 'linux' ? ['--no-sandbox'] : [])],
   env: {
     ...environment,
     RTPRESS_USER_DATA: profile,

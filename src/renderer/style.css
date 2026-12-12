@@ -3,6 +3,7 @@
    system's own light or dark: the rule applies only to a root with no theme, so a theme that left a token out would show up as
    missing rather than being quietly filled in. Every side is written as a start or an end, never left or right, so the layout
    turns round for a language written right to left; only the page pictures keep their own sides. */
+@import '../main/core/update-notice/update-notice.css'; /* the one update card of every Recon Towers app, taken in from recon-core (core.lock) */
 :root {
   color-scheme: light dark;
   font-family: system-ui, sans-serif;
@@ -910,6 +911,18 @@ dialog.prefs {
 .prefs section p {
   margin-block: 0.45rem;
 }
+/* On a short window (a 1080p laptop at 200% scaling) Preferences closes up a little, so that all of it is in sight without scrolling. */
+@media (max-height: 600px) {
+  .prefs h3 {
+    margin-top: 0.35rem;
+  }
+  .prefs section p {
+    margin-block: 0.15rem;
+  }
+  .prefs .actions {
+    margin-top: 0.4rem;
+  }
+}
 .help-dialog {
   width: min(62rem, calc(100vw - 2rem));
   height: min(40rem, calc(100vh - 3rem));
@@ -993,28 +1006,36 @@ dialog.prefs {
   /* The softer of the text colours, not the faintest: in dark themes the looks' shading takes the faintest just under AA here. */
   color: var(--text-soft);
 }
-/* The themes, under the suite's headings. They scroll by themselves, so the looks stay in sight under them. */
-.theme-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  max-height: clamp(8rem, calc(100vh - 15rem), 24rem);
-  overflow-y: auto;
+/* The themes, laid out as RT Markdown Reader lays them out: Auto and the shared ten in one wrapped grid, each other group under its
+   heading two to a row (one to a row where a name is long). One plain list: the pop-up above is the only thing that scrolls, so
+   there is no scroll box inside it. */
+.theme-list .seg {
+  display: grid;
 }
-.theme-list > * {
-  flex: none;
+.theme-list .seg-ten {
+  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
 }
-.pop-group {
-  margin-top: 0.3rem;
-  font-size: 0.78rem;
-  color: var(--text-soft);
+.theme-list .seg-themes {
+  grid-template-columns: repeat(2, 1fr);
+}
+.theme-list .seg-themes.one {
+  grid-template-columns: 1fr;
 }
 .theme-list .seg button {
   display: flex;
-  flex: 1 0 auto;
   align-items: center;
   justify-content: center;
   gap: 0.4rem;
+  min-width: 0;
+}
+.theme-list .seg-themes button {
+  justify-content: flex-start;
+  text-align: start;
+}
+.theme-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .swatch {
   flex: none;
@@ -1123,4 +1144,76 @@ dialog.prefs {
 .drawing span {
   color: var(--muted);
   overflow-wrap: anywhere;
+}
+
+/* Recon Towers apps: the toolbar's icon with its dot, and the panel it opens (layout from RT Story Tracker). The dot only summarises:
+   its name and the panel say it in words, so colour is never the only signal. */
+.tb-apps {
+  position: relative;
+}
+.apps-dot {
+  position: absolute;
+  inset-inline-end: 0.15rem;
+  inset-block-end: 0.15rem;
+  width: 0.62rem;
+  height: 0.62rem;
+  box-sizing: border-box;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  background: var(--muted);
+}
+.apps-dot[data-dot="green"] {
+  border-color: var(--add-text);
+  background: var(--add-text);
+}
+.apps-dot[data-dot="amber"] {
+  border-color: var(--mark);
+  background: var(--mark);
+  box-shadow: 0 0 0 1.5px var(--muted);
+}
+.apps-dot[data-dot="off"] {
+  border-style: dashed;
+  background: transparent;
+}
+dialog.apps-window {
+  width: min(46rem, 90vw);
+  max-height: calc(100vh - 1rem);
+}
+.apps-off {
+  margin: 0 0 0.7rem;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+}
+#linked-apps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--rule);
+}
+.app-info {
+  flex: 1 1 18rem;
+  min-width: 0;
+  line-height: 1.45;
+}
+.app-info small {
+  color: var(--text-soft);
+}
+.app-info .app-about,
+.app-info .app-needs,
+.app-info .app-line {
+  display: block;
+}
+.app-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-inline-start: auto;
 }

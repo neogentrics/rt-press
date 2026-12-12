@@ -15,7 +15,9 @@ import { openPreferences } from './prefs.js';
 import { createTour } from './tour.js';
 import { reveal, wireSide } from './side.js';
 import { drawToolbar } from './toolbar.js';
-import { checkForUpdates, updateBar } from './updates.js';
+import { announce } from './apps-panel.js';
+import { createUpdateNotice } from '../main/core/update-notice/update-notice.js';
+import { checkForUpdates } from './updates.js';
 
 const set = (id, text) => {
   $(id).textContent = text;
@@ -38,7 +40,6 @@ const appearance = createAppearance({
 
 let state = null;
 let info = { version: '', platform: 'linux' };
-let update = { state: 'idle' };
 let storageProblem = '';
 let practising = false;
 let building = false;
@@ -48,7 +49,21 @@ let pageCount = 0;
 let flags = new Map();
 const pictures = new Map();
 
-// ---- the bars above the page: the practice book, a storage problem, a new version ----
+// The update card, the same in every Recon Towers app (recon-core's update-notice). Press keeps its own updater and only says what
+// state it is in. After Later the dot sits on Help. The words are English here and translated with the rest of the window.
+let notice = null;
+const cantRestart = () => (building ? 'Finish building the interior first.' : '');
+function showUpdate(status) {
+  notice ??= createUpdateNotice({
+    onRestart: () => window.rtPress.installUpdate(),
+    onDownload: () => window.rtPress.openReleases(),
+    canRestart: cantRestart,
+    dotTarget: () => document.getElementById('tb-help'),
+  });
+  notice.update(status ?? {});
+}
+
+// ---- the bars above the page: the practice book, a storage problem ----
 function drawBars() {
   const bars = [];
   if (practising) {
@@ -59,8 +74,6 @@ function drawBars() {
   }
   if (storageProblem) bars.push(h('div', { class: 'bar problem', role: 'alert' }, h('span', null, `Encrypted storage is not working: ${storageProblem}`)));
   if (appearance.info.state === 'refused') bars.push(h('div', { class: 'bar problem update-bar', role: 'alert' }, h('span', null, 'The suite’s themes weren’t loaded.'), h('span', null, appearance.info.reason)));
-  const news = updateBar(update);
-  if (news) bars.push(news);
   $('bars').replaceChildren(...bars);
 }
 
@@ -719,6 +732,7 @@ async function build() {
   if (!state?.hasBook || building) return;
   building = true;
   syncControls();
+  notice?.refresh();
   const stop = window.rtPress.onStep((text) => set('step', `${text}…`));
   try {
     const result = await window.rtPress.build();
@@ -731,6 +745,7 @@ async function build() {
     stop();
     building = false;
     syncControls();
+    notice?.refresh();
   }
 }
 
@@ -879,14 +894,16 @@ function wire() {
     if (event.key === 'ArrowRight') go(spread + 1);
   });
   window.rtPress.onCommand(run);
-  window.rtPress.onUpdate((next) => { update = next; drawBars(); });
+  window.rtPress.onUpdate(showUpdate);
+  // App Link was turned on from outside the window (the person said yes to Link all's question): the icon and the panel catch up.
+  window.rtPress.onLinkChanged(() => window.rtPress.linkStatus().then(announce).catch(() => {}));
 }
 
 async function start() {
   try {
     const status = await window.rtPress.status();
     info = { version: status.version, platform: status.platform };
-    update = status.update;
+    showUpdate(status.update);
     storageProblem = status.storage.ok ? '' : status.storage.error ?? 'a check failed';
     translator.setLanguage((await window.rtPress.appSettings()).resolvedLanguage);
     drawToolbar({ platform: info.platform, run });
