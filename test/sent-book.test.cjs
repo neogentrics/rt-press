@@ -24,8 +24,8 @@ const refused = (given, options) => {
 
 test('a made-up .rtbook on this computer is let through, as the real path of the file', () => {
   const file = writeMadeUp(path.join(scratch, 'good.rtbook'), {});
-  assert.deepEqual(checkSentFile(file), { file: fs.realpathSync(file) });
-  assert.equal(checkSentFile(file.replace(/\.rtbook$/, '.RTBOOK'.toLowerCase())).file, fs.realpathSync(file));
+  assert.deepEqual(checkSentFile(file), { file: fs.realpathSync.native(file) });
+  assert.equal(checkSentFile(file.replace(/\.rtbook$/, '.RTBOOK'.toLowerCase())).file, fs.realpathSync.native(file));
   // The same file reads as a book, with Story Tracker's own words for what is in it.
   assert.equal(openBookFile(file).details.title, 'The Made-Up Orchard');
 });
