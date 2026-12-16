@@ -459,7 +459,10 @@ async function settingsWindow() {
     await command(window, 'preferences');
     await window.click('#prefs-tab-link');
     await window.click('#prefs-done');
+    await gone(window, '#preferences');
+    // Preferences reads its settings before it opens, so it is waited for.
     await command(window, 'preferences');
+    await visible(window, '#preferences[open]');
     assert.deepEqual(await shown(), ['prefs-general']);
     await window.click('#prefs-help');
     await gone(window, '#preferences');
