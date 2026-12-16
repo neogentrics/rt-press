@@ -87,6 +87,7 @@ function drawBars() {
 // What can be used now. The menus are told the same by the main process.
 function syncControls() {
   $('build').disabled = !state?.hasBook || building;
+  $('unbuilt').hidden = !state?.hasBook || Boolean(state.build) || building;
   $('export').disabled = building || !(state?.build?.ok && state.build.ready && !state.build.stale);
 }
 
@@ -102,13 +103,15 @@ const CONTROLS = [
   ['frame_style', 'frame-style', 'value'], ['frame_weight_pt', 'frame-weight', 'number'], ['frame_spine_in', 'frame-spine', 'number'], ['frame_edge_in', 'frame-edge', 'number'], ['frame_on_blank', 'frame-on-blank', 'checked'], ['frame_part_style', 'frame-part', 'value'], ['frame_art_mirror', 'frame-mirror', 'checked'],
   ['scene_art_use', 'scene-art-use', 'checked'], ['scene_art_width_in', 'scene-art-width', 'number'], ['opener_art_use', 'opener-art-use', 'checked'], ['opener_art_width_in', 'opener-art-width', 'number'], ['part_art_use', 'part-art-use', 'checked'], ['part_art_width_in', 'part-art-width', 'number'],
   ['language', 'language', 'value'], ['hyphenate', 'hyphenate', 'checked'], ['titles_on_right', 'titles-on-right', 'checked'], ['end_blank_even', 'end-blank-even', 'checked'],
-  ['blank_folios', 'blank-folios', 'checked'], ['dash_stays', 'dash-stays', 'checked'],
+  ['blank_folios', 'blank-folios', 'checked'], ['dash_stays', 'dash-stays', 'checked'], ['documents_italic', 'documents-italic', 'checked'], ['closing_line', 'closing-line', 'value'],
   ['bleed', 'bleed', 'checked'], ['title_page', 'title-page', 'checked'], ['contents', 'contents', 'checked'], ['page_turns', 'page-turns', 'value'], ['even_bottoms', 'even-bottoms', 'checked'],
 ];
 function readSettings() {
   const pin = $('pin-pages').value.trim();
   const inside = $('inside-margin').value.trim();
+  const floor = $('body-floor').value.trim();
   return {
+    body_floor_pt: floor === '' ? null : Number(floor),
     format: $('format').value,
     trim: chosenTrim(),
     paper: $('paper').value,
@@ -387,6 +390,7 @@ function showSettings() {
   showFrame();
   showBookThemes();
   put('pin-pages', s.pin_pages ?? '');
+  put('body-floor', s.body_floor_pt ?? '');
   put('inside-margin', s.inside_in ?? '');
   const l = state.limits;
   const notes = [];
@@ -1115,6 +1119,7 @@ function wire() {
     $(id).addEventListener('change', saveSettings);
   }
   $('first').addEventListener('click', () => go(0));
+  $('build-empty').addEventListener('click', () => run('build'));
   $('prev').addEventListener('click', () => go(spread - 1));
   $('next').addEventListener('click', () => go(spread + 1));
   $('last').addEventListener('click', () => go(spreadCount() - 1));

@@ -1096,8 +1096,10 @@ async function appLink() {
     await window.fill('#title', 'A Made-Up Book');
     await window.fill('#author', 'A. Writer');
     await window.locator('#author').blur();
-    await window.click('#build');
+    assert.equal(await window.isVisible('#unbuilt'), true, 'a book that has not been built says where its pages will be');
+    await window.click('#build-empty');
     await window.waitForSelector('#results-title:has-text("Ready to save")', { timeout: 120000 });
+    assert.equal(await window.isVisible('#unbuilt'), false);
     assert.match(await window.textContent('#build-summary'), /all 22 checks passed/);
     assert.match(await window.textContent('#build-summary'), /(No page turn splits a sentence|Page turns that split a sentence: \d+ before repair, \d+ after)/);
     assert.equal(await window.inputValue('#page-turns'), 'keep', 'page turns are mended without adding pages unless the author says otherwise');
@@ -1380,7 +1382,7 @@ async function appLink() {
     assert.deepEqual(await crowdedLabels(window, '#settings'), [], 'no focus ring among the frame’s settings reaches a name');
     assert.deepEqual((await measureContrast(app, window)).failures, [], 'the frame’s settings meet WCAG AA');
     await rebuild();
-    assert.match(await window.textContent('#build-summary'), /all 22 checks passed.*Inside margin: [\d.]+ in, to clear the frame\./s);
+    assert.match(await window.textContent('#build-summary'), /all 23 checks passed.*Inside margin: [\d.]+ in, to clear the frame\./s);
     await window.click('#export');
     await window.waitForFunction(() => /^Saved /.test(document.getElementById('step').textContent));
     const framed = readPdf(fs.readFileSync(saved));
@@ -1418,7 +1420,7 @@ async function appLink() {
     assert.deepEqual(await crowdedLabels(window, '#settings'), []);
     assert.deepEqual((await measureContrast(app, window)).failures, [], 'a drawing frame’s settings meet WCAG AA');
     await rebuild();
-    assert.match(await window.textContent('#build-summary'), /all 22 checks passed.*Inside margin: [\d.]+ in, to clear the frame\./s);
+    assert.match(await window.textContent('#build-summary'), /all 23 checks passed.*Inside margin: [\d.]+ in, to clear the frame\./s);
     fs.rmSync(saved, { force: true });
     await window.click('#export');
     await window.waitForFunction(() => /^Saved /.test(document.getElementById('step').textContent));

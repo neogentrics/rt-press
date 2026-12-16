@@ -37,6 +37,12 @@ const DEFAULT_SETTINGS = Object.freeze({
   inside_in: null,
   page_turns: 'keep',
   even_bottoms: true,
+  // Letters, logs and signs inside the story are set in italic, or upright as the text around them.
+  documents_italic: true,
+  // The smallest the body text may be, whatever a design says; null for no floor.
+  body_floor_pt: null,
+  // A line set centred under the last paragraph of the last chapter, such as "To Be Continued..."; empty for none.
+  closing_line: '',
 });
 
 // What to do about a page that ends in the middle of a sentence: nothing, move the sentence to the next page only where the
@@ -135,6 +141,10 @@ function validateSettings(settings) {
   need('title_page', typeof settings.title_page === 'boolean', 'the title page is on or off');
   need('contents', typeof settings.contents === 'boolean', 'the contents page is on or off');
   need('pin_pages', settings.pin_pages === null || (Number.isInteger(settings.pin_pages) && settings.pin_pages >= 24 && settings.pin_pages <= 900), 'a pinned page count is a whole number from 24 to 900, or empty');
+  need('documents_italic', typeof settings.documents_italic === 'boolean', 'letters, logs and signs are italic or not');
+  need('closing_line', typeof settings.closing_line === 'string' && settings.closing_line.length <= 200, 'the closing line is a line of text, 200 characters at most');
+  need('body_floor_pt', settings.body_floor_pt === null || number(settings.body_floor_pt, 8, 18), 'the smallest text size is 8 to 18 points, or empty');
+  if (number(settings.body_floor_pt, 8, 18)) need('body_pt', !(settings.body_pt < settings.body_floor_pt), 'the body text is below the smallest size you set');
   need('even_bottoms', typeof settings.even_bottoms === 'boolean', 'evening the page bottoms is on or off');
   need('page_turns', PAGE_TURNS.includes(settings.page_turns), 'page turns are left alone, repaired without adding pages, or repaired allowing extra pages');
   return problems;
@@ -201,6 +211,7 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
     folio: { place: s.folio, text: s.folio_dashes ? '— {n} —' : '{n}', size_pt: small(0.8, 8), onBlank: s.blank_folios },
     matterTitle: { size_pt: Math.round(s.body_pt * 1.9), space_before_pt: Math.round(pitch * 6), space_after_pt: Math.round(pitch * 1.2) },
     part: { caption: '', size_pt: Math.round(s.body_pt * 2), space_before_pt: Math.round(pitch * 8), space_after_pt: 0, caption_size_pt: s.body_pt, caption_color: '#000000', caption_space_before_pt: 12, frame: s.frame_part_style, ...ornament(s, 'part') },
+    document: { indent_in: 0.3, italic: s.documents_italic, space_before_pt: 6, space_after_pt: 6 },
     matterLooks: {
       dedication: { ...centred, italic: true },
       copyright: { align: 'left', size_pt: copyright, first_line_indent_in: 0, space_after_pt: Math.round(copyright * 0.6), line_pt: Math.round(copyright * 1.3 * 10) / 10 },
@@ -215,6 +226,7 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
       // stands where the chapter titles do, a line clear above it, and stays with what it heads: two lines in all.
       Subheading: { align: s.title_align, size_pt: Math.round(s.body_pt * 1.15), font: 'title', space_before_pt: pitch, line_pt: pitch, first_line_indent_in: 0, keep_with_next: true },
       Centred: { align: 'center', first_line_indent_in: 0 },
+      Closing: { align: 'center', first_line_indent_in: 0, space_before_pt: pitch, line_pt: pitch },
       Listed: { align: 'left', first_line_indent_in: 0 },
     },
     dashStays: s.dash_stays,

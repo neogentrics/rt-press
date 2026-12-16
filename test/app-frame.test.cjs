@@ -35,7 +35,7 @@ test('app settings keep what makes sense, ignore what doesn\'t, and survive a da
   const prefs = {
     newBooks: { on: false, author: '', trim: { width_in: 6, height_in: 9 }, paper: 'black-white', bleed: true, book_theme: 'classic', titles_on_right: true, inside_in: null, body_pt: null },
     importing: { emptyChapters: 'ask', matter: 'keep' },
-    exporting: { folder: '', naming: 'title', ebookCover: true },
+    exporting: { folder: '', naming: 'title', ebookCover: true, versions: true },
     proofing: { spellcheck: true, language: '' },
     channel: 'stable',
     autoBackup: true,

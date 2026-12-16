@@ -22,6 +22,7 @@ const { RELEASES_URL, Updater, isPortable } = require('./updater');
 const { Session, sameBook } = require('./press/session');
 const { Library } = require('./press/library');
 const { Backups } = require('./press/backups');
+const { freeName } = require('./press/free-name');
 const { ThemeShelf } = require('./press/theme-shelf');
 const { openStore } = require('./press/store');
 const practice = require('./press/practice');
@@ -564,6 +565,11 @@ const bookFileName = () => {
   if (!by || naming === 'title') return name;
   return naming === 'author-title' ? `${by} - ${name}` : `${name} - ${by}`;
 };
+// The name a Save window offers. With Preferences as they come, it is one no earlier file has, so an earlier PDF is still there to compare with.
+const saveAs = (name) => {
+  const file = path.join(saveFolder(), name);
+  return appSettings.values.exporting.versions ? freeName(file) : file;
+};
 // Where a Save window opens: the folder chosen in Preferences while it is still there, otherwise Documents.
 const saveFolder = () => {
   const chosen = appSettings.values.exporting.folder;
@@ -680,22 +686,22 @@ function registerBook() {
   handleBook('press:cover-build', () => session.buildCover());
   handleBook('press:cover-picture', () => session.coverPicture());
   handleBook('press:cover-export', async () => {
-    const file = await pickSaveCover(path.join(saveFolder(), `${bookFileName()} - cover.pdf`), 'Save the cover', ['pdf']);
+    const file = await pickSaveCover(saveAs(`${bookFileName()} - cover.pdf`), 'Save the cover', ['pdf']);
     if (!file) return { cancelled: true };
     return session.exportCoverTo(file);
   });
   handleBook('press:cover-template', async () => {
-    const file = await pickSaveCover(path.join(saveFolder(), `${bookFileName()} - cover template.pdf`), 'Save the cover template', ['pdf', 'png']);
+    const file = await pickSaveCover(saveAs(`${bookFileName()} - cover template.pdf`), 'Save the cover template', ['pdf', 'png']);
     if (!file) return { cancelled: true };
     return session.exportTemplateTo(file);
   });
   handleBook('press:export-ebook', async () => {
-    const file = await pickSaveCover(path.join(saveFolder(), `${bookFileName()}.epub`), 'Save the ebook', ['epub']);
+    const file = await pickSaveCover(saveAs(`${bookFileName()}.epub`), 'Save the ebook', ['epub']);
     if (!file) return { cancelled: true };
     return session.exportEbookTo(file, { withCover: appSettings.values.exporting.ebookCover });
   });
   handleBook('press:export', async () => {
-    const file = await pickSave(path.join(saveFolder(), `${bookFileName()} - interior.pdf`));
+    const file = await pickSave(saveAs(`${bookFileName()} - interior.pdf`));
     if (!file) return { cancelled: true };
     return session.exportTo(file);
   });
