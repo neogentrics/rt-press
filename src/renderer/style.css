@@ -1377,6 +1377,7 @@ body[data-view='cover'] #empty {
 body[data-start='true'] :is(#build, #export, .header-title) {
   display: none;
 }
+/* Answers to a question, one under another. */
 .actions.stack {
   flex-direction: column;
   align-items: stretch;
@@ -1397,4 +1398,7 @@ table.keys td {
 }
 .toolbar {
   flex-wrap: wrap;
+}
+.actions.stack .choice {
+  text-align: start;
 }

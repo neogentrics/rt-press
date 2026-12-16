@@ -44,6 +44,10 @@
           <label>Title <input id="title" type="text" maxlength="200" autocomplete="off" /></label>
           <label>Subtitle <input id="subtitle" type="text" maxlength="200" autocomplete="off" /></label>
           <label>Author <input id="author" type="text" maxlength="200" autocomplete="off" /></label>
+          <div id="file-author" hidden>
+            <p class="hint"><span>The file’s properties name this person as its author. It isn’t used unless you say so:</span> <strong id="file-author-name" translate="no"></strong></p>
+            <p><button type="button" id="file-author-use">Use this name</button></p>
+          </div>
           <details id="import-notes" hidden>
             <summary id="import-notes-summary">Notes from the import</summary>
             <ul id="import-notes-list"></ul>

@@ -189,16 +189,19 @@ class Session {
 
   // Opens a book from one file: an .rtbook, or a Word, Markdown or EPUB file. Answers as importFolder does. An .rtbook holds
   // the book unencrypted, so once the book is safe in the project the file is deleted, and the answer says whether it was.
-  openFile(file, { confirmed = false, bytes = null } = {}) {
-    const got = this.readFile(file, { bytes });
-    return got.error ? got : this.takeRead(file, got.read, { confirmed });
+  openFile(file, { confirmed = false, bytes = null, chapterLevel = null } = {}) {
+    const got = this.readFile(file, { bytes, chapterLevel });
+    if (got.error) return got;
+    // Where it isn't clear which headings are the chapters, the person says before anything is taken in.
+    if (got.read.levels) return { confirm: 'headings', levels: got.read.levels };
+    return this.takeRead(file, got.read, { confirmed });
   }
 
   // Reads a book file without taking it in, so the person can be told what it is before it is. Answers { read } or { error }.
-  readFile(file, { bytes = null } = {}) {
+  readFile(file, { bytes = null, chapterLevel = null } = {}) {
     if (this.building) return { error: 'Wait for the build to finish.' };
     try {
-      return { read: openBookFile(file, { year: this.now().getFullYear(), bytes }) };
+      return { read: openBookFile(file, { year: this.now().getFullYear(), bytes, chapterLevel }) };
     } catch (error) {
       return { error: error.message };
     }
@@ -219,6 +222,7 @@ class Session {
       report: {
         folder: name,
         files: 1,
+        ...(read.fileAuthor ? { fileAuthor: read.fileAuthor } : {}),
         warnings: read.warnings.slice(0, SHOWN_ISSUES),
         warningCount: read.warnings.length,
         quoteIssues: read.quoteIssues.reduce((n, q) => n + q.count, 0),
@@ -241,7 +245,8 @@ class Session {
     const same = sameBook(this.book, book);
     if (!confirmed && this.hasBook) {
       if (same && this.book.edited) return { confirm: 'corrections' };
-      if (!same && (this.book.edited || this.book.sections.some((s) => s.own && !s.generated && (s.type === 'part' || s.document?.content.length)))) return { confirm: 'another' };
+      // Pages, pictures, a cover, a design: whatever was set or added here would go with the book, so it is never replaced unasked.
+      if (!same) return { confirm: 'another' };
     }
     let settings = { ...this.settings, ...(language ? { language } : {}) };
     // The layout a book arrives with is for a book that is new here. The same book again keeps what was chosen in Press.

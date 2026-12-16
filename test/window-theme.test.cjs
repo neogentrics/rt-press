@@ -122,7 +122,7 @@ test('what Press carries in src/theme matches its lock and defines the looks and
   assert.notEqual(read.state, 'refused', read.reason);
 });
 
-test('Press carries every theme the suite\'s list names, all four looks and the colour-safe colours, as they were tagged', () => {
+test('Press carries every theme the suite\'s list names, all nine looks and the colour-safe colours, as they were tagged', () => {
   const read = readSharedTheme(FOLDER);
   assert.deepEqual([read.state, read.source], ['ready', 'neogentrics/recon-theme'], read.reason);
   assert.match(read.tag, /^v\d+\.\d+\.\d+$/);

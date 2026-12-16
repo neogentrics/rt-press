@@ -24,7 +24,7 @@ contextBridge.exposeInMainWorld('rtPress', {
   newBook: () => call('press:new-book'),
   storyTrackerHere: () => call('press:story-tracker-here'),
   importChapters: (confirmed) => call('press:import', confirmed),
-  openBookFile: (confirmed) => call('press:open-file', confirmed),
+  openBookFile: (confirmed, chapterLevel) => call('press:open-file', confirmed, chapterLevel),
   openLockedBook: (password, confirmed) => call('press:open-locked', password, confirmed),
   forgetLockedBook: () => call('press:forget-locked'),
   setDetails: (details) => call('press:details', details),

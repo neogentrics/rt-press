@@ -169,3 +169,29 @@ test('a picture page is added from a file, set at its size, checked, kept with t
   assert.equal(one.store.get(`image:${added.page}`), null);
   one.close();
 });
+
+test('a book that ends on a picture still ends on one blank page, with an even count', { skip }, async () => {
+  const plain = await set(fakeBook());
+  assert.equal(plain.ok, true, plain.messages);
+  assert.equal(plain.pages % 2, 0);
+  for (const extra of [{ fit: 'bleed', side: 'right' }, { fit: 'margins', side: 'right' }, { fit: 'bleed', side: 'left' }, { fit: 'bleed', side: 'next' }]) {
+    const book = fakeBook();
+    book.sections.push(art('a1', extra));
+    const made = await set(book);
+    assert.equal(made.ok, true, made.messages);
+    const at = made.units.find((u) => u.id === 'a1').page;
+    const want = at + (at % 2 ? 1 : 2);
+    assert.equal(made.pages, want, `${extra.fit}, ${extra.side}: the picture is on page ${at} and the book has ${made.pages}`);
+    assert.equal(made.contentPages, at, `${extra.fit}, ${extra.side}: the picture is the last page with anything on it`);
+  }
+});
+
+test('a book that ends on a page with no page number ends the same way', { skip }, async () => {
+  const book = fakeBook();
+  book.sections.push({ type: 'matter', id: 'last-words', kind: 'other', placement: 'back', title: '', folio: false, document: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A closing word.' }] }] } });
+  const made = await set(book);
+  assert.equal(made.ok, true, made.messages);
+  const at = made.units.find((u) => u.id === 'last-words').page;
+  assert.equal(made.contentPages, at);
+  assert.equal(made.pages, at + (at % 2 ? 1 : 2));
+});

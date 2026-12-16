@@ -10,6 +10,22 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## 1.3.0 (16 December 2026)
 
+Fixes from trying 1.2.0 with a full manuscript:
+
+- **Acts, chapters and labels.** A Word file with Acts in Heading 1 and chapters in Heading 2 comes in with the Acts as Parts and
+  each chapter starting a new page. A "Chapter One" label in a style of its own is not printed as text. Where it isn't clear
+  which headings are the chapters, RT Press asks.
+- **Front and back matter come in as pages of their own**: copyright, dedication, acknowledgements, notes, prologue, epilogue,
+  appendices. A typed contents list is left out. A new check says when several of them look run together on one page, and the
+  page editor shows a subheading as `## ` instead of a code.
+- **A name from the file's properties is never filled in or printed.** The Book tab shows it with a *Use this name* button.
+  A book that was opened in 1.2.0 keeps the author it already has, so look at the Author field once.
+- **Opening another book always asks first**, before anything set or added for the open one goes. Quitting with unsaved text in
+  the page editor asks too.
+- **End on a blank page, with an even page count** is right when the last page is a picture page.
+
+New:
+
 - **Save the book as an ebook** (File, Save Ebook (EPUB)): an EPUB 3 file for KDP's Kindle upload, with a linked contents list,
   the picture pages, and the front cover if the project has one. Press doesn't run EPUBCheck on it yet, so look at it in KDP's
   previewer before you publish.

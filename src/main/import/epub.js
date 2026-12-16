@@ -231,7 +231,7 @@ function readEpub(file) {
     pieces.push(...page);
   }
   if (!pieces.length) throw new Error('That EPUB has no words to read.');
-  return { pieces, details: { title, subtitle: '', author: said('creator'), language: said('language') }, warnings };
+  return { pieces, details: { title, subtitle: '', author: '', fileAuthor: said('creator'), language: said('language') }, warnings };
 }
 
 module.exports = { readEpub };

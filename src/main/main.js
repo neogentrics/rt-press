@@ -198,7 +198,7 @@ async function askToOpen({ title, from }) {
 
 const REPLACING = {
   corrections: ['Replace your corrections?', 'You have corrected this book here. Bringing it in again takes the words as the file has them. The pages you added stay.'],
-  another: ['Replace this book?', 'This is a different book. The pages you wrote and the words you corrected in the book that is here will be gone. Your files are not changed.'],
+  another: ['Replace this book?', 'This is a different book. It takes the place of the book that is open: that book’s pages, pictures, cover and choices in RT Press will be gone. Your files are not changed.'],
 };
 async function askToReplace(kind) {
   const [message, detail] = REPLACING[kind];
@@ -372,12 +372,16 @@ async function goToProjectFor(book) {
 
 // Takes a book that was read into the project it belongs in. The start screen stays until the book is really in.
 async function takeIn(book, take) {
+  const before = current;
   await goToProjectFor(book);
   const result = take();
-  if (!result.error && !result.confirm) {
-    atStart = false;
-    listRecents();
+  if (result.error || result.confirm) {
+    // Nothing was taken in, or a question comes first: the project that was open stays the open one, so that "no" changes nothing.
+    if (current !== before) await switchTo(before);
+    return result;
   }
+  atStart = false;
+  listRecents();
   return result;
 }
 
@@ -490,8 +494,8 @@ const pickDrawing = async () => {
 
 // A book that is brought in. When Press asks first, what was chosen waits here for the answer: the window never names a file.
 let waiting = null;
-async function bringIn(kind, confirmed) {
-  const chosen = confirmed && waiting?.kind === kind ? waiting.chosen : await (kind === 'folder' ? pickFolder() : pickFile());
+async function bringIn(kind, confirmed, chapterLevel = null) {
+  const chosen = (confirmed || chapterLevel) && waiting?.kind === kind ? waiting.chosen : await (kind === 'folder' ? pickFolder() : pickFile());
   waiting = null;
   if (!chosen) return { cancelled: true, state: session.state() };
   if (kind === 'file' && isLockedFile(chosen)) {
@@ -499,12 +503,15 @@ async function bringIn(kind, confirmed) {
     lockedBook = { file: checkSentFile(chosen, { allowLocked: true }).file, bytes: null };
     return { locked: path.basename(chosen) };
   }
-  const got = kind === 'folder' ? session.readFolder(chosen) : session.readFile(chosen);
+  const got = kind === 'folder' ? session.readFolder(chosen) : session.readFile(chosen, { chapterLevel });
   if (got.error) return { error: got.error, state: session.state() };
-  const result = await takeIn(got.read.book, () => (kind === 'folder' ? session.takeBook({ ...got.read, confirmed }) : session.takeRead(chosen, got.read, { confirmed })));
+  // Where it isn't clear which headings are the chapters, the person says before anything is taken in or any project changes.
+  const result = got.read.levels
+    ? { confirm: 'headings', levels: got.read.levels }
+    : await takeIn(got.read.book, () => (kind === 'folder' ? session.takeBook({ ...got.read, confirmed }) : session.takeRead(chosen, got.read, { confirmed })));
   if (result.confirm) waiting = { kind, chosen };
   if (result.error) return { error: result.error, state: session.state() };
-  if (result.confirm) return { confirm: result.confirm };
+  if (result.confirm) return { confirm: result.confirm, ...(result.levels ? { levels: result.levels } : {}) };
   const { refreshed, removed, removeError, ...state } = result;
   return { state, refreshed, removed, removeError };
 }
@@ -559,7 +566,7 @@ function registerBook() {
   });
   handle('press:story-tracker-here', () => ({ installed: readInstalled(linking.sharedFolder()).some((entry) => entry.id === 'rt-story-tracker') }));
   handleBook('press:import', (confirmed) => bringIn('folder', confirmed === true));
-  handleBook('press:open-file', (confirmed) => bringIn('file', confirmed === true));
+  handleBook('press:open-file', (confirmed, level) => bringIn('file', confirmed === true, Number.isInteger(level) && level > 0 && level < 10 ? level : null));
   handleBook('press:open-locked', (password, confirmed) => openLocked(password, confirmed));
   handle('press:forget-locked', () => forgetLocked());
   handleBook('press:details', (details) => session.setDetails(details ?? {}));
@@ -753,6 +760,20 @@ function createWindow() {
     },
   });
   hardenWindow(window, { openExternal: (url) => shell.openExternal(url) });
+  // The window says when something typed isn't saved yet. Closing or quitting then asks; letting go of the event is what closes.
+  window.webContents.on('will-prevent-unload', (event) => {
+    const test = testing() ? process.env.RTPRESS_TEST_QUIT_ANSWER : '';
+    const leave = test ? test === 'leave' : dialog.showMessageBoxSync(window, {
+      type: 'warning',
+      message: words('Quit without saving the page you are editing?'),
+      detail: words('It has changes that aren’t saved yet. Everything else is saved already.'),
+      buttons: [words('Keep editing'), words('Quit without saving')],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    }) === 1;
+    if (leave) event.preventDefault();
+  });
   // Only a copy that matched its theme.lock gets here, and it is put into the window by the app, never fetched by the page.
   window.webContents.on('did-start-loading', () => { listening = false; });
   window.webContents.on('did-finish-load', () => {

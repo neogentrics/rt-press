@@ -182,6 +182,18 @@ the 1.0 work below.
 | M1 to M6 | ✅ Committed, with tests passing on all three systems |
 | The results | ✅ [Written](docs/design/step-zero-results.md): two gates passed, three need the owner (fonts, KDP's previewer, Windows and Mac) |
 
+## Next, from the test of 1.2.0 (16 December 2026)
+
+Asked for in the same test as the fixes in 1.3.0, and not in that release:
+
+| Item | Release |
+|---|---|
+| Close book, and a start screen with recent books | 1.4.0 |
+| Saved author and book defaults (size, font, back matter), with the body text default settable to 13 or 14 pt | 1.5.0, with Preferences |
+| An option to force the title onto a left-hand page | With the print formatting options |
+| The hardcover case wrap | See v1.4 below |
+| Right-to-left books | Not scheduled yet |
+
 ## Step zero — Prove the typesetter
 
 No release. Press rests on a typesetter it doesn't own, so the first job is to show that it can set a real book to the

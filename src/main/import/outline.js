@@ -23,7 +23,12 @@ const NAMES = {
 const BY_NAME = new Map(Object.entries(NAMES).flatMap(([kind, names]) => names.map((name) => [name, kind])));
 const NUMBERED_APPENDIX = /^(?:appendix|apéndice|annexe|anhang)\s+(?:[A-Z]|\d+|[IVX]+)\b/iu;
 
+// A prologue or an epilogue often has a name of its own after the word.
+const NAMED_END = [[/^(?:prologue|prólogo|prolog)\s*[:.\-–—]\s*\S/iu, 'prologue'], [/^(?:epilogue|epílogo|épilogue|epilog)\s*[:.\-–—]\s*\S/iu, 'epilogue']];
+
 function matterKind(title) {
+  const named = NAMED_END.find(([pattern]) => pattern.test(title.trim()));
+  if (named) return named[1];
   const plain = title.trim().toLowerCase().replace(/[.:]$/, '');
   return BY_NAME.get(plain) ?? (NUMBERED_APPENDIX.test(title.trim()) ? 'appendix' : /^also by \S/i.test(plain) ? 'also-by' : null);
 }
@@ -31,13 +36,13 @@ function matterKind(title) {
 // "Chapter 3:", "Chapter XII." or "Chapter Twenty-One —" before a chapter's own name. A title that is only that is kept whole.
 const NUMBER_WORD = '(?:(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[- ](?:one|two|three|four|five|six|seven|eight|nine))?|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen)';
 const CHAPTER_PREFIX = new RegExp(`^\\s*(?:chapter|capítulo|chapitre|kapitel)\\s+(?:\\d+|[ivxlc]+|${NUMBER_WORD})\\s*[:.\\-–—]\\s*`, 'iu');
-const PART_TITLE = /^\s*(?:part|parte|partie|teil)\s+\S+/iu;
+const PART_TITLE = new RegExp(`^\\s*(?:(?:part|parte|partie|teil)\\s+\\S+|(?:act|acte|acto|akt)\\s+(?:\\d+|[ivx]+|${NUMBER_WORD})\\b)`, 'iu');
 
 const hasWords = (piece) => piece.blocks.some((block) => block.type !== 'horizontalRule');
 
 // Which heading level holds the chapters. Where one level has a single heading above many at the next, that one is the book's
 // title. Where a level's headings stand above more of the next and hold no words of their own, they are parts.
-function levels(pieces, bookTitle) {
+function levels(pieces, bookTitle, told = null) {
   const count = (level) => pieces.filter((p) => p.level === level).length;
   const used = [...new Set(pieces.filter((p) => p.level > 0).map((p) => p.level))].sort((a, b) => a - b);
   let title = null;
@@ -54,6 +59,12 @@ function levels(pieces, bookTitle) {
     }
   }
   const [upper, lower] = [used[at], used[at + 1]];
+  const headed = (level) => pieces.filter((p) => p !== title && p.level === level && !matterKind(p.title));
+  if (told && used.includes(told)) {
+    // The person said which headings are the chapters: the ones above them, if any, are parts.
+    const above = used.filter((level) => level < told && headed(level).length).at(-1);
+    return above === undefined ? { title, part: null, chapter: told } : { title, part: above, chapter: told, parts: new Set(headed(above)) };
+  }
   if (upper === undefined) return { title, part: null, chapter: used[0] ?? null };
   if (lower === undefined) return { title, part: null, chapter: upper };
   // A heading reads as a part's if it says it is one, or has no words of its own and the next heading is a lower one. The
@@ -63,7 +74,13 @@ function levels(pieces, bookTitle) {
   const uppers = pieces.map((p, i) => ({ p, i })).filter(({ p }) => p !== title && p.level === upper && !matterKind(p.title));
   const partLike = uppers.filter(({ p, i }) => isPart(p, i));
   const holdsParts = partLike.length > 0 && partLike.length * 2 > uppers.length && (count(lower) > partLike.length || partLike.every(({ p }) => PART_TITLE.test(p.title)));
-  return holdsParts ? { title, part: upper, chapter: lower, parts: new Set(partLike.map(({ p }) => p)) } : { title, part: null, chapter: upper };
+  if (holdsParts) return { title, part: upper, chapter: lower, parts: new Set(partLike.map(({ p }) => p)) };
+  // Two levels that could each be the chapters: the usual reading is taken, and the person is asked.
+  const [outer, inner] = [headed(upper), headed(lower)];
+  const unsure = outer.length >= 2 && inner.length > outer.length
+    ? [upper, lower].map((level, i) => ({ level, count: [outer, inner][i].length, first: [outer, inner][i][0].title.trim().slice(0, 80) }))
+    : null;
+  return { title, part: null, chapter: upper, unsure };
 }
 
 const documentOf = (blocks) => ({ type: 'doc', content: blocks });
@@ -72,10 +89,13 @@ const subheading = (text) => ({ type: 'paragraph', attrs: { role: 'Subheading' }
 // `pieces` is [{ level, title, blocks }] in order; level 0 is what stands before any heading. `ids` names a section from its
 // place, so that the same file brought in again gives the same names where it can.
 // Returns { sections, title (the book's, if a heading gave it), warnings }.
-function sectionsFrom(pieces, { bookTitle = '', makeId = () => crypto.randomUUID() } = {}) {
+function sectionsFrom(pieces, { bookTitle = '', makeId = () => crypto.randomUUID(), chapterLevel = null } = {}) {
   const warnings = [];
   const found = pieces.filter((p) => p.title || hasWords(p));
-  const { title, part, chapter, parts = new Set() } = levels(found, bookTitle);
+  const { title, part, chapter, parts = new Set(), unsure = null } = levels(found, bookTitle, chapterLevel);
+  // Where the story's own headings begin and end: a lower heading outside them is a page of front or back matter.
+  const story = found.flatMap((p, i) => (p !== title && p.level === chapter && !parts.has(p) && !matterKind(p.title) ? [i] : []));
+  const [firstStory, lastStory] = [story[0] ?? Infinity, story.at(-1) ?? -1];
   const sections = [];
   const names = new Map();
   // A section's id comes from its title and which of that title it is, so it holds from one reading of a file to the next.
@@ -85,7 +105,8 @@ function sectionsFrom(pieces, { bookTitle = '', makeId = () => crypto.randomUUID
     return makeId(`${key}#${names.get(key)}`);
   };
   let last = null;
-  for (const piece of found) {
+  let lastLevel = 0;
+  for (const [place, piece] of found.entries()) {
     if (piece === title) {
       if (hasWords(piece)) warnings.push('The words under the book’s title heading were left out: they may be its title page.');
       continue;
@@ -104,12 +125,15 @@ function sectionsFrom(pieces, { bookTitle = '', makeId = () => crypto.randomUUID
       last = null;
       continue;
     }
-    if (piece.level > chapter && last) {
+    const outside = place < firstStory || place > lastStory;
+    const ownPage = matterKind(piece.title) ? outside : (place < firstStory || (place > lastStory && last?.type === 'matter')) && piece.level <= lastLevel;
+    if (piece.level > chapter && last && !ownPage) {
       // A heading inside a chapter stays inside it.
       last.document.content.push(subheading(piece.title), ...piece.blocks);
       continue;
     }
-    const kind = matterKind(piece.title);
+    lastLevel = piece.level;
+    const kind = matterKind(piece.title) ?? (piece.level > chapter && ownPage ? 'other' : null);
     if (kind === 'contents') {
       warnings.push('The file’s own contents list was left out: RT Press makes one.');
       last = null;
@@ -138,9 +162,9 @@ function sectionsFrom(pieces, { bookTitle = '', makeId = () => crypto.randomUUID
   }
   const first = sections.findIndex((s) => s.type !== 'matter');
   sections.forEach((s, i) => {
-    if (s.type === 'matter') s.placement = first < 0 || i < first ? 'front' : 'back';
+    if (s.type === 'matter') s.placement = s.kind === 'prologue' || first < 0 || i < first ? 'front' : 'back';
   });
-  return { sections, title: title?.title.trim() ?? '', warnings };
+  return { sections, title: title?.title.trim() ?? '', warnings, levels: unsure };
 }
 
 module.exports = { matterKind, sectionsFrom };

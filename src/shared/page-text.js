@@ -3,6 +3,7 @@
 //   a blank line ends a paragraph                    *italic*   **bold**   ***both***
 //   * * *            on its own, a scene break       a line ending in \ keeps its line break
 //   > text           an in-story document (a letter, a log, a sign); a line with only > starts its next paragraph
+//   ## text          a heading inside the page
 //   {.Name} text     a paragraph with a look of its own, such as a closing line
 //   \*               a star (or any mark) that is only itself
 // Writing a document out and reading it back gives the same document, so saving a page that wasn't changed changes nothing.
@@ -10,6 +11,7 @@
 
 const SCENE = /^\s*(?:\*\s*\*\s*\*|\*{3,}|-{3,}|_{3,})\s*$/u;
 const ROLE = /^\{\.([^}\n]{1,60})\}[ \t]?/u;
+const SUBHEADING = /^##[ \t]+/u;
 const ESCAPABLE = /[\\`*_{}[\]()#+\-.!>~|"']/u;
 const BREAK = '\u0000';
 
@@ -97,7 +99,8 @@ function joined(lines) {
 
 function paragraphFrom(lines, options) {
   let text = joined(lines);
-  const role = ROLE.exec(text);
+  const hashes = SUBHEADING.exec(text);
+  const role = hashes ? [hashes[0], 'Subheading'] : ROLE.exec(text);
   if (role) text = text.slice(role[0].length);
   const content = parseInline(text, options);
   return { type: 'paragraph', ...(role ? { attrs: { role: role[1] } } : {}), content };
@@ -190,7 +193,8 @@ function inlineText(nodes = []) {
 function paragraphText(node) {
   let text = inlineText(node.content);
   // What would be read as something else at the start of a paragraph is marked as only itself.
-  if (/^(?:>|\{\.)/u.test(text) || SCENE.test(text) || /^[-_]{3,}/u.test(text)) text = `\\${text}`;
+  if (/^(?:>|\{\.)/u.test(text) || SUBHEADING.test(text) || SCENE.test(text) || /^[-_]{3,}/u.test(text)) text = `\\${text}`;
+  if (node.attrs?.role === 'Subheading') return `## ${text}`;
   return node.attrs?.role ? `{.${node.attrs.role}} ${text}` : text;
 }
 
