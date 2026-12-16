@@ -986,6 +986,7 @@ dialog.prefs-window[open] {
   }
   .prefs-nav {
     flex-direction: row;
+    flex-wrap: wrap;
     border-inline-end: 0;
     border-bottom: 1px solid var(--rule);
   }
@@ -1429,4 +1430,114 @@ table.keys td {
     clip-path: inset(50%);
     white-space: nowrap;
   }
+}
+/* The page preview made larger or smaller, and one page at a time (View, Page Preview). */
+.sheet img {
+  width: calc(min(100%, (100cqh - 1.7rem) * var(--page-ratio, 0.66)) * var(--preview-zoom, 1));
+}
+.spread.zoomed {
+  overflow: auto;
+  grid-template-columns: repeat(2, max-content);
+  justify-content: safe center;
+}
+.spread.zoomed .sheet img {
+  width: calc((100cqh - 1.7rem) * var(--page-ratio, 0.66) * var(--preview-zoom, 1));
+}
+.spread.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.spread.one.zoomed {
+  grid-template-columns: max-content;
+}
+.spread.one .sheet.left {
+  display: none;
+}
+.spread.one .sheet.right img {
+  margin-inline: auto;
+}
+/* Preferences has many sections, so the window is wider and takes more of the screen's height. */
+dialog.prefs-window {
+  width: min(56rem, calc(100vw - 2rem));
+  height: min(42rem, calc(100vh - 2rem));
+}
+.prefs-pane label:not(.check) {
+  display: grid;
+  gap: 0.3rem;
+  margin-block: 0.8rem;
+  max-width: 26rem;
+}
+.prefs-pane label.check {
+  margin-block: 0.7rem;
+}
+.prefs-group {
+  border: 1px solid var(--rule);
+  border-radius: 0.5rem;
+  padding: 0.2rem 1rem 0.4rem;
+  margin: 0.5rem 0;
+  min-width: 0;
+}
+.prefs-group:disabled {
+  opacity: 0.6;
+}
+.prefs-buttons {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.prefs-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.4rem 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.prefs-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.prefs-when {
+  display: block;
+  font-size: 0.8em;
+  color: var(--muted);
+}
+dialog.find {
+  width: min(34rem, calc(100vw - 2rem));
+}
+.find-form label:not(.check) {
+  display: grid;
+  gap: 0.3rem;
+  margin-block: 0.6rem;
+}
+.find-results {
+  list-style: none;
+  padding: 0;
+  margin: 0.5rem 0;
+  display: grid;
+  gap: 0.5rem;
+  max-height: 16rem;
+  overflow: auto;
+}
+.find-results li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: 0.4rem;
+}
+.find-results li.current {
+  border-color: var(--accent);
+}
+.find-page {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.find-sample {
+  display: block;
+  font-size: 0.85em;
+  color: var(--muted);
 }

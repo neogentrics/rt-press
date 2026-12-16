@@ -21,6 +21,7 @@ const { FOLDER: THEME_FOLDER, readSharedTheme } = require('./theme/loader');
 const { RELEASES_URL, Updater, isPortable } = require('./updater');
 const { Session, sameBook } = require('./press/session');
 const { Library } = require('./press/library');
+const { Backups } = require('./press/backups');
 const { ThemeShelf } = require('./press/theme-shelf');
 const { openStore } = require('./press/store');
 const practice = require('./press/practice');
@@ -343,10 +344,29 @@ function listRecents() {
 
 // Puts another book's project in the window's hands. Everything in Press is saved as it is made, so the one being left loses
 // nothing. A project that was made and never given anything is taken away again.
+// A copy of the open book, in Preferences under Files. `always` is for when the person asks; otherwise one is made only when
+// Preferences says so and the book has changed since the last, and a copy that can't be made doesn't stop what was going on.
+function backUp({ always = false } = {}) {
+  if (ownBook || !session?.book) {
+    if (always) throw new Error(ownBook ? 'Finish the tutorial first.' : 'There is no book to back up yet.');
+    return;
+  }
+  try {
+    const backups = backupShelf();
+    if (!always && (!appSettings.values.autoBackup || !backups.stale(current, library.dir(current)))) return;
+    session.store.checkpoint();
+    backups.make(current, library.dir(current));
+  } catch (error) {
+    if (always) throw new Error(`The backup copy could not be made: ${error.message}`);
+  }
+}
+const backupShelf = () => new Backups(path.join(app.getPath('userData'), 'backups'));
+
 async function switchTo(id) {
   if (session.building) throw new Error('Wait for the build to finish.');
   if (ownBook) throw new Error('Finish the tutorial first.');
   if (id !== current) {
+    backUp();
     const next = openBook(library.dir(id), path.join(app.getPath('userData'), 'work'));
     const [left, empty] = [current, !session.book && !session.details.title];
     await session.leave();
@@ -418,7 +438,7 @@ async function leavePractice() {
 }
 
 // What the menus need to know about the book: whether there is one, and whether there is a file to save.
-const menuState = () => ({ atStart, recents, hasBook: Boolean(!atStart && session?.hasBook), building: Boolean(session?.building), canSave: Boolean(!atStart && session?.canSave), update: updater.status });
+const menuState = () => ({ atStart, recents, canCorrect: Boolean(session?.book?.sections?.some((s) => s.type === 'chapter') && session.book.source?.type !== 'story-tracker'), hasBook: Boolean(!atStart && session?.hasBook), building: Boolean(session?.building), canSave: Boolean(!atStart && session?.canSave), update: updater.status });
 
 function rebuildMenu() {
   if (!app.isReady()) return;
@@ -557,10 +577,33 @@ const saveFolder = () => {
 
 function registerBook() {
   handleBook('press:state', () => session.state());
+  handleBook('press:files-info', () => ({ books: listRecents(), backups: backupShelf().list() }));
+  handleBook('press:backup-now', () => {
+    backUp({ always: true });
+    return { backups: backupShelf().list() };
+  });
+  // A copy is opened as a book of its own, so restoring one changes no book that is here.
+  handleBook('press:backup-restore', async (id, stamp) => {
+    if (session.building) return { error: 'Wait for the build to finish.' };
+    if (ownBook) return { error: 'Finish the tutorial first.' };
+    const fresh = library.fresh();
+    backupShelf().restoreTo(String(id), String(stamp), library.dir(fresh));
+    await switchTo(fresh);
+    atStart = false;
+    listRecents();
+    return { state: session.state() };
+  });
+  handleBook('press:find', (query, options) => session.find(query, options ?? {}));
+  handleBook('press:replace', (query, replacement, options) => {
+    // What the book said before is kept as a backup copy first: a replacement through a whole book has no Undo.
+    backUp({ always: true });
+    return session.replaceAll(query, replacement, options ?? {});
+  });
   handleBook('press:start-info', () => ({ atStart, recents: atStart ? listRecents() : recents }));
   handleBook('press:close-book', () => {
     if (session.building) return { error: 'Wait for the build to finish.' };
     if (ownBook) return { error: 'Finish the tutorial first.' };
+    backUp();
     atStart = true;
     return { atStart, recents: listRecents() };
   });
@@ -781,6 +824,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      spellcheck: appSettings.values.proofing.spellcheck,
     },
   });
   hardenWindow(window, { openExternal: (url) => shell.openExternal(url) });

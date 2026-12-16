@@ -267,6 +267,101 @@ async function startScreen() {
   }
 }
 
+// Preferences in use: what a new book starts with, find and replace, a backup copy opened again, and the page preview.
+async function preferencesInUse() {
+  const folder = path.join(base, 'preferences-in-use');
+  fs.mkdirSync(folder, { recursive: true });
+  const choice = path.join(folder, 'choice.txt');
+  const file = path.join(folder, 'Kettles.md');
+  const chapter = (n) => `# Chapter ${n}\n\n${Array.from({ length: 30 }, (_, i) => `The kettle of chapter ${n} reached paragraph ${i} of the made-up story, waited there a while, and then went on down the road.`).join('\n\n')}\n`;
+  fs.writeFileSync(file, `---\ntitle: Kettles\n---\n\n${[1, 2, 3, 4, 5, 6].map(chapter).join('\n')}`);
+  fs.writeFileSync(choice, file);
+  const app = await launch({ RTPRESS_TEST_PICK_FILE: choice, RTPRESS_USER_DATA: path.join(folder, 'profile') });
+  try {
+    const { window, errors } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    const settings = () => window.evaluate(() => window.rtPress.appSettings());
+    const state = () => window.evaluate(() => window.rtPress.getState());
+    const until = async (check, what) => {
+      for (let tries = 0; tries < 100; tries += 1) {
+        if (await check()) return;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      assert.fail(what);
+    };
+    await command(window, 'preferences');
+    await visible(window, '#preferences[open]');
+    for (const tab of ['general', 'appearance', 'new-books', 'import', 'export', 'proofing', 'files', 'updates', 'link', 'privacy', 'about']) {
+      await window.click(`#prefs-tab-${tab}`);
+      assert.deepEqual((await measureContrast(app, window)).failures, [], `Preferences, ${tab}: meets WCAG AA`);
+      assert.deepEqual(await unnamed(window), [], `Preferences, ${tab}: every control has a name`);
+    }
+    await window.click('#prefs-tab-new-books');
+    assert.equal(await window.isDisabled('#pref-body'), true, 'the choices wait for the switch');
+    await window.fill('#pref-author', 'A. Pen Name');
+    await window.locator('#pref-author').dispatchEvent('change');
+    await window.check('#pref-new-on');
+    await window.selectOption('#pref-body', '13');
+    await until(async () => (await settings()).newBooks.body_pt === 13, 'the text size is kept');
+    await window.keyboard.press('Escape');
+    await gone(window, '#preferences');
+
+    await window.click('#open-empty');
+    await window.waitForSelector('#chapters li', { state: 'attached' });
+    let now = await state();
+    assert.deepEqual([now.details.author, now.settings.body_pt], ['A. Pen Name', 13], 'the new book starts with what Preferences says');
+
+    await command(window, 'find-text');
+    await visible(window, '#find');
+    await window.fill('#find-query', 'kettle of chapter 3');
+    await window.press('#find-query', 'Enter');
+    await textIs(window, '#find-said', /^Found: 30$/);
+    assert.equal(await window.locator('#find-results li').count(), 1);
+    assert.deepEqual((await measureContrast(app, window)).failures, []);
+    await window.click('#find-done');
+    await gone(window, '#find');
+    await command(window, 'replace-text');
+    await window.fill('#find-query', 'kettle');
+    await window.fill('#find-replacement', 'teapot');
+    await window.click('#find-replace');
+    await textIs(window, '#find-said', /^Replaced: 180$/);
+    await window.click('#find-done');
+    await gone(window, '#find');
+
+    // Before it replaced anything it saved a backup copy, and that copy opens as a book of its own with the old words.
+    await command(window, 'preferences');
+    await window.click('#prefs-tab-files');
+    await window.waitForSelector('#pref-backups li');
+    assert.equal(await window.locator('#pref-backups li').count(), 1);
+    await window.locator('#pref-backups .pref-restore').click();
+    await gone(window, '#preferences');
+    const count = (query) => window.evaluate(async (q) => (await window.rtPress.findText(q, {})).matches.reduce((n, m) => n + m.count, 0), query);
+    await until(async () => (await count('teapot')) === 0 && (await count('kettle')) === 180, 'the copy holds the words as they were');
+    now = await window.evaluate(() => window.rtPress.startInfo());
+    assert.equal(now.atStart, false);
+
+    // The page preview: one page at a time and larger, then back.
+    await window.click('#build');
+    await window.waitForSelector('#results:not([hidden])');
+    await window.waitForFunction(() => document.getElementById('page-right').naturalWidth > 0, null, { timeout: 120000 });
+    await command(window, 'preview-one');
+    await textIs(window, '#spread-label', /^Pages 1 of \d+$/);
+    await window.click('#next');
+    await textIs(window, '#spread-label', /^Pages 2 of \d+$/);
+    assert.equal(await window.isVisible('.sheet.left'), false);
+    const before = await window.locator('#page-right').boundingBox();
+    await command(window, 'preview-zoom-in');
+    await command(window, 'preview-zoom-in');
+    await until(async () => (await window.locator('#page-right').boundingBox()).width > before.width * 1.2, 'the page is larger');
+    await command(window, 'preview-fit');
+    await command(window, 'preview-two');
+    await textIs(window, '#spread-label', /^Pages 2–3 of \d+$/);
+    assert.deepEqual(errors, []);
+  } finally {
+    await app.close();
+  }
+}
+
 // Made-up fonts added to the computer's own: one that may go in a PDF, and one for every reason a font may not. A machine's
 // real fonts don't have them all, and some have none. [family, embedding flag, style, why it is refused]
 const PRETEND = [
@@ -297,11 +392,11 @@ async function settingsWindow() {
   try {
     const { window, errors } = await opened(app);
     if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
-    const IDS = ['general', 'appearance', 'updates', 'link'];
+    const IDS = ['general', 'appearance', 'new-books', 'import', 'export', 'proofing', 'files', 'updates', 'link', 'privacy', 'about'];
     const shown = () => window.evaluate(() => [...document.querySelectorAll('#preferences .prefs-pane')].filter((p) => getComputedStyle(p).visibility !== 'hidden').map((p) => p.id));
     await command(window, 'preferences');
     await visible(window, '#preferences[open]');
-    assert.deepEqual(await window.locator('#preferences [role=tab]').allTextContents(), ['General', 'Appearance', 'Updates', 'Recon Towers apps']);
+    assert.deepEqual(await window.locator('#preferences [role=tab]').allTextContents(), ['General', 'Appearance', 'New books', 'Import', 'Export', 'Proofing', 'Files', 'Updates', 'Recon Towers apps', 'Privacy', 'About']);
     assert.deepEqual(await shown(), ['prefs-general'], 'it opens on General');
     // Moving between sections never changes the size of the window.
     const size = () => window.evaluate(() => { const r = document.getElementById('preferences').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
@@ -319,7 +414,7 @@ async function settingsWindow() {
     assert.deepEqual(await shown(), ['prefs-appearance']);
     assert.equal(await window.evaluate(() => document.activeElement.id), 'prefs-tab-appearance');
     await window.keyboard.press('End');
-    assert.deepEqual(await shown(), ['prefs-link']);
+    assert.deepEqual(await shown(), ['prefs-about']);
     await window.keyboard.press('ArrowDown');
     assert.deepEqual(await shown(), ['prefs-general'], 'and round again');
     // What the sections hold is still reached by Tab, and only the chosen section's controls are.
@@ -934,7 +1029,7 @@ async function appLink() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,startInfo,closeBook,openRecent,newBook,storyTrackerHere,importChapters,openBookFile,openLockedBook,forgetLockedBook,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,exportEbook,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,chooseSaveFolder,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
+      'status,getState,startInfo,closeBook,openRecent,newBook,storyTrackerHere,filesInfo,backupNow,restoreBackup,findText,replaceText,importChapters,openBookFile,openLockedBook,forgetLockedBook,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,exportEbook,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,chooseSaveFolder,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');
@@ -1751,6 +1846,7 @@ async function appLink() {
   try {
     await bookFiles();
     await startScreen();
+    await preferencesInUse();
     await settingsWindow();
     await updateCard();
     await appLink();

@@ -8,6 +8,21 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 1.5.0 (16 December 2026)
+
+- **Preferences has all its settings**, in a larger window:
+  - *New books*: your author name, book size, paper, bleed, design, text size (13 or 14 pt if you like), inside margin, and
+    whether chapters start on a right-hand page.
+  - *Import*: leave out chapters with no words, or the front and back matter in the file.
+  - *Export*: the folder Save windows open in, how files are named, and whether the ebook gets the front cover.
+  - *Proofing*: spell check, and the language of a book whose file doesn't say.
+  - *Files*: your books, and backup copies of them. A copy is saved when you close a book you changed, or when you ask. A copy
+    opens as a book of its own.
+  - *Updates* can offer test versions too. *Privacy* says when RT Press uses the internet. *About* has the version.
+- **Find and Replace** through the whole book (Edit menu, Ctrl+F). Replace all saves a backup copy first.
+- **Save a Backup Copy**, in the File menu.
+- **The page preview** can be made larger or smaller, and can show one page at a time (View, Page Preview).
+
 ## 1.4.0 (16 December 2026)
 
 - **A start screen.** RT Press opens on it, and comes back to it when you close a book: open a book, start a new one, import

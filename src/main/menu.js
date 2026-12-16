@@ -81,7 +81,7 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
             tell('save-ebook', 'Ebook (EPUB)…', 'CmdOrCtrl+Shift+E', { enabled: Boolean(state.hasBook) && !state.building }),
           ],
         },
-        separator,
+        tell('backup-now', 'Save a Backup Copy', null, { enabled: Boolean(state.hasBook) && !state.atStart && !state.building }),
         separator,
         tell('close-book', 'Close Book', 'CmdOrCtrl+W', { enabled: !state.atStart && !state.building }),
         ...(isMac ? [] : [separator, preferences('Ctrl+,'), role('quit', 'Quit')]),
@@ -89,7 +89,10 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
     },
     {
       label: '&Edit',
-      submenu: [role('undo', 'Undo'), role('redo', 'Redo'), separator, role('cut', 'Cut'), role('copy', 'Copy'), role('paste', 'Paste'), role('selectAll', 'Select All')],
+      submenu: [role('undo', 'Undo'), role('redo', 'Redo'), separator, role('cut', 'Cut'), role('copy', 'Copy'), role('paste', 'Paste'), role('selectAll', 'Select All'), separator,
+        tell('find-text', 'Find…', 'CmdOrCtrl+F', { enabled: Boolean(state.hasBook) && !state.atStart }),
+        tell('find-next', 'Find Next', 'CmdOrCtrl+G', { enabled: Boolean(state.hasBook) && !state.atStart }),
+        tell('replace-text', 'Replace…', isMac ? 'Cmd+Alt+F' : 'Ctrl+H', { enabled: Boolean(state.canCorrect) && !state.atStart && !state.building })],
     },
     {
       label: '&View',
@@ -100,6 +103,17 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
         {
           label: 'Pages',
           submenu: [tell('first-spread', 'First Spread', null), tell('previous-spread', 'Previous Spread', null), tell('next-spread', 'Next Spread', null), tell('last-spread', 'Last Spread', null)],
+        },
+        {
+          label: 'Page Preview',
+          submenu: [
+            tell('preview-zoom-in', 'Larger Pages', 'CmdOrCtrl+Alt+='),
+            tell('preview-zoom-out', 'Smaller Pages', 'CmdOrCtrl+Alt+-'),
+            tell('preview-fit', 'Fit the Window', 'CmdOrCtrl+Alt+0'),
+            separator,
+            tell('preview-one', 'One Page', null),
+            tell('preview-two', 'Two-Page Spread', null),
+          ],
         },
         separator,
         ...appearanceItems(state.appearance, (changes) => actions.changeAppearance?.(changes), tell('customize-theme', 'Customize Theme…', null)),

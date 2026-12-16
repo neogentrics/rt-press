@@ -1,0 +1,83 @@
+en	es	fr	de
+Save a Backup Copy	Guardar una copia de seguridad	Enregistrer une copie de sauvegarde	Sicherungskopie speichern
+Find…	Buscar…	Rechercher…	Suchen…
+Find Next	Buscar siguiente	Rechercher le suivant	Weitersuchen
+Replace…	Reemplazar…	Remplacer…	Ersetzen…
+Page Preview	Vista previa de las páginas	Aperçu des pages	Seitenvorschau
+Larger Pages	Páginas más grandes	Pages plus grandes	Größere Seiten
+Smaller Pages	Páginas más pequeñas	Pages plus petites	Kleinere Seiten
+Fit the Window	Ajustar a la ventana	Ajuster à la fenêtre	An das Fenster anpassen
+One Page	Una página	Une page	Eine Seite
+Two-Page Spread	Dos páginas enfrentadas	Deux pages en vis-à-vis	Doppelseite
+Find	Buscar	Rechercher	Suchen
+Replace with	Reemplazar por	Remplacer par	Ersetzen durch
+Replace all	Reemplazar todo	Tout remplacer	Alle ersetzen
+Match capital and small letters	Distinguir mayúsculas y minúsculas	Respecter les majuscules et minuscules	Groß- und Kleinschreibung beachten
+Those words aren’t in the book.	Esas palabras no están en el libro.	Ces mots ne sont pas dans le livre.	Diese Wörter stehen nicht im Buch.
+Found: {n}	Encontrados: {n}	Trouvés : {n}	Gefunden: {n}
+Replaced: {n}	Reemplazados: {n}	Remplacés : {n}	Ersetzt: {n}
+A page	Una página	Une page	Eine Seite
+Replace all changes every match on the pages that can be corrected here. A backup copy of the book is saved first: you’ll find it in Preferences, under Files.	Reemplazar todo cambia cada coincidencia en las páginas que se pueden corregir aquí. Antes se guarda una copia de seguridad del libro: la encontrarás en Preferencias, en Archivos.	Tout remplacer change chaque occurrence sur les pages qui peuvent être corrigées ici. Une copie de sauvegarde du livre est d’abord enregistrée : vous la trouverez dans les Préférences, sous Fichiers.	„Alle ersetzen“ ändert jeden Treffer auf den Seiten, die hier korrigiert werden können. Vorher wird eine Sicherungskopie des Buchs gespeichert: Du findest sie in den Einstellungen unter Dateien.
+A backup copy was saved.	Se guardó una copia de seguridad.	Une copie de sauvegarde a été enregistrée.	Eine Sicherungskopie wurde gespeichert.
+A backup copy was saved. You’ll find it in Preferences, under Files.	Se guardó una copia de seguridad. La encontrarás en Preferencias, en Archivos.	Une copie de sauvegarde a été enregistrée. Vous la trouverez dans les Préférences, sous Fichiers.	Eine Sicherungskopie wurde gespeichert. Du findest sie in den Einstellungen unter Dateien.
+There is no book to back up yet.	Todavía no hay ningún libro que copiar.	Il n’y a pas encore de livre à sauvegarder.	Es gibt noch kein Buch zu sichern.
+That backup copy isn’t in the list.	Esa copia de seguridad no está en la lista.	Cette copie de sauvegarde n’est pas dans la liste.	Diese Sicherungskopie ist nicht in der Liste.
+Type the words to look for.	Escribe las palabras que quieres buscar.	Saisissez les mots à rechercher.	Gib die gesuchten Wörter ein.
+New books	Libros nuevos	Nouveaux livres	Neue Bücher
+Import	Importar	Importer	Import
+Proofing	Revisión	Relecture	Korrektur
+Files	Archivos	Fichiers	Dateien
+Privacy	Privacidad	Confidentialité	Datenschutz
+About	Acerca de	À propos	Info
+Author name	Nombre del autor	Nom de l’auteur	Name des Autors
+Put on a new book that doesn’t name its author. You can change it on each book.	Se pone en un libro nuevo que no nombra a su autor. Puedes cambiarlo en cada libro.	Mis sur un nouveau livre qui ne nomme pas son auteur. Vous pouvez le changer pour chaque livre.	Wird bei einem neuen Buch eingesetzt, das keinen Autor nennt. Du kannst ihn bei jedem Buch ändern.
+Start new books with these choices	Empezar los libros nuevos con estas opciones	Commencer les nouveaux livres avec ces choix	Neue Bücher mit diesen Einstellungen beginnen
+Book size	Tamaño del libro	Format du livre	Buchformat
+Bleed, for pictures that run off the page	Sangrado, para imágenes que llegan al borde	Fond perdu, pour les images qui vont jusqu’au bord	Beschnitt, für Bilder bis zum Rand
+Design (fonts and chapter openings)	Diseño (fuentes e inicios de capítulo)	Maquette (polices et débuts de chapitre)	Gestaltung (Schriften und Kapitelanfänge)
+Text size	Tamaño del texto	Corps du texte	Schriftgröße
+As the design says	Lo que diga el diseño	Selon la maquette	Wie die Gestaltung vorgibt
+Inside margin	Margen interior	Marge intérieure	Bundsteg
+From the page count, as KDP asks	Según el número de páginas, como pide KDP	Selon le nombre de pages, comme le demande KDP	Nach der Seitenzahl, wie KDP es verlangt
+Chapters start on a right-hand page	Los capítulos empiezan en página derecha	Les chapitres commencent en page de droite	Kapitel beginnen auf einer rechten Seite
+These are only where a book starts. A book you already have keeps its own, and so does a book that arrives with a layout from RT Story Tracker.	Solo son el punto de partida de un libro. Un libro que ya tienes conserva las suyas, y también un libro que llega con una maquetación de RT Story Tracker.	Ce n’est que le point de départ d’un livre. Un livre que vous avez déjà garde les siens, tout comme un livre qui arrive avec une mise en page de RT Story Tracker.	Damit beginnt ein Buch nur. Ein Buch, das du schon hast, behält seine eigenen, ebenso ein Buch, das mit einem Layout aus RT Story Tracker kommt.
+The choices for new books in Preferences aren’t ones RT Press can use together, so they were not applied. Look at Preferences, then New books.	Las opciones para libros nuevos en Preferencias no se pueden usar juntas, así que no se aplicaron. Mira en Preferencias, Libros nuevos.	Les choix pour les nouveaux livres dans les Préférences ne peuvent pas être utilisés ensemble, ils n’ont donc pas été appliqués. Voir Préférences, puis Nouveaux livres.	Die Einstellungen für neue Bücher passen nicht zusammen und wurden deshalb nicht angewendet. Sieh in den Einstellungen unter Neue Bücher nach.
+Chapters with no words	Capítulos sin texto	Chapitres sans texte	Kapitel ohne Text
+Bring them in, and offer to leave them out	Traerlos y ofrecer dejarlos fuera	Les importer, et proposer de les écarter	Importieren und anbieten, sie wegzulassen
+Leave them out	Dejarlos fuera	Les écarter	Weglassen
+Front and back matter in the file	Páginas preliminares y finales del archivo	Pages liminaires et de fin du fichier	Titelei und Anhang in der Datei
+Keep it, as pages of their own	Conservarlas, como páginas propias	Les garder, en pages à part	Behalten, als eigene Seiten
+Leave it out	Dejarlas fuera	Les écarter	Weglassen
+Whatever is left out is named in the notes from the import. Your files are never changed.	Todo lo que se deja fuera se nombra en las notas de la importación. Tus archivos nunca se cambian.	Tout ce qui est écarté est nommé dans les notes d’import. Vos fichiers ne sont jamais modifiés.	Alles Weggelassene wird in den Importhinweisen genannt. Deine Dateien werden nie geändert.
+Where Save windows open	Dónde se abren las ventanas de Guardar	Où s’ouvrent les fenêtres d’enregistrement	Wo sich die Speicherfenster öffnen
+Documents	Documentos	Documents	Dokumente
+Use Documents	Usar Documentos	Utiliser Documents	Dokumente verwenden
+Choose a folder…	Elegir una carpeta…	Choisir un dossier…	Ordner wählen…
+Choose a folder	Elegir una carpeta	Choisir un dossier	Ordner wählen
+File names	Nombres de archivo	Noms de fichier	Dateinamen
+Title - Author	Título - Autor	Titre - Auteur	Titel - Autor
+Author - Title	Autor - Título	Auteur - Titre	Autor - Titel
+Fonts are always put in the file, as KDP asks. Size, paper and bleed belong to each book, on its Interior tab.	Las fuentes van siempre dentro del archivo, como pide KDP. El tamaño, el papel y el sangrado son de cada libro, en su pestaña Interior.	Les polices sont toujours incluses dans le fichier, comme le demande KDP. Le format, le papier et le fond perdu appartiennent à chaque livre, dans son onglet Intérieur.	Schriften werden immer eingebettet, wie KDP es verlangt. Format, Papier und Beschnitt gehören zu jedem Buch, auf dessen Reiter Innenteil.
+Ebook	Libro electrónico	Livre numérique	E-Book
+Put the front cover in the ebook, when the book has one	Poner la portada en el libro electrónico, cuando el libro tiene una	Mettre la couverture dans le livre numérique, quand le livre en a une	Das Titelbild ins E-Book setzen, wenn das Buch eines hat
+Check spelling where you type	Revisar la ortografía donde escribes	Vérifier l’orthographe là où vous écrivez	Rechtschreibung beim Tippen prüfen
+Language of a new book, when its file doesn’t say	Idioma de un libro nuevo, cuando su archivo no lo dice	Langue d’un nouveau livre, quand son fichier ne le dit pas	Sprache eines neuen Buchs, wenn die Datei keine nennt
+The book’s language decides how words are hyphenated.	El idioma del libro decide cómo se parten las palabras.	La langue du livre décide de la façon dont les mots sont coupés.	Die Sprache des Buchs bestimmt die Silbentrennung.
+Your books	Tus libros	Vos livres	Deine Bücher
+Books are saved by themselves as you work, encrypted, on this computer.	Los libros se guardan solos mientras trabajas, cifrados, en este ordenador.	Les livres s’enregistrent tout seuls pendant que vous travaillez, chiffrés, sur cet ordinateur.	Bücher werden beim Arbeiten von selbst gespeichert, verschlüsselt, auf diesem Computer.
+Backup copies	Copias de seguridad	Copies de sauvegarde	Sicherungskopien
+No backup copies yet.	Todavía no hay copias de seguridad.	Pas encore de copie de sauvegarde.	Noch keine Sicherungskopien.
+Open this copy	Abrir esta copia	Ouvrir cette copie	Diese Kopie öffnen
+Save a backup copy now	Guardar una copia de seguridad ahora	Enregistrer une copie de sauvegarde maintenant	Jetzt Sicherungskopie speichern
+Save a backup copy when I close a book I changed	Guardar una copia de seguridad al cerrar un libro que he cambiado	Enregistrer une copie de sauvegarde quand je ferme un livre modifié	Beim Schließen eines geänderten Buchs eine Sicherungskopie speichern
+The newest five of each book are kept, on this computer. Opening a copy opens it as a book of its own and changes no other book. They don’t replace a backup on another disk.	Se conservan las cinco más recientes de cada libro, en este ordenador. Abrir una copia la abre como un libro aparte y no cambia ningún otro. No sustituyen a una copia en otro disco.	Les cinq plus récentes de chaque livre sont gardées, sur cet ordinateur. Ouvrir une copie l’ouvre comme un livre à part et ne change aucun autre livre. Elles ne remplacent pas une sauvegarde sur un autre disque.	Von jedem Buch bleiben die fünf neuesten, auf diesem Computer. Eine Kopie öffnet sich als eigenes Buch und ändert kein anderes. Sie ersetzen keine Sicherung auf einem anderen Datenträger.
+Which versions	Qué versiones	Quelles versions	Welche Versionen
+Finished versions	Versiones terminadas	Versions finales	Fertige Versionen
+Test versions too	También versiones de prueba	Les versions de test aussi	Auch Testversionen
+Your books are kept on this computer, encrypted. RT Press has no account and doesn’t send your books anywhere.	Tus libros se guardan en este ordenador, cifrados. RT Press no tiene cuenta y no envía tus libros a ninguna parte.	Vos livres sont conservés sur cet ordinateur, chiffrés. RT Press n’a pas de compte et n’envoie vos livres nulle part.	Deine Bücher bleiben verschlüsselt auf diesem Computer. RT Press hat kein Konto und schickt deine Bücher nirgendwohin.
+When RT Press uses the internet:	Cuándo usa internet RT Press:	Quand RT Press utilise internet :	Wann RT Press das Internet nutzt:
+To ask GitHub whether there is a new version, and to download it. You can turn that off under Updates.	Para preguntar a GitHub si hay una versión nueva, y descargarla. Puedes desactivarlo en Actualizaciones.	Pour demander à GitHub s’il y a une nouvelle version, et la télécharger. Vous pouvez le désactiver sous Mises à jour.	Um GitHub nach einer neuen Version zu fragen und sie herunterzuladen. Du kannst das unter Updates abschalten.
+On Linux, spell check downloads its dictionary from Google. You can turn that off under Proofing.	En Linux, el corrector descarga su diccionario de Google. Puedes desactivarlo en Revisión.	Sous Linux, le correcteur télécharge son dictionnaire depuis Google. Vous pouvez le désactiver sous Relecture.	Unter Linux lädt die Rechtschreibprüfung ihr Wörterbuch von Google. Du kannst das unter Korrektur abschalten.
+A link you click, such as Report a Problem, opens in your browser.	Un enlace en el que haces clic, como Informar de un problema, se abre en tu navegador.	Un lien sur lequel vous cliquez, comme Signaler un problème, s’ouvre dans votre navigateur.	Ein Link, den du anklickst, etwa „Problem melden“, öffnet sich in deinem Browser.
+A PDF, ebook or cover you save is an ordinary file, not encrypted, wherever you save it.	Un PDF, libro electrónico o portada que guardas es un archivo normal, sin cifrar, donde lo guardes.	Un PDF, un livre numérique ou une couverture que vous enregistrez est un fichier ordinaire, non chiffré, là où vous l’enregistrez.	Ein PDF, E-Book oder Umschlag, das du speicherst, ist eine gewöhnliche, unverschlüsselte Datei, wo immer du es speicherst.
+More about RT Press…	Más sobre RT Press…	En savoir plus sur RT Press…	Mehr über RT Press…
