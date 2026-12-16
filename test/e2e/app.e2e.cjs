@@ -93,6 +93,11 @@ async function bookFiles() {
     // An .rtbook: read-only, deleted once read, and a newer copy of it says what moved.
     send();
     await command(window, 'open-book');
+    // It is another book than the one that is open, so it is asked about first, and the file is still there until the answer.
+    await visible(window, '#replace-book');
+    assert.match(await window.textContent('#replace-book'), /Replace this book\?/);
+    assert.equal(fs.existsSync(rtbook), true, 'asking deletes nothing');
+    await window.click('#replace-yes');
     await textIs(window, '#step', /The \.rtbook file was deleted, because it held your book unencrypted/);
     assert.equal(fs.existsSync(rtbook), false);
     await visible(window, '#source-note');
@@ -144,6 +149,8 @@ async function bookFiles() {
     fs.writeFileSync(bare, '# One\n\nWords here.\n\n# Notes\n\n# Two\n\nMore words.\n\n# Further Reading\n');
     choose(bare);
     await command(window, 'open-book');
+    await visible(window, '#replace-book');
+    await window.click('#replace-yes');
     await textIs(window, '#import-summary', /Bare Headings\.md/);
     await bookTab(window);
     await visible(window, '#leave-out-empty');
@@ -901,7 +908,7 @@ async function appLink() {
     await window.locator('#author').blur();
     await window.click('#build');
     await window.waitForSelector('#results-title:has-text("Ready to save")', { timeout: 120000 });
-    assert.match(await window.textContent('#build-summary'), /all 21 checks passed/);
+    assert.match(await window.textContent('#build-summary'), /all 22 checks passed/);
     assert.match(await window.textContent('#build-summary'), /(No page turn splits a sentence|Page turns that split a sentence: \d+ before repair, \d+ after)/);
     assert.equal(await window.inputValue('#page-turns'), 'keep', 'page turns are mended without adding pages unless the author says otherwise');
     assert.equal(await window.isEnabled('#export'), true);
@@ -1183,7 +1190,7 @@ async function appLink() {
     assert.deepEqual(await crowdedLabels(window, '#settings'), [], 'no focus ring among the frame’s settings reaches a name');
     assert.deepEqual((await measureContrast(app, window)).failures, [], 'the frame’s settings meet WCAG AA');
     await rebuild();
-    assert.match(await window.textContent('#build-summary'), /all 21 checks passed.*Inside margin: [\d.]+ in, to clear the frame\./s);
+    assert.match(await window.textContent('#build-summary'), /all 22 checks passed.*Inside margin: [\d.]+ in, to clear the frame\./s);
     await window.click('#export');
     await window.waitForFunction(() => /^Saved /.test(document.getElementById('step').textContent));
     const framed = readPdf(fs.readFileSync(saved));
@@ -1221,7 +1228,7 @@ async function appLink() {
     assert.deepEqual(await crowdedLabels(window, '#settings'), []);
     assert.deepEqual((await measureContrast(app, window)).failures, [], 'a drawing frame’s settings meet WCAG AA');
     await rebuild();
-    assert.match(await window.textContent('#build-summary'), /all 21 checks passed.*Inside margin: [\d.]+ in, to clear the frame\./s);
+    assert.match(await window.textContent('#build-summary'), /all 22 checks passed.*Inside margin: [\d.]+ in, to clear the frame\./s);
     fs.rmSync(saved, { force: true });
     await window.click('#export');
     await window.waitForFunction(() => /^Saved /.test(document.getElementById('step').textContent));
@@ -1262,7 +1269,7 @@ async function appLink() {
     assert.deepEqual(await crowdedLabels(window, '#settings'), []);
     assert.deepEqual((await measureContrast(app, window)).failures, [], 'the ornaments’ settings meet WCAG AA');
     await rebuild();
-    assert.match(await window.textContent('#build-summary'), /all 21 checks passed/);
+    assert.match(await window.textContent('#build-summary'), /all 22 checks passed/);
     for (const box of ['scene-art', 'opener-art', 'part-art']) await window.click(`#${box}-use`);
     await window.waitForFunction(async () => {
       const s = (await window.rtPress.getState()).settings;

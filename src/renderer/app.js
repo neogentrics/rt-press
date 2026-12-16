@@ -473,6 +473,8 @@ function showBook() {
   $('empty-chapters').hidden = !empty.length;
   if (empty.length) set('empty-chapters-text', `Chapters with no words: ${empty.length}. The notes from the import name them.`);
   $('empty').hidden = state.hasBook;
+  $('file-author').hidden = !state.report?.fileAuthor || Boolean(state.details.author);
+  set('file-author-name', state.report?.fileAuthor ?? '');
   syncControls();
 }
 
@@ -639,7 +641,7 @@ function refresh(next) {
 // Bringing a book in, from a folder of chapters or from one file. Where it would undo work done here, Press asks first.
 const ASKING = {
   corrections: ['Replace your corrections?', 'You have corrected this book here. Bringing it in again takes the words as the file has them. The pages you added stay.', 'Replace'],
-  another: ['Replace this book?', 'This is a different book. The pages you wrote and the words you corrected in the book that is here will be gone. Your files are not changed.', 'Replace'],
+  another: ['Replace this book?', 'This is a different book. It takes the place of the book that is open: that book’s pages, pictures, cover and choices in RT Press will be gone. Your files are not changed.', 'Replace'],
 };
 
 function confirmReplace(kind) {
@@ -708,12 +710,35 @@ function finishBringIn(result) {
   showBrought(result);
 }
 
+// A file whose chapters could be either of two heading levels: the person says which. Answers the level, or null.
+function chooseHeadings(levels) {
+  return new Promise((resolve) => {
+    let answer = null;
+    const choices = levels.map(({ level, count, first }) => h('button', { type: 'button', class: 'choice', 'data-level': String(level), onclick: () => {
+      answer = level;
+      dialog.close();
+    } }, h('strong', null, `Heading ${level}`), ' ', h('span', null, `Headings: ${count}. The first:`), ' ', h('span', { translate: 'no' }, first)));
+    const no = h('button', { type: 'button', id: 'headings-no' }, 'Cancel');
+    const dialog = openDialog({
+      id: 'headings', labelledby: 'headings-title', className: 'small', onClose: () => resolve(answer),
+      children: [h('h2', { id: 'headings-title' }, 'Which headings are your chapters?'), h('p', null, 'This file has two sizes of heading that could be the chapters. Headings above the ones you choose become Parts.'), h('div', { class: 'actions stack' }, choices, no)],
+    });
+    no.addEventListener('click', () => dialog.close());
+  });
+}
+
 async function bringIn(ask) {
   let result = await ask(false);
   if (result.locked) return openLockedBook(result.locked);
+  let level = null;
+  if (result.confirm === 'headings') {
+    level = await chooseHeadings(result.levels);
+    if (!level) return;
+    result = await ask(false, level);
+  }
   if (result.confirm) {
     if (!(await confirmReplace(result.confirm))) return;
-    result = await ask(true);
+    result = await ask(true, level);
   }
   if (result.error) {
     set('step', result.error);
@@ -746,7 +771,7 @@ async function leaveOutEmpty() {
 }
 
 const importChapters = () => bringIn((confirmed) => window.rtPress.importChapters(confirmed));
-const openBook = () => bringIn((confirmed) => window.rtPress.openBookFile(confirmed));
+const openBook = () => bringIn((confirmed, level) => window.rtPress.openBookFile(confirmed, level));
 
 // After the book came in again: what changed on the pages since the build before.
 function showRefresh(change) {
@@ -790,6 +815,7 @@ async function saveDetails() {
   state = await window.rtPress.setDetails({ title: $('title').value, subtitle: $('subtitle').value, author: $('author').value });
   state.build = previous ? { ...previous, stale: true } : null;
   set('header-title', state.details.title);
+  $('file-author').hidden = !state.report?.fileAuthor || Boolean(state.details.author);
   syncControls();
   schedulePreview();
 }
@@ -937,6 +963,14 @@ function wire() {
     $(place.button).addEventListener('click', () => chooseDrawing(place.slot));
   }
   $('leave-out-empty').addEventListener('click', leaveOutEmpty);
+  $('file-author-use').addEventListener('click', () => {
+    $('author').value = state.report?.fileAuthor ?? '';
+    saveDetails();
+  });
+  window.addEventListener('beforeunload', (event) => {
+    const editor = $('page-editor');
+    if (editor?.open && editor.dataset.dirty) event.preventDefault();
+  });
   $('book-theme').addEventListener('change', () => chooseBookTheme($('book-theme').value));
   $('theme-save').addEventListener('click', saveTheme);
   $('theme-delete').addEventListener('click', deleteTheme);

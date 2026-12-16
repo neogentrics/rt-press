@@ -1319,3 +1319,12 @@ body[data-view='cover'] #preview,
 body[data-view='cover'] #empty {
   display: none;
 }
+
+/* Answers to a question, one under another. */
+.actions.stack {
+  flex-direction: column;
+  align-items: stretch;
+}
+.actions.stack .choice {
+  text-align: start;
+}

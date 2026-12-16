@@ -106,8 +106,11 @@ test('another book takes the place of this one, asking first if work here would 
   s.openFile(markdown('a.md', '# A\n\nWords.\n'));
   s.setSettings({ ...s.settings, pin_pages: 128, body_pt: 13 });
   s.setKept('Words.', true);
-  // With nothing written here, another book simply comes in.
-  let next = s.openFile(markdown('b.md', '# B\n\nOther words.\n'));
+  // Even with nothing written here, what was set here would go, so another book is never taken in unasked.
+  const b = markdown('b.md', '# B\n\nOther words.\n');
+  assert.deepEqual(s.openFile(b), { confirm: 'another' });
+  assert.deepEqual([s.state().chapters[0].title, s.settings.pin_pages, s.keep], ['A', 128, ['Words.']], 'asking changes nothing');
+  let next = s.openFile(b, { confirmed: true });
   assert.deepEqual([next.confirm, next.refreshed, next.keepList, next.settings.pin_pages, next.settings.body_pt], [undefined, false, [], null, 13]);
   const added = s.addPage('note');
   s.editPage(added.page, { text: 'Mine.' });
