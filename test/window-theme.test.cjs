@@ -122,7 +122,7 @@ test('what Press carries in src/theme matches its lock and defines the looks and
   assert.notEqual(read.state, 'refused', read.reason);
 });
 
-test('Press carries every theme the suite\'s list names, all four looks and the colour-safe colours, as they were tagged', () => {
+test('Press carries every theme the suite\'s list names, all nine looks and the colour-safe colours, as they were tagged', () => {
   const read = readSharedTheme(FOLDER);
   assert.deepEqual([read.state, read.source], ['ready', 'neogentrics/recon-theme'], read.reason);
   assert.match(read.tag, /^v\d+\.\d+\.\d+$/);
@@ -130,7 +130,7 @@ test('Press carries every theme the suite\'s list names, all four looks and the 
   assert.deepEqual(read.themes.map((t) => t.id), list.themes.map((t) => t.id));
   assert.deepEqual(read.groups, list.groups);
   assert.ok(read.themes.length >= 26);
-  assert.deepEqual(read.looks.map((l) => l.id), ['solid', 'metallic', 'glass', 'crystal']);
+  assert.deepEqual(read.looks.map((l) => l.id), ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']);
   assert.equal(read.colorSafe, true);
   // Every theme name RT Press 1.0 could have saved still means the same theme, so no saved settings need moving.
   for (const saved of ['light', 'sepia', 'mist', 'dark', 'forest', 'dusk', 'blue', 'red', 'yellow', 'contrast']) assert.equal(resolveTheme(saved, read.themes), saved);

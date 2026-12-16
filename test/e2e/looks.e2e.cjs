@@ -60,7 +60,7 @@ async function main() {
       await command(window, 'look-solid');
       await settle(2800);
       const solid = await surfaces();
-      for (const look of ['metallic', 'glass', 'crystal']) {
+      for (const look of ['metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']) {
         await command(window, `look-${look}`);
         await settle(2800);
         const drawn = await surfaces();
