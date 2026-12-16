@@ -66,6 +66,30 @@ release's number is fixed when it ships, in the order the work is done, not by w
    other format, the suite's remaining links, then the platforms after KDP: Lulu (2.x), IngramSpark (3.x), Barnes & Noble Press
    (4.x), Google Play Books (5.x).
 
+### Print formatting options
+
+Wishes for how a finished book is set (16 December 2026), sorted against the code of 1.3.0. Every one is an option or a preset,
+never forced: authors differ. Numbers are the planned order; a release's number is fixed when it ships.
+
+| Wish | In 1.3.0 | What is left | Planned |
+|---|---|---|:-:|
+| Never overwrite an earlier output | Missing | Save each PDF, EPUB and cover as a new version, so layouts can be compared and gone back to | 1.6 |
+| Italics exactly as in the source | Partly: the source's italics are kept | In-story documents are always set italic, and most themes italicise subtitles; nothing should be italic unless the source or the author says so | 1.6 |
+| Body text size floor | Partly: body size is a setting, 8 to 18 pt | A floor the author sets; tuning goes up, never below it | 1.6 |
+| Store previewer warnings explained | Partly: links are already taken out of print PDFs | Say in the checks what a previewer is likely to flag and why, starting with full-page border images read as outside the margins | 1.6 |
+| A closing "To Be Continued..." line | Missing | An optional centred line after the last paragraph | 1.6 |
+| Blank last page, even count, pinned page count | **Exists** | Nothing | |
+| In-story documents set apart, not full-page screens | **Exists** | Nothing beyond the italics above | |
+| Chapter and title starts | Partly: right-hand pages, on or off | Right, left or either. Right-to-left binding stays under Later | 1.7 |
+| Scene breaks, shifts and time marks | Partly: scene-break ornament, as text or a drawing | A small-caps marker line for point-of-view or frame shifts, and space above mid-chapter time marks | 1.7 |
+| "Now Available / Coming Soon" back matter | Partly: Also By and a preview page, per book, never auto-updated | A page of that kind, offered by name | 1.7 |
+| A themed interior | Partly: separate title, subtitle and body fonts, frames, ornaments, Part frames | Accent colours per book theme, a full-page picture that belongs to a Part, drop caps only with a suitable font | 1.8 |
+| A publisher mark on the page frame | Missing | The author's own image at the bottom of the frame, with page numbers kept off it | 1.8 |
+| Interior art in black and white and in colour | Missing | A black-and-white version for print and a colour one for colour print and the ebook | 1.8 |
+| Cover presets | Missing | Optional starting looks: a place rather than people or weapons, dusk or night with one light source, silver lettering or gold | 1.9 |
+
+What to try by hand, feature by feature, is in [the test list](docs/testing/press-test-plan.md).
+
 RT Press is the most-needed app after RT Story Tracker, ahead of RT Author Desk (the owner's priority, 11 December 2026).
 
 **Link all starting Press (the hub's decision, 11 December 2026).** RT Story Tracker will start an app with `--link-all=<its app id>` (the exact form is being confirmed with it). When Press is started with that flag and App Link's switch is off, it shows one dialog, "Turn on App Link and link with *app*?", with *Turn on and link* and *Not now*; the listener starts only after the person's click. No flag means no dialog and no listener. The handling is copied from RT Audio Studio's, already merged. When someone links from the other side with the switch off, the message stays "turn it on in Press first".
