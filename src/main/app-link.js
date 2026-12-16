@@ -4,7 +4,8 @@
 // Electron so that tests can run it with made-up apps. It does not use Electron: the caller gives it somewhere to keep keys, a way
 // to ask the person, and a short line about what the app is doing.
 //
-// Press takes no documents yet (that is v1.7), so `hello` says it accepts none, and `open_document` is a method it doesn't have.
+// Press takes one kind of document: a book, as an .rtbook file on this computer, sent by a linked app (`open_document` with a path).
+// It never takes the text itself, and never a path to another computer. The caller says what opening means: it asks the person first.
 // Nothing here listens until the caller starts it, which it does only while the person has the Preferences switch on.
 const crypto = require('node:crypto');
 const fs = require('node:fs');
@@ -19,7 +20,9 @@ const PROTOCOL = 1;
 const MIN_PROTOCOL = 1;
 const APP_ID = 'rt-press';
 const APP_NAME = 'RT Press';
-const ACCEPTS = [];
+const ACCEPTS = ['rtbook'];
+// The refusals a caller's `open` may give, by the code other apps act on. Anything else it throws is only "failed".
+const OPEN_REFUSALS = ['bad_request', 'not_allowed', 'not_found', 'declined', 'busy', 'failed'];
 const MAX_LINE = 8 * 1024 * 1024;
 const ASK_MS = 120000;
 const CALL_MS = 5000;
@@ -116,10 +119,11 @@ class AppLink {
   // keep a key. safe() says whether there is. ask({ id, name }) resolves true or false. status() says what the app is doing, as
   // { state, line }.
   // askMs is how long to wait for an answer; only a test changes it.
-  constructor({ folder, dataDir, version, load, save, safe, ask, status = null, platform = process.platform, id = APP_ID, name = APP_NAME, askMs = ASK_MS }) {
-    Object.assign(this, { folder, dataDir, version, load, save, safe, ask, status, platform, id, name, askMs });
+  constructor({ folder, dataDir, version, load, save, safe, ask, open = null, status = null, platform = process.platform, id = APP_ID, name = APP_NAME, askMs = ASK_MS }) {
+    Object.assign(this, { folder, dataDir, version, load, save, safe, ask, open, status, platform, id, name, askMs });
     this.server = null;
     this.asking = false;
+    this.opening = false;
     this.declined = new Map();
     this.file = path.join(folder, `${id}.json`);
   }
@@ -196,6 +200,7 @@ class AppLink {
     if (method === 'pair') return this.pairRequest(params);
     if (method === 'unlink') return this.unlinkRequest(params);
     if (method === 'status') return this.statusRequest(params);
+    if (method === 'open_document') return this.openDocumentRequest(params);
     throw new LinkError('unknown_method', `${this.name} doesn’t have that method.`);
   }
 
@@ -246,6 +251,37 @@ class AppLink {
     const state = STATES.includes(answer?.state) ? answer.state : 'idle';
     const line = state === 'idle' ? '' : cleanName(answer?.line, '');
     return line ? { state, line } : { state };
+  }
+
+  // A linked app sends a book. Only a path on this computer is taken: the book itself never comes over the link. The caller's `open`
+  // does the rest, which includes asking the person; it gets a `late` flag that is set if this stops waiting, so that a yes given
+  // after the other app has been told it timed out does nothing.
+  async openDocumentRequest(params) {
+    const from = this.caller(params);
+    if (typeof params.path !== 'string' || !params.path) {
+      if (typeof params.text === 'string') throw new LinkError('not_allowed', `${this.name} takes a book as a file, not as text.`);
+      throw new LinkError('bad_request', 'Give the path of the book file.');
+    }
+    if (!this.open) throw new LinkError('unknown_method', `${this.name} doesn’t have that method.`);
+    if (this.opening) throw new LinkError('busy', `${this.name} is already asking about a book.`);
+    this.opening = true;
+    const sent = { late: false };
+    let timer;
+    try {
+      const answer = await Promise.race([
+        Promise.resolve().then(() => this.open({ from: { id: from.id, name: cleanName(from.name, from.id) }, path: params.path, sent })),
+        new Promise((resolve) => { timer = setTimeout(() => { sent.late = true; resolve('timed_out'); }, this.askMs); }),
+      ]);
+      if (answer === 'timed_out') throw new LinkError('timed_out', 'Nobody answered.');
+      return { opened: answer === true };
+    } catch (error) {
+      if (error instanceof LinkError) throw error;
+      if (OPEN_REFUSALS.includes(error?.code) && typeof error.message === 'string') throw new LinkError(error.code, cleanName(error.message, 'That book couldn’t be opened.'));
+      throw new LinkError('failed', `${this.name} couldn’t open that book.`);
+    } finally {
+      clearTimeout(timer);
+      this.opening = false;
+    }
   }
 
   unlinkRequest(params) {

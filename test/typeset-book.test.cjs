@@ -116,3 +116,16 @@ test('an outside page number puts it on the outside edge', () => {
   assert.match(source, /if calc\.odd\(here\(\)\.page\(\)\) \{ right \} else \{ left \}/);
   assert.doesNotMatch(generateTypst({ book: fakeBook(), theme: fakeTheme }).source, /calc\.odd\(here\(\)\.page\(\)\) \{ right/);
 });
+
+test('an in-story document is set in the document look, and an ordinary quotation in the book\'s own type', () => {
+  const italicTheme = { ...fakeTheme, document: { ...withDefaults(fakeTheme).document, italic: true } };
+  const asBlock = (extra) => {
+    const book = fakeBook();
+    book.sections[0].document.content.push({ type: 'document', ...extra, content: [paragraph(1)] });
+    return generateTypst({ book, theme: italicTheme }).source;
+  };
+  const styles = (source) => [...source.matchAll(/set text\(style: "(italic|normal)"\)/g)].map((m) => m[1]);
+  assert.ok(styles(asBlock({})).includes('italic'), 'an in-story document keeps the theme\'s italic');
+  assert.deepEqual(styles(asBlock({ quote: true })).filter((s) => s === 'italic'), [], 'a quotation is upright');
+  assert.ok(styles(asBlock({ quote: true })).includes('normal'));
+});

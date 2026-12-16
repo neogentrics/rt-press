@@ -384,6 +384,300 @@ async function linkAll() {
 
 // App Link and the Apps panel, with a made-up app of the suite beside the real one: off until the switch is ticked, then the person
 // answers when another app asks, and asks another app, and a link survives the app being closed and opened again.
+// A book sent from RT Story Tracker, played by scripts/play-story-tracker.cjs: by start-up path, by a second start, and over App Link.
+async function sentBook() {
+  if (packaged) return;
+  const { spawn } = require('node:child_process');
+  const { writeMadeUp } = require('../../scripts/play-story-tracker.cjs');
+  const folder = path.join(base, 'sent-book');
+  fs.mkdirSync(folder, { recursive: true });
+  const log = path.join(folder, 'questions.log');
+  const questions = () => (fs.existsSync(log) ? fs.readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : []);
+  const environment = (answer, profileName) => ({ RTPRESS_USER_DATA: path.join(folder, profileName), RTPRESS_TEST_VAULT: 'memory', RTPRESS_TEST_LINK_ANSWER: 'link', RTPRESS_TEST_OPEN_ANSWER: answer, RTPRESS_TEST_OPEN_LOG: log, RTPRESS_TEST_REPLACE_ANSWER: 'replace' });
+  const make = (name, options = {}) => writeMadeUp(path.join(folder, name), options);
+  const waitFor = async (check, what) => {
+    for (let tries = 0; tries < 150; tries += 1) {
+      if (await check()) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.fail(`never: ${what}`);
+  };
+  const settle = (ms = 1500) => new Promise((resolve) => setTimeout(resolve, ms));
+  const open = async (answer, profileName, argv = []) => {
+    const app = await launch(environment(answer, profileName), argv);
+    const { window, errors } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    return { app, window, errors };
+  };
+  const chapters = (window) => window.locator('#chapters li').count();
+  fs.rmSync(log, { force: true });
+
+  // 1. Started with the path as the only argument, and the person says Not now: the file stays, nothing is opened, and the question
+  //    named the book by its title with the control characters cleaned off.
+  const first = make('first.rtbook', { title: 'The \u0007Made‮-Up Orchard', id: 'sent-1' });
+  let { app, window } = await open('decline', 'p1', [first]);
+  try {
+    await waitFor(() => questions().length === 1, 'the question about the book');
+    assert.equal(questions()[0].message, 'Open “The Made-Up Orchard” in RT Press?');
+    assert.deepEqual(questions()[0].buttons, ['Open', 'Not now']);
+    assert.match(questions()[0].detail, /deletes the \.rtbook file/);
+    await settle();
+    assert.equal(await chapters(window), 0, 'Not now opens nothing');
+    assert.equal(fs.existsSync(first), true, 'Not now leaves the file');
+  } finally {
+    await app.close();
+  }
+
+  // 2. The same start, and Open: the book is in the project, the file is deleted, and the window says so.
+  ({ app, window } = await open('open', 'p2', [first]));
+  try {
+    await window.waitForSelector('#chapters li');
+    assert.equal(await window.inputValue('#title'), 'The Made\u202e-Up Orchard');
+    await waitFor(() => !fs.existsSync(first), 'the file deleted once the book was saved');
+    await textIs(window, '#step', /The \.rtbook file was deleted/);
+
+    // 3. A second start while this one is open hands it the path of another book; it is asked and taken the same way.
+    const second = make('second.rtbook', { title: 'A Second Made-Up Book', id: 'sent-2' });
+    const { ELECTRON_RUN_AS_NODE: _unused, ...plainEnv } = process.env;
+    void _unused;
+    const child = spawn(require('electron'), [root, ...(process.platform === 'linux' ? ['--no-sandbox'] : []), second], { env: { ...plainEnv, NMR_LINK_DIR: shared, ...environment('open', 'p2') }, stdio: 'ignore' });
+    await new Promise((resolve) => child.on('exit', resolve));
+    await waitFor(() => questions().some((q) => q.message === 'Open “A Second Made-Up Book” in RT Press?'), 'the second book asked about');
+    await waitFor(() => !fs.existsSync(second), 'the second file deleted');
+    await window.waitForFunction(() => document.getElementById('title').value === 'A Second Made-Up Book');
+  } finally {
+    await app.close();
+  }
+
+  // 4. Over App Link: linked, then open_document with a path. Open answers opened, Not now answers not opened, and the file stays.
+  ({ app, window } = await open('open', 'p3'));
+  try {
+    await command(window, 'preferences');
+    await visible(window, '#preferences[open]');
+    await window.click('#prefs-tab-link');
+    await window.check('#pref-link');
+    const presence = path.join(shared, 'rt-press.json');
+    await waitFor(() => fs.existsSync(presence), 'listening');
+    await window.click('#prefs-done');
+    await gone(window, '#preferences');
+    const endpoint = JSON.parse(fs.readFileSync(presence, 'utf8')).endpoint;
+    assert.deepEqual((await call(endpoint, 'hello', {})).accepts, ['rtbook']);
+    const { key } = await call(endpoint, 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker' });
+    const send = (params) => call(endpoint, 'open_document', { app: 'rt-story-tracker', key, ...params }, 20000).then((r) => r, (e) => ({ code: e.code }));
+    // Refusals first: each one leaves everything as it was.
+    const locked = path.join(folder, 'locked.rtbook');
+    fs.writeFileSync(locked, Buffer.concat([Buffer.from('RTBK'), Buffer.alloc(64)]));
+    assert.deepEqual(await send({ path: '//server/share/a.rtbook' }), { code: 'not_allowed' });
+    assert.deepEqual(await send({ path: 'relative.rtbook' }), { code: 'not_allowed' });
+    assert.deepEqual(await send({ path: path.join(folder, 'missing.rtbook') }), { code: 'not_found' });
+    assert.deepEqual(await send({ path: locked }), { code: 'failed' });
+    assert.deepEqual(await send({ text: 'a whole book' }), { code: 'not_allowed' });
+    assert.deepEqual(await send({}), { code: 'bad_request' });
+    assert.equal(await chapters(window), 0);
+    const linkedBook = make('linked.rtbook', { title: 'Sent Over The Link', id: 'sent-3' });
+    assert.deepEqual(await send({ path: linkedBook, name: 'Sent Over The Link' }), { opened: true });
+    assert.equal(await window.inputValue('#title'), 'Sent Over The Link');
+    assert.equal(fs.existsSync(linkedBook), false, 'deleted once saved');
+    const ask = questions().at(-1);
+    assert.equal(ask.message, 'Open “Sent Over The Link” in RT Press?');
+    assert.match(ask.detail, /^RT Story Tracker sent this book\./);
+    assert.equal(ask.defaultId, 1, 'Not now is the default for a book sent over the link');
+  } finally {
+    await app.close();
+  }
+  ({ app, window } = await open('decline', 'p3'));
+  try {
+    const presence = path.join(shared, 'rt-press.json');
+    await waitFor(() => fs.existsSync(presence), 'listening again');
+    const endpoint = JSON.parse(fs.readFileSync(presence, 'utf8')).endpoint;
+    const kept = make('kept.rtbook', { title: 'Not Now Book', id: 'sent-4' });
+    // The link was made in memory only, so it is made again.
+    const { key } = await call(endpoint, 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker' });
+    assert.deepEqual(await call(endpoint, 'open_document', { app: 'rt-story-tracker', key, path: kept }, 20000), { opened: false });
+    assert.equal(fs.existsSync(kept), true, 'Not now leaves the file');
+    assert.notEqual(await window.inputValue('#title'), 'Not Now Book');
+  } finally {
+    await app.close();
+  }
+}
+
+// The Cover tab: the spine from the book's pages, the words and the ISBN, a picture, the made cover with its checks and its picture,
+// the cover out of date when something changes, the files saved, and the same in another language.
+async function coverTab() {
+  if (packaged) return;
+  const { grey } = require('../helpers/png.cjs');
+  const folder = path.join(base, 'cover-tab');
+  fs.mkdirSync(folder, { recursive: true });
+  const art = path.join(folder, 'wrap.png');
+  const choice = path.join(folder, 'choice.txt');
+  const saved = path.join(folder, 'saved.pdf');
+  fs.writeFileSync(art, grey(900, 600));
+  fs.writeFileSync(choice, art);
+  const app = await launch({ RTPRESS_USER_DATA: path.join(folder, 'profile'), RTPRESS_TEST_PICK_FOLDER: madeUpChapters(), RTPRESS_TEST_PICK_COVER_ART: choice, RTPRESS_TEST_SAVE_PATH: saved });
+  try {
+    const { window, errors } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    await window.click('#import');
+    await window.waitForSelector('#chapters li');
+    await window.fill('#title', 'The Made-Up Orchard');
+    await window.fill('#author', 'A. Grower');
+    await window.press('#author', 'Tab');
+
+    // The tab takes the main area, and gives it back.
+    await window.click('#tab-cover');
+    await visible(window, '#cover-view');
+    assert.equal(await window.getAttribute('body', 'data-view'), 'cover');
+    assert.equal(await window.isVisible('#preview'), false);
+    assert.match(await window.textContent('#cover-spine'), /follows the book’s page count/);
+    assert.equal(await window.isDisabled('#cover-export'), true);
+
+    // Before the book is built the page count is the author's.
+    await window.fill('#cover-pages', '300');
+    await window.press('#cover-pages', 'Tab');
+    await textIs(window, '#cover-spine', /0\.\d+ in wide for 300 pages, the count you gave/);
+    await window.fill('#cover-blurb', 'A made-up orchard, a made-up fox.\n\nA second paragraph on the back.');
+    await window.press('#cover-blurb', 'Tab');
+    await window.fill('#cover-isbn', '978-3-16-148410-0');
+    await window.press('#cover-isbn', 'Tab');
+    await window.click('#cover-make');
+    await window.waitForFunction(() => document.querySelectorAll('#cover-checks li').length > 5, null, { timeout: 120000 });
+    assert.match(await window.textContent('#cover-summary'), /passed every check/);
+    await window.waitForFunction(() => { const img = document.getElementById('cover-picture'); return !img.hidden && img.naturalWidth > 100; });
+    const shape = await window.evaluate(() => { const img = document.getElementById('cover-picture'); return img.naturalWidth / img.naturalHeight; });
+    assert.ok(Math.abs(shape - (13 / 9.25)) < 0.05, `the picture is the shape of the wrap: ${shape}`);
+    assert.equal(await window.isDisabled('#cover-export'), false);
+    assert.equal(await window.locator('#cover-checks li.fail').count(), 0);
+
+    // A change makes the cover out of date, and out of date it can't be saved.
+    await window.fill('#cover-blurb', 'Another set of words.');
+    await window.press('#cover-blurb', 'Tab');
+    await textIs(window, '#cover-summary', /make the cover again/);
+    assert.equal(await window.isDisabled('#cover-export'), true);
+
+    // A picture that is too small for the wrap fails its check, and says how sharp it is.
+    await window.selectOption('#cover-art-mode', 'full');
+    await window.click('#cover-art-full-choose');
+    await textIs(window, '#cover-art-full-name', /wrap\.png \(900 × 600 px\)/);
+    await window.click('#cover-make');
+    await window.waitForSelector('#cover-checks li.fail[data-check="art-wrap-ppi"]', { timeout: 120000 });
+    assert.match(await window.textContent('#cover-summary'), /1 check did not pass/);
+    assert.equal(await window.isDisabled('#cover-export'), true);
+    await window.click('#cover-art-full-remove');
+    await window.selectOption('#cover-art-mode', 'none');
+    await window.click('#cover-make');
+    await textIs(window, '#cover-summary', /passed every check/);
+    await window.waitForFunction(() => !document.getElementById('cover-export').disabled);
+
+    // The cover is saved as a PDF, and so is the template.
+    await window.click('#cover-export');
+    await textIs(window, '#step', /Saved .* MB to /);
+    assert.equal(fs.readFileSync(saved).subarray(0, 5).toString(), '%PDF-');
+    fs.rmSync(saved);
+    await window.click('#cover-template');
+    for (let tries = 0; tries < 150 && !fs.existsSync(saved); tries += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(fs.readFileSync(saved).subarray(0, 5).toString(), '%PDF-');
+
+    // Building the book makes the spine follow it, and says where the spine was built for another count.
+    await window.click('#tab-book');
+    assert.equal(await window.getAttribute('body', 'data-view'), 'book');
+    await window.click('#build');
+    await window.waitForSelector('#results:not([hidden])');
+    await window.waitForFunction(() => !document.getElementById('export').disabled, null, { timeout: 120000 });
+    await window.click('#tab-cover');
+    await visible(window, '#cover-spine-moved');
+    assert.match(await window.textContent('#cover-spine'), /the book as last built/);
+    assert.match(await window.textContent('#cover-spine-moved'), /The book is now \d+ pages, not 300/);
+    assert.equal(await window.isVisible('#cover-pages-row'), false);
+
+    // A hardcover has no case wrap yet, and the tab says so.
+    await interiorTab(window);
+    await window.selectOption('#format', 'hardcover');
+    await window.click('#tab-cover');
+    await visible(window, '#cover-unsupported');
+    assert.equal(await window.isDisabled('#cover-make'), true);
+    assert.deepEqual(await unnamed(window), []);
+    assert.deepEqual(errors, []);
+  } finally {
+    await app.close();
+  }
+}
+
+// A picture page: chosen from a file, put in the list, set on a left-hand page, given another picture, built and checked, and taken
+// out again.
+async function artPage() {
+  if (packaged) return;
+  const { grey } = require('../helpers/png.cjs');
+  const folder = path.join(base, 'art-page');
+  fs.mkdirSync(folder, { recursive: true });
+  const art = path.join(folder, 'The Old Map.png');
+  const other = path.join(folder, 'Another.png');
+  const choice = path.join(folder, 'choice.txt');
+  fs.writeFileSync(art, grey(2000, 3000));
+  fs.writeFileSync(other, grey(2100, 3100));
+  fs.writeFileSync(choice, art);
+  const app = await launch({ RTPRESS_USER_DATA: path.join(folder, 'profile'), RTPRESS_TEST_PICK_FOLDER: madeUpChapters(), RTPRESS_TEST_PICK_COVER_ART: choice });
+  try {
+    const { window, errors } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    await window.click('#import');
+    await window.waitForSelector('#chapters li');
+    await window.fill('#title', 'The Made-Up Orchard');
+    await window.fill('#author', 'A. Grower');
+    await window.press('#author', 'Tab');
+    await bookTab(window);
+    await window.click('#pages-open');
+    await visible(window, '#pages');
+    const rows = () => window.$$eval('#pages-list li', (all) => all.map((li) => li.dataset.kind));
+    const before = (await rows()).length;
+
+    // Adding one takes the picture first, and opens the page to be named and placed.
+    await window.selectOption('#page-kind', 'art');
+    await window.click('#page-add');
+    await visible(window, '#page-editor');
+    assert.equal(await window.inputValue('#edit-title'), 'The Old Map');
+    assert.match(await window.textContent('#edit-picture-name'), /The Old Map\.png \(2000 × 3000 px\)/);
+    assert.equal(await window.inputValue('#edit-fit'), 'bleed');
+    assert.equal(await window.inputValue('#edit-side'), 'right');
+    assert.deepEqual(await unnamed(window), []);
+    await window.fill('#edit-title', 'The valley');
+    await window.selectOption('#edit-side', 'left');
+    await window.click('#edit-save');
+    await gone(window, '#page-editor');
+    assert.equal((await rows()).length, before + 1);
+    assert.ok((await rows()).includes('art'));
+    await window.waitForFunction(() => [...document.querySelectorAll('#pages-list li')].some((li) => li.dataset.kind === 'art' && /The valley/.test(li.textContent)));
+
+    // Another picture can be chosen for the same page, and its size is shown.
+    fs.writeFileSync(choice, other);
+    await window.click('#pages-list li[data-kind="art"] .page-edit');
+    await visible(window, '#page-editor');
+    assert.equal(await window.inputValue('#edit-side'), 'left');
+    await window.click('#edit-picture');
+    await textIs(window, '#edit-picture-name', /Another\.png \(2100 × 3100 px\)/);
+    await window.click('#edit-cancel');
+    await gone(window, '#page-editor');
+    await window.click('#pages-done');
+    await gone(window, '#pages');
+
+    // Built, the book has the picture on a left-hand page, and every check holds.
+    await window.click('#build');
+    await window.waitForSelector('#results:not([hidden])');
+    await window.waitForFunction(() => !document.getElementById('export').disabled, null, { timeout: 180000 });
+    assert.equal(await window.locator('#checks li.fail').count(), 0, 'no check fails with a picture page in the book');
+    assert.deepEqual(await unnamed(window), []);
+
+    // Taken out, the page and its picture go.
+    await window.click('#pages-open');
+    await visible(window, '#pages');
+    await window.click('#pages-list li[data-kind="art"] .page-remove');
+    await window.waitForFunction((n) => document.querySelectorAll('#pages-list li').length === n, before);
+    assert.deepEqual(errors, []);
+  } finally {
+    await app.close();
+  }
+}
+
+
 async function appLink() {
   const folder = path.join(base, 'app-link');
   fs.mkdirSync(folder, { recursive: true });
@@ -439,7 +733,7 @@ async function appLink() {
     await window.check('#pref-link');
     await waitFor(presence, 'the presence file');
     assert.equal(await window.getAttribute('#tb-apps .apps-dot', 'data-dot'), 'grey');
-    assert.deepEqual(await call(endpoint(), 'hello', {}), { protocol: 1, minProtocol: 1, app: 'rt-press', name: 'RT Press', version: pkg.version, accepts: [] });
+    assert.deepEqual(await call(endpoint(), 'hello', {}), { protocol: 1, minProtocol: 1, app: 'rt-press', name: 'RT Press', version: pkg.version, accepts: ['rtbook'] });
     await window.click('#prefs-done');
     await gone(window, '#preferences');
   } finally {
@@ -538,7 +832,7 @@ async function appLink() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onAppearance',
+      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');
@@ -1358,6 +1652,9 @@ async function appLink() {
     await updateCard();
     await appLink();
     await linkAll();
+    await sentBook();
+    await coverTab();
+    await artPage();
   } finally {
     fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 });
     fs.rmSync(chapters, { recursive: true, force: true, maxRetries: 5 });

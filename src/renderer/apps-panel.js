@@ -75,7 +75,7 @@ export function createAppsPanel() {
   const node = h('div', { class: 'apps-panel' },
     h('p', { class: 'hint' }, 'The other Recon Towers apps. Finding one never links it: you link once, and answer in the app being asked.'),
     off,
-    h('p', { class: 'hint' }, 'A linked app can see a short line about what RT Press is doing. It can’t read your book, and RT Press takes no documents from it.'),
+    h('p', { class: 'hint' }, 'A linked app can see a short line about what RT Press is doing. It can’t read your book. It can send a book file, and RT Press asks you before it opens it.'),
     list,
     note,
     h('p', null, refresh));

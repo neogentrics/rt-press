@@ -41,7 +41,11 @@ A book from files can be corrected in [Pages and Their Order…](#do=book-pages)
 
 Its words stay as Story Tracker has them: change them there, send the book again, and open the new `.rtbook` file. Your design, your keep list and the pages you added are kept.
 
-**RT Press deletes an `.rtbook` file after reading it**, because the file holds your book unencrypted. The book is kept in RT Press's own encrypted project. A file RT Press can't read is left where it is.
+**Sending the book to RT Press.** RT Story Tracker's *Send to RT Press* opens the book here. If the two apps are linked (App Link, in [Preferences](#do=preferences)), it is sent directly. If they are not, RT Story Tracker starts RT Press with the file, and a second start hands the file to the RT Press that is already open. Double-clicking an `.rtbook` file does the same. Either way RT Press asks first, *Open “the book’s title” in RT Press?*, and nothing opens until you choose *Open*.
+
+**RT Press deletes an `.rtbook` file after reading it**, because the file holds your book unencrypted. It deletes it only once the book is saved in RT Press's own encrypted project, and tells you. If you choose *Not now*, or RT Press can't read the file (a locked file, one that is too big, or one that isn't on this computer), the file is left where it is.
+
+**Quotations and in-story documents.** A letter, a log or a sign that you mark in RT Story Tracker with its *In-story document* style is set as a document, indented and in the document look. Any other quotation is an ordinary indented quotation in the book's own type.
 
 ## Bringing a book in again
 

@@ -2,6 +2,7 @@
 // to, Help Center, tutorial, About, Preferences and updates). The menus live in the main process and send their commands here.
 import { openAbout } from './about.js';
 import { createAppearance } from './appearance.js';
+import { createCover } from './cover-ui.js';
 import { openCustomize } from './customize.js';
 import { turnsReport } from './turns-report.js';
 import { pageRanges } from '../shared/page-ranges.js';
@@ -220,6 +221,16 @@ function showBookThemes() {
   $('theme-delete').hidden = !chosen?.own;
 }
 
+// The Cover tab. A change to the cover is not a change to the interior, so what was built of the interior stays as it was.
+const cover = createCover({
+  getState: () => state,
+  taken: (next) => {
+    state = { ...next, build: state.build };
+    cover.show();
+  },
+  say: (text) => set('step', text),
+});
+
 // A change to the state that came from somewhere other than a build: what was built is now out of date.
 function takeState(next) {
   const previous = state.build;
@@ -227,6 +238,7 @@ function takeState(next) {
   state.build = previous ? { ...previous, stale: true } : null;
   showBook();
   showSettings();
+  cover.show();
   syncControls();
   if (previous) set('step', 'The settings changed. Build again to see the effect.');
   schedulePreview();
@@ -620,6 +632,7 @@ function refresh(next) {
   state = next;
   showBook();
   showSettings();
+  cover.show();
   showBuild(state.build);
 }
 
@@ -659,6 +672,11 @@ async function bringIn(ask) {
     return;
   }
   if (result.cancelled) return;
+  showBrought(result);
+}
+
+// After a book came in, from a folder or a file or from another app: show it, and say what happened to the file.
+function showBrought(result) {
   refresh(result.state);
   const said = [];
   if (result.refreshed) said.push('The book was brought in again. Your design and your own pages are kept. Build to see which pages moved.');
@@ -737,6 +755,9 @@ async function build() {
   try {
     const result = await window.rtPress.build();
     state.build = result;
+    // The spine follows the pages just built.
+    state.cover = (await window.rtPress.getState()).cover;
+    cover.show();
     showBuild(result);
     set('step', '');
   } catch (error) {
@@ -843,6 +864,7 @@ function wire() {
   $('import-empty').addEventListener('click', () => run('import-chapters'));
   $('open-empty').addEventListener('click', () => run('open-book'));
   wireSide();
+  cover.wire();
   // The pages are sized to the space they have, which needs their shape.
   for (const side of ['left', 'right']) {
     const img = $(`page-${side}`);
@@ -897,6 +919,9 @@ function wire() {
   window.rtPress.onUpdate(showUpdate);
   // App Link was turned on from outside the window (the person said yes to Link all's question): the icon and the panel catch up.
   window.rtPress.onLinkChanged(() => window.rtPress.linkStatus().then(announce).catch(() => {}));
+  window.rtPress.onBookSent((result) => showBrought(result));
+  // A book sent before this page was listening is told now.
+  window.rtPress.sentListening().then((result) => { if (result) showBrought(result); }).catch(() => {});
 }
 
 async function start() {

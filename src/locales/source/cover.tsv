@@ -1,0 +1,129 @@
+en	es	fr	de
+Cover	Cubierta	Couverture	Umschlag
+A hardcover’s case wrap comes in a later release of RT Press. The Cover tab sets a paperback’s wrap: change the Edition on the Interior tab to Paperback.	La cubierta de un libro de tapa dura llegará en una versión posterior de RT Press. La pestaña Cubierta compone la de un libro de tapa blanda: cambia la edición a Tapa blanda en la pestaña Interior.	La couverture d’un livre relié arrivera dans une version ultérieure de RT Press. L’onglet Couverture compose celle d’un livre broché : choisissez Broché comme édition dans l’onglet Intérieur.	Der Einband eines gebundenen Buchs folgt in einer späteren Version von RT Press. Der Reiter Umschlag setzt den Umschlag eines Taschenbuchs: Wähle im Reiter Innenteil als Ausgabe Taschenbuch.
+Page count for the spine	Número de páginas para el lomo	Nombre de pages pour le dos	Seitenzahl für den Buchrücken
+From the built book	Del libro ya creado	Du livre déjà construit	Aus dem erstellten Buch
+Words on the back	Texto de la contracubierta	Texte de la quatrième de couverture	Text für die Rückseite
+ISBN	ISBN	ISBN	ISBN
+978… (for the barcode)	978… (para el código de barras)	978… (pour le code-barres)	978… (für den Strichcode)
+Cover art	Ilustración de la cubierta	Illustration de couverture	Umschlagbild
+None: a colour and type	Ninguna: un color y texto	Aucune : une couleur et du texte	Keines: eine Farbe und Schrift
+One picture across the whole wrap	Una imagen para toda la cubierta desplegada	Une image sur toute la couverture dépliée	Ein Bild über den ganzen Umschlag
+A picture for the front and one for the back	Una imagen para la portada y otra para la contraportada	Une image pour la première de couverture et une pour la quatrième	Ein Bild für die Vorderseite und eines für die Rückseite
+Choose the wrap’s picture…	Elegir la imagen de toda la cubierta…	Choisir l’image de toute la couverture…	Bild für den ganzen Umschlag wählen …
+Choose the front’s picture…	Elegir la imagen de la portada…	Choisir l’image de la première de couverture…	Bild für die Vorderseite wählen …
+Choose the back’s picture…	Elegir la imagen de la contraportada…	Choisir l’image de la quatrième de couverture…	Bild für die Rückseite wählen …
+No picture is chosen for the front, so the book’s own cover from RT Story Tracker is used.	No se ha elegido imagen para la portada, así que se usa la cubierta del propio libro, de RT Story Tracker.	Aucune image n’est choisie pour la première de couverture : celle du livre, venue de RT Story Tracker, est utilisée.	Für die Vorderseite ist kein Bild gewählt, daher wird das Umschlagbild des Buchs aus RT Story Tracker verwendet.
+A PNG or JPEG, at 300 pixels to the inch or more at the size it is printed. Press shows how many it has.	Un PNG o JPEG de 300 píxeles por pulgada o más al tamaño impreso. Press indica cuántos tiene.	Un PNG ou JPEG de 300 pixels par pouce ou plus à la taille imprimée. Press indique combien il en a.	Ein PNG oder JPEG mit mindestens 300 Pixeln pro Zoll in der gedruckten Größe. Press zeigt, wie viele es sind.
+Colours and type	Colores y texto	Couleurs et texte	Farben und Schrift
+Type colour	Color del texto	Couleur du texte	Schriftfarbe
+The spine is the cover’s colour	El lomo tiene el color de la cubierta	Le dos a la couleur de la couverture	Der Buchrücken hat die Farbe des Umschlags
+Spine colour	Color del lomo	Couleur du dos	Farbe des Buchrückens
+Title (pt)	Título (pt)	Titre (pt)	Titel (pt)
+Subtitle (pt)	Subtítulo (pt)	Sous-titre (pt)	Untertitel (pt)
+Author (pt)	Autor (pt)	Auteur (pt)	Autor (pt)
+Back words (pt)	Texto trasero (pt)	Texte arrière (pt)	Rückseitentext (pt)
+Title and author on the spine	Título y autor en el lomo	Titre et auteur sur le dos	Titel und Autor auf dem Buchrücken
+Spine type (pt)	Texto del lomo (pt)	Texte du dos (pt)	Rückenschrift (pt)
+Make the cover	Crear la cubierta	Créer la couverture	Umschlag erstellen
+Save the cover…	Guardar la cubierta…	Enregistrer la couverture…	Umschlag speichern …
+Save a template for a cover artist…	Guardar una plantilla para un diseñador de cubiertas…	Enregistrer un gabarit pour un illustrateur de couverture…	Vorlage für Umschlaggestalter speichern …
+The cover	La cubierta	La couverture	Der Umschlag
+Cover checks	Comprobaciones de la cubierta	Vérifications de la couverture	Umschlagprüfungen
+The cover wrap: the back, the spine and the front	La cubierta desplegada: contraportada, lomo y portada	La couverture dépliée : quatrième, dos et première de couverture	Der ganze Umschlag: Rückseite, Buchrücken und Vorderseite
+The spine follows the book’s page count. Build the book, or give the page count below.	El lomo sigue el número de páginas del libro. Crea el libro o indica abajo el número de páginas.	Le dos suit le nombre de pages du livre. Construisez le livre ou indiquez ci-dessous le nombre de pages.	Der Buchrücken richtet sich nach der Seitenzahl des Buchs. Erstelle das Buch oder gib unten die Seitenzahl an.
+The spine is {0} in wide for {1} pages, the book as last built.	El lomo mide {0} pulg. de ancho para {1} páginas, según el libro como se creó la última vez.	Le dos mesure {0} po de large pour {1} pages, d’après le livre tel qu’il a été construit la dernière fois.	Der Buchrücken ist {0} Zoll breit für {1} Seiten, nach dem zuletzt erstellten Buch.
+The spine is {0} in wide for {1} pages, the count you gave.	El lomo mide {0} pulg. de ancho para {1} páginas, el número que indicaste.	Le dos mesure {0} po de large pour {1} pages, le nombre que vous avez indiqué.	Der Buchrücken ist {0} Zoll breit für {1} Seiten, nach der von dir angegebenen Zahl.
+The whole wrap is {0} × {1} in.	La cubierta completa mide {0} × {1} pulg.	La couverture dépliée mesure {0} × {1} po.	Der ganze Umschlag misst {0} × {1} Zoll.
+It is too narrow for type: KDP asks for 80 pages.	Es demasiado estrecho para texto: KDP pide 80 páginas.	Il est trop étroit pour du texte : KDP demande 80 pages.	Er ist zu schmal für Schrift: KDP verlangt 80 Seiten.
+The book is now {0} pages, not {1}: the spine is {2} in, not {3} in. Make the cover again.	El libro tiene ahora {0} páginas, no {1}: el lomo mide {2} pulg., no {3} pulg. Vuelve a crear la cubierta.	Le livre compte maintenant {0} pages, non {1} : le dos mesure {2} po, non {3} po. Créez de nouveau la couverture.	Das Buch hat jetzt {0} Seiten, nicht {1}: Der Buchrücken ist {2} Zoll breit, nicht {3} Zoll. Erstelle den Umschlag neu.
+Make the cover to see it, and its checks.	Crea la cubierta para verla, con sus comprobaciones.	Créez la couverture pour la voir, avec ses vérifications.	Erstelle den Umschlag, um ihn und seine Prüfungen zu sehen.
+The cover wrap is for a paperback.	La cubierta desplegada es para un libro de tapa blanda.	La couverture dépliée est pour un livre broché.	Der ganze Umschlag gilt für ein Taschenbuch.
+The cover could not be made.	No se pudo crear la cubierta.	La couverture n’a pas pu être créée.	Der Umschlag konnte nicht erstellt werden.
+The cover passed every check.	La cubierta superó todas las comprobaciones.	La couverture a réussi toutes les vérifications.	Der Umschlag hat alle Prüfungen bestanden.
+1 check did not pass.	1 comprobación no se superó.	1 vérification n’a pas réussi.	1 Prüfung wurde nicht bestanden.
+{0} checks did not pass.	{0} comprobaciones no se superaron.	{0} vérifications n’ont pas réussi.	{0} Prüfungen wurden nicht bestanden.
+{0} MB, {1} pages.	{0} MB, {1} páginas.	{0} Mo, {1} pages.	{0} MB, {1} Seiten.
+Something has changed since: make the cover again.	Algo ha cambiado desde entonces: vuelve a crear la cubierta.	Quelque chose a changé depuis : créez de nouveau la couverture.	Seitdem hat sich etwas geändert: Erstelle den Umschlag neu.
+The whole wrap at screen size: the back on the left, the spine, the front on the right.	La cubierta completa al tamaño de la pantalla: la contraportada a la izquierda, el lomo y la portada a la derecha.	La couverture entière à la taille de l’écran : la quatrième à gauche, le dos, la première de couverture à droite.	Der ganze Umschlag in Bildschirmgröße: links die Rückseite, dann der Buchrücken, rechts die Vorderseite.
+Making the cover…	Creando la cubierta…	Création de la couverture…	Umschlag wird erstellt …
+Saved {0}	Guardado en {0}	Enregistré dans {0}	Gespeichert unter {0}
+Choose a picture	Elegir una imagen	Choisir une image	Bild wählen
+Pictures	Imágenes	Images	Bilder
+Save the cover	Guardar la cubierta	Enregistrer la couverture	Umschlag speichern
+Save the cover template	Guardar la plantilla de la cubierta	Enregistrer le gabarit de couverture	Umschlagvorlage speichern
+There is nothing to change.	No hay nada que cambiar.	Il n’y a rien à modifier.	Es gibt nichts zu ändern.
+The page count is a whole number from 24 to 828.	El número de páginas es un número entero de 24 a 828.	Le nombre de pages est un nombre entier de 24 à 828.	Die Seitenzahl ist eine ganze Zahl von 24 bis 828.
+There is nowhere for that picture to go.	No hay dónde poner esa imagen.	Il n’y a pas d’emplacement pour cette image.	Für dieses Bild gibt es keinen Platz.
+A cover is already being made.	Ya se está creando una cubierta.	Une couverture est déjà en cours de création.	Ein Umschlag wird bereits erstellt.
+A hardcover’s case wrap comes in a later release of RT Press.	La cubierta de un libro de tapa dura llegará en una versión posterior de RT Press.	La couverture d’un livre relié arrivera dans une version ultérieure de RT Press.	Der Einband eines gebundenen Buchs folgt in einer späteren Version von RT Press.
+The spine needs the book’s page count. Build the book first, or give the number of pages in the Cover tab.	El lomo necesita el número de páginas del libro. Crea primero el libro o indica el número de páginas en la pestaña Cubierta.	Le dos a besoin du nombre de pages du livre. Construisez d’abord le livre ou indiquez le nombre de pages dans l’onglet Couverture.	Der Buchrücken braucht die Seitenzahl des Buchs. Erstelle zuerst das Buch oder gib die Seitenzahl im Reiter Umschlag an.
+There is no finished cover yet. Make the cover first.	Todavía no hay una cubierta terminada. Crea primero la cubierta.	Il n’y a pas encore de couverture terminée. Créez d’abord la couverture.	Es gibt noch keinen fertigen Umschlag. Erstelle zuerst den Umschlag.
+The cover did not pass: {0}	La cubierta no superó las comprobaciones: {0}	La couverture n’a pas réussi les vérifications : {0}	Der Umschlag hat die Prüfungen nicht bestanden: {0}
+The template picture could not be made.	No se pudo crear la imagen de la plantilla.	L’image du gabarit n’a pas pu être créée.	Das Vorlagenbild konnte nicht erstellt werden.
+The spine can’t be worked out: the page count or the paper is not known.	No se puede calcular el lomo: no se conoce el número de páginas o el papel.	Le dos ne peut pas être calculé : le nombre de pages ou le papier est inconnu.	Der Buchrücken lässt sich nicht berechnen: Seitenzahl oder Papier sind unbekannt.
+That picture is too large: 40 MB is the most.	Esa imagen es demasiado grande: el máximo son 40 MB.	Cette image est trop grande : 40 Mo au maximum.	Dieses Bild ist zu groß: Höchstens 40 MB sind erlaubt.
+That picture can’t be read.	No se puede leer esa imagen.	Cette image ne peut pas être lue.	Dieses Bild lässt sich nicht lesen.
+The cover art is a PNG or a JPEG. That file is neither.	La ilustración de la cubierta es un PNG o un JPEG. Ese archivo no es ninguno de los dos.	L’illustration de couverture est un PNG ou un JPEG. Ce fichier n’est ni l’un ni l’autre.	Das Umschlagbild ist ein PNG oder ein JPEG. Diese Datei ist keines von beiden.
+The back-cover words are at most 4000 characters.	El texto de la contracubierta tiene como máximo 4000 caracteres.	Le texte de la quatrième de couverture compte au plus 4000 caractères.	Der Text für die Rückseite hat höchstens 4000 Zeichen.
+The ISBN is a short line of digits.	El ISBN es una línea corta de dígitos.	L’ISBN est une courte ligne de chiffres.	Die ISBN ist eine kurze Ziffernfolge.
+The art is none, one picture for the whole wrap, or one for the front and one for the back.	La ilustración es ninguna, una imagen para toda la cubierta desplegada, o una para la portada y otra para la contraportada.	L’illustration est absente, une image pour toute la couverture dépliée, ou une pour la première de couverture et une pour la quatrième.	Das Bild ist keines, eines für den ganzen Umschlag oder je eines für Vorder- und Rückseite.
+The background colour is six hex digits, like #1a2b3c.	El color de fondo son seis dígitos hexadecimales, como #1a2b3c.	La couleur de fond s’écrit avec six chiffres hexadécimaux, comme #1a2b3c.	Die Hintergrundfarbe besteht aus sechs Hexziffern, etwa #1a2b3c.
+The type colour is six hex digits, like #1a2b3c.	El color del texto son seis dígitos hexadecimales, como #1a2b3c.	La couleur du texte s’écrit avec six chiffres hexadécimaux, comme #1a2b3c.	Die Schriftfarbe besteht aus sechs Hexziffern, etwa #1a2b3c.
+The spine colour is six hex digits, or empty to match the cover.	El color del lomo son seis dígitos hexadecimales, o vacío para igualar la cubierta.	La couleur du dos s’écrit avec six chiffres hexadécimaux, ou reste vide pour suivre la couverture.	Die Farbe des Buchrückens besteht aus sechs Hexziffern oder bleibt leer, um dem Umschlag zu folgen.
+The title size is 12 to 120 pt.	El tamaño del título es de 12 a 120 pt.	La taille du titre va de 12 à 120 pt.	Die Titelgröße liegt zwischen 12 und 120 pt.
+The subtitle size is 8 to 60 pt.	El tamaño del subtítulo es de 8 a 60 pt.	La taille du sous-titre va de 8 à 60 pt.	Die Untertitelgröße liegt zwischen 8 und 60 pt.
+The author size is 8 to 60 pt.	El tamaño del autor es de 8 a 60 pt.	La taille du nom de l’auteur va de 8 à 60 pt.	Die Autorengröße liegt zwischen 8 und 60 pt.
+The size of the back-cover words is 7 to 20 pt.	El tamaño del texto de la contracubierta es de 7 a 20 pt.	La taille du texte de la quatrième de couverture va de 7 à 20 pt.	Die Größe des Rückseitentexts liegt zwischen 7 und 20 pt.
+The spine type size is 6 to 48 pt.	El tamaño del texto del lomo es de 6 a 48 pt.	La taille du texte du dos va de 6 à 48 pt.	Die Schriftgröße auf dem Buchrücken liegt zwischen 6 und 48 pt.
+Spine text is on or off.	El texto del lomo está activado o desactivado.	Le texte du dos est activé ou désactivé.	Die Schrift auf dem Buchrücken ist ein- oder ausgeschaltet.
+The page is the whole wrap	La página es la cubierta completa	La page est la couverture entière	Die Seite ist der ganze Umschlag
+The spine fits the page count	El lomo corresponde al número de páginas	Le dos correspond au nombre de pages	Der Buchrücken passt zur Seitenzahl
+The cover has art	La cubierta tiene ilustración	La couverture a une illustration	Der Umschlag hat ein Bild
+The wrap art is a picture Press can read	La imagen de la cubierta completa es una que Press puede leer	L’image de toute la couverture est une image que Press peut lire	Das Bild für den ganzen Umschlag ist eines, das Press lesen kann
+The front art is a picture Press can read	La imagen de la portada es una que Press puede leer	L’image de la première de couverture est une image que Press peut lire	Das Bild für die Vorderseite ist eines, das Press lesen kann
+The back art is a picture Press can read	La imagen de la contraportada es una que Press puede leer	L’image de la quatrième de couverture est une image que Press peut lire	Das Bild für die Rückseite ist eines, das Press lesen kann
+The wrap art is sharp enough	La imagen de la cubierta completa tiene nitidez suficiente	L’image de toute la couverture est assez nette	Das Bild für den ganzen Umschlag ist scharf genug
+The front art is sharp enough	La imagen de la portada tiene nitidez suficiente	L’image de la première de couverture est assez nette	Das Bild für die Vorderseite ist scharf genug
+The back art is sharp enough	La imagen de la contraportada tiene nitidez suficiente	L’image de la quatrième de couverture est assez nette	Das Bild für die Rückseite ist scharf genug
+The wrap art fits the shape	La imagen de la cubierta completa encaja en la forma	L’image de toute la couverture s’adapte à la forme	Das Bild für den ganzen Umschlag passt zur Form
+The front art fits the shape	La imagen de la portada encaja en la forma	L’image de la première de couverture s’adapte à la forme	Das Bild für die Vorderseite passt zur Form
+The back art fits the shape	La imagen de la contraportada encaja en la forma	L’image de la quatrième de couverture s’adapte à la forme	Das Bild für die Rückseite passt zur Form
+The title fits the front	El título cabe en la portada	Le titre tient sur la première de couverture	Der Titel passt auf die Vorderseite
+The author’s name fits the front	El nombre del autor cabe en la portada	Le nom de l’auteur tient sur la première de couverture	Der Name des Autors passt auf die Vorderseite
+The back-cover words fit the back	El texto de la contracubierta cabe en ella	Le texte de la quatrième de couverture y tient	Der Text für die Rückseite passt auf die Rückseite
+The spine text fits the spine	El texto del lomo cabe en él	Le texte du dos tient sur le dos	Die Schrift passt auf den Buchrücken
+Spine text only on a book long enough	Texto en el lomo solo en un libro suficientemente largo	Du texte sur le dos seulement pour un livre assez épais	Schrift auf dem Buchrücken nur bei einem ausreichend dicken Buch
+Type stays inside the safe area	El texto queda dentro del área segura	Le texte reste dans la zone de sécurité	Die Schrift bleibt im sicheren Bereich
+The back cover has words	La contracubierta tiene texto	La quatrième de couverture a du texte	Die Rückseite hat Text
+The barcode space is clear	El espacio del código de barras está libre	L’espace du code-barres est libre	Der Platz für den Strichcode ist frei
+The ISBN makes a barcode	El ISBN forma un código de barras	L’ISBN donne un code-barres	Die ISBN ergibt einen Strichcode
+The barcode is clear of the spine and the trim	El código de barras está separado del lomo y del borde	Le code-barres est à distance du dos et de la coupe	Der Strichcode hat Abstand zu Buchrücken und Beschnittkante
+The file is within KDP’s size	El archivo respeta el tamaño de KDP	Le fichier respecte la taille de KDP	Die Datei hält die Größe von KDP ein
+Colours	Colores	Couleurs	Farben
+{0} in × {1} in: 0.125 in of bleed, the back, the spine, the front and 0.125 in of bleed	{0} pulg. × {1} pulg.: 0,125 pulg. de sangrado, la contraportada, el lomo, la portada y 0,125 pulg. de sangrado	{0} po × {1} po : 0,125 po de fond perdu, la quatrième, le dos, la première de couverture et 0,125 po de fond perdu	{0} Zoll × {1} Zoll: 0,125 Zoll Anschnitt, die Rückseite, der Buchrücken, die Vorderseite und 0,125 Zoll Anschnitt
+{0} in for {1} pages on {2}	{0} pulg. para {1} páginas en {2}	{0} po pour {1} pages sur {2}	{0} Zoll für {1} Seiten auf {2}
+white paper	papel blanco	papier blanc	weißem Papier
+cream paper	papel crema	papier crème	cremefarbenem Papier
+groundwood paper	papel de pasta mecánica	papier à pâte mécanique	holzhaltigem Papier
+standard colour paper	papel de color estándar	papier couleur standard	Standard-Farbpapier
+premium colour paper	papel de color premium	papier couleur premium	Premium-Farbpapier
+no art: the cover is the colour you chose, with type	sin ilustración: la cubierta es del color elegido, con texto	pas d’illustration : la couverture a la couleur choisie, avec du texte	kein Bild: Der Umschlag hat die gewählte Farbe und Schrift
+the wrap art isn’t a PNG or a JPEG	la imagen de la cubierta completa no es un PNG ni un JPEG	l’image de toute la couverture n’est ni un PNG ni un JPEG	das Bild für den ganzen Umschlag ist weder ein PNG noch ein JPEG
+the front art isn’t a PNG or a JPEG	la imagen de la portada no es un PNG ni un JPEG	l’image de la première de couverture n’est ni un PNG ni un JPEG	das Bild für die Vorderseite ist weder ein PNG noch ein JPEG
+the back art isn’t a PNG or a JPEG	la imagen de la contraportada no es un PNG ni un JPEG	l’image de la quatrième de couverture n’est ni un PNG ni un JPEG	das Bild für die Rückseite ist weder ein PNG noch ein JPEG
+{0} pixels per inch over {1} in × {2} in	{0} píxeles por pulgada sobre {1} pulg. × {2} pulg.	{0} pixels par pouce sur {1} po × {2} po	{0} Pixel pro Zoll auf {1} Zoll × {2} Zoll
+{0} pixels per inch over {1} in × {2} in; 300 is wanted	{0} píxeles por pulgada sobre {1} pulg. × {2} pulg.; se piden 300	{0} pixels par pouce sur {1} po × {2} po ; 300 sont demandés	{0} Pixel pro Zoll auf {1} Zoll × {2} Zoll; 300 sind verlangt
+{0}% of the picture is cut off to fit	se recorta el {0} % de la imagen para que encaje	{0} % de l’image est rogné pour qu’elle s’adapte	{0} % des Bilds werden abgeschnitten, damit es passt
+it fits the shape, with no more than 5% cut off	encaja en la forma, con un recorte de 5 % como máximo	elle s’adapte à la forme, avec au plus 5 % rogné	es passt zur Form, mit höchstens 5 % Beschnitt
+{0} in of {1} in	{0} pulg. de {1} pulg.	{0} po sur {1} po	{0} Zoll von {1} Zoll
+{0} in is more than the {1} in there is inside the safe area	{0} pulg. es más de los {1} pulg. que hay dentro del área segura	{0} po dépasse les {1} po disponibles dans la zone de sécurité	{0} Zoll sind mehr als die {1} Zoll im sicheren Bereich
+the spine has the title and the author	el lomo lleva el título y el autor	le dos porte le titre et l’auteur	der Buchrücken trägt Titel und Autor
+the spine is left plain	el lomo se deja liso	le dos reste uni	der Buchrücken bleibt schlicht
+{0} pages is too few: KDP wants spine text only from 80 pages, so the spine is left plain	{0} páginas son pocas: KDP quiere texto en el lomo solo desde 80 páginas, así que el lomo se deja liso	{0} pages, c’est trop peu : KDP veut du texte sur le dos seulement à partir de 80 pages, le dos reste donc uni	{0} Seiten sind zu wenige: KDP will Schrift auf dem Buchrücken erst ab 80 Seiten, daher bleibt er schlicht
+0.125 in inside the trim and clear of the spine	0,125 pulg. dentro del borde y apartado del lomo	0,125 po à l’intérieur de la coupe et à distance du dos	0,125 Zoll innerhalb der Beschnittkante und mit Abstand zum Buchrücken
+no back-cover words yet	todavía no hay texto de contracubierta	pas encore de texte de quatrième de couverture	noch kein Text für die Rückseite
+no ISBN given: the space is left clear and KDP places its own barcode there	no se indicó ISBN: el espacio queda libre y KDP coloca allí su propio código de barras	aucun ISBN indiqué : l’espace reste libre et KDP y place son propre code-barres	keine ISBN angegeben: Der Platz bleibt frei, und KDP setzt dort seinen eigenen Strichcode ein
+that isn’t a valid ISBN: check the digits	ese no es un ISBN válido: revisa los dígitos	ce n’est pas un ISBN valide : vérifiez les chiffres	das ist keine gültige ISBN: Prüfe die Ziffern
+{0} × {1} in, on white, {2} in from the spine and the trim	{0} × {1} pulg., sobre blanco, a {2} pulg. del lomo y del borde	{0} × {1} po, sur fond blanc, à {2} po du dos et de la coupe	{0} × {1} Zoll, auf Weiß, {2} Zoll von Buchrücken und Beschnittkante entfernt
+the file is set in RGB colours; KDP’s guide asks for CMYK pictures and Press does not convert them yet	el archivo está en colores RGB; la guía de KDP pide imágenes CMYK y Press aún no las convierte	le fichier est en couleurs RVB ; le guide de KDP demande des images CMJN et Press ne les convertit pas encore	die Datei ist in RGB-Farben gesetzt; KDPs Leitfaden verlangt CMYK-Bilder, und Press wandelt sie noch nicht um
