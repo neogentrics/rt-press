@@ -10,6 +10,9 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## 1.3.0 (15 December 2026)
 
+- **Save the book as an ebook** (File, Save Ebook (EPUB)): an EPUB 3 file for KDP's Kindle upload, with a linked contents list,
+  the picture pages, and the front cover if the project has one. Press doesn't run EPUBCheck on it yet, so look at it in KDP's
+  previewer before you publish.
 - **RT Press opens a book file locked with a password**, as RT Story Tracker's *Export for RT Press* writes it. The book is
   unlocked in memory only, and the file is left where it is.
 - **The Story Tracker bundle**: a book file can say its page order, whether parts get title pages, which chapters are a prologue

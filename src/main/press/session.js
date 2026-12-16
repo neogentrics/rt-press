@@ -11,12 +11,13 @@ const { countWords, textOfNode } = require('../../shared/book-model');
 const { changeKeepList } = require('../../shared/keep-list');
 const { DRAWINGS, designOf, sameDesign } = require('../../shared/book-themes');
 const { DrawingError, MAX_BYTES, readDrawing } = require('../artwork/svg');
-const { BOOK_LANGUAGES } = require('../../shared/languages');
+const { BOOK_LANGUAGES, bookLanguage } = require('../../shared/languages');
 const { BUNDLED } = require('../../shared/font-catalog');
 const computerFonts = require('../typeset/computer-fonts');
 const { refusal } = require('../typeset/resolve-fonts');
 const bookPages = require('./book-pages');
-const { buildBook } = require('./pipeline');
+const { buildBook, withFrontMatter } = require('./pipeline');
+const { buildEpub } = require('../epub/write');
 const coverWrap = require('./cover');
 const { imageInfo } = require('../artwork/image-size');
 const { wrapFor } = require('../../shared/cover-wrap');
@@ -589,6 +590,24 @@ class Session {
     if (/\p{Extended_Pictographic}/u.test(path.basename(file))) return { error: 'KDP refuses a file with emoji in its name. Save it under another name.' };
     fs.writeFileSync(file, this.last.pdf);
     return { ok: true, file, bytes: this.last.pdf.length };
+  }
+
+  // The book as an ebook (EPUB 3, what KDP takes for Kindle), written where the author chose. It needs no build first: an ebook
+  // has no pages to set. Its cover is the front picture chosen on the Cover tab, or the book's own from RT Story Tracker.
+  exportEbookTo(file) {
+    if (!this.hasBook) return { error: 'There is no book to save yet. Import some chapters first.' };
+    if (/\p{Extended_Pictographic}/u.test(path.basename(file))) return { error: 'KDP refuses a file with emoji in its name. Save it under another name.' };
+    const set = withFrontMatter(this.book, this.settings, this.details);
+    const own = this.store.get('cover');
+    const cover = this.coverArt.front ?? (own?.data ? own : null);
+    let bytes;
+    try {
+      bytes = buildEpub({ book: set, details: this.details, images: this.images(), cover, sceneBreak: this.settings.scene_break, contentsTitle: bookLanguage(set.language).contents, now: this.now() });
+    } catch (error) {
+      return { error: error.message };
+    }
+    fs.writeFileSync(file, bytes);
+    return { ok: true, file, bytes: bytes.length, cover: Boolean(cover) };
   }
 
   // ---- The cover wrap ----

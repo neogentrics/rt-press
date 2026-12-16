@@ -286,7 +286,7 @@ rule set plus whatever its files need, not a change to the typesetter.
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🙋 EPUB | M | A store-ready EPUB, checked with EPUBCheck before it's saved. |
+| 🙋 EPUB | M | A store-ready EPUB, checked with EPUBCheck before it's saved. *In 1.3.0: the EPUB is made (File, Save Ebook). Not yet: the EPUBCheck run, and a check in KDP's previewer.* |
 | 🙋 Word | S | Including a Kindle Word file: real headings, a linked contents page, and no frames, blank pages or page numbers. |
 | Plain formats | S | A plain print PDF, Markdown, HTML and plain text. |
 | Audiobook cover | S | A square cover made from the book's front cover design, for the audiobook stores: no borders to turn a rectangle into a square, the title and author clear, saved at each store's size and colour mode (RGB, not CMYK). The store sizes are read from each store's own page when this is built. |
