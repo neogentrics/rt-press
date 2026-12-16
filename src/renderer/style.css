@@ -97,7 +97,7 @@ body {
   flex: 1;
   min-width: 0;
   text-align: center;
-  color: var(--muted);
+  color: var(--text);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1401,4 +1401,32 @@ table.keys td {
 }
 .actions.stack .choice {
   text-align: start;
+}
+/* In a narrower window the toolbar stays one row: labels fold into their icons, Import Chapters' last. A folded label is still
+   the button's name for a screen reader, and the name shows on hover. */
+@media (max-width: 74rem) {
+  :is(#import-tracker, #tb-close) {
+    position: relative;
+  }
+  :is(#import-tracker, #tb-close) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@media (max-width: 60rem) {
+  #import {
+    position: relative;
+  }
+  #import > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

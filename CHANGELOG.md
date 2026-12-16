@@ -8,6 +8,19 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 1.4.0 (16 December 2026)
+
+- **A start screen.** RT Press opens on it, and comes back to it when you close a book: open a book, start a new one, import
+  chapters, import from RT Story Tracker, or pick one of your recent books.
+- **Close book**, in the File menu, on the toolbar and as Ctrl+W (Cmd+W on a Mac). If a page you are editing has changes that
+  aren't saved, it asks: save, close without saving, or keep editing.
+- **Each book keeps its own pages, cover and choices.** Close one, open another, and come back to the first from Open Recent
+  as you left it.
+- **Import from RT Story Tracker** on the toolbar, the start screen and the File menu. It opens Story Tracker and says what to
+  click there (Send to RT Press comes with Story Tracker 3.17), or opens a book file Story Tracker exported.
+- **The menus are regrouped**, with Start a New Book, Open Recent and an Export submenu in File, and Keyboard Shortcuts, Recent
+  Changes and Report a Problem in Help. The import buttons on the toolbar have words on them where the window is wide enough.
+
 ## 1.3.0 (16 December 2026)
 
 Fixes from trying 1.2.0 with a full manuscript:
