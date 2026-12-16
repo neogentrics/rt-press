@@ -90,5 +90,8 @@ on 18 November 2026. Where the two differ, that page wins.
 
 ## What Press can do over App Link today
 
-Nothing yet. It sends nothing and receives nothing, and no App Link code exists. The suite's table says the same. Receiving a
-book (`rtbook`) arrives in v1.7. When Press gains a capability, its report says so, so the table stays true.
+**Linked and found, nothing more.** From the release after 1.1, Press answers `hello` (protocol 1, `accepts` an empty list), `pair`,
+`status` (one short line, never any of the book) and `unlink`, once the person has turned the Preferences switch on. It sends
+nothing and receives no document: `open_document` is a method it doesn't have, and it answers `unknown_method`. Receiving a
+book (`rtbook`) arrives in v1.7. The Apps panel is described in [App Link in Press](app-link.md). When Press gains a
+capability, its report says so, so the table stays true.

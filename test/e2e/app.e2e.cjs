@@ -17,6 +17,7 @@ const { fileIn, prepare } = require('../../src/main/typeset/bundled-fonts');
 const { bundledFamily } = require('../../src/shared/font-catalog');
 const { madeUpFont } = require('../helpers/font.cjs');
 const { pageMarks } = require('../../src/main/pdf/content');
+const { AppLink, call } = require('../../src/main/app-link');
 const { GROUPS, base, bookTab, command, configHome, crowdedLabels, gone, interiorTab, launch, madeUpChapters, opened, packaged, profile, root, shared, textIs, unnamed, visible } = require('./harness.cjs');
 
 // A book from one file, in a profile of its own: opened, corrected, opened again, replaced by an .rtbook, and refreshed.
@@ -187,6 +188,246 @@ function pretendFonts() {
   return folder;
 }
 
+// The suite's one update card: a made-up update is announced to the window; the card shows at the bottom without taking the keyboard,
+// meets contrast, says Later with Escape and leaves a dot on Help, and a version that can't replace itself gets the download page.
+async function updateCard() {
+  const app = await launch({ RTPRESS_USER_DATA: path.join(base, 'update-card') });
+  try {
+    const { window, errors } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    const tell = (status) => app.evaluate(({ BrowserWindow }, s) => { BrowserWindow.getAllWindows()[0].webContents.send('press:update', s); }, status);
+    assert.equal(await window.locator('.rt-update-notice:visible').count(), 0, 'no card while there is nothing to say');
+    await tell({ state: 'downloading', version: '9.9.9' });
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(await window.locator('.rt-update-notice:visible').count(), 0, 'no card while it downloads');
+    const before = await window.evaluate(() => document.activeElement?.id ?? '');
+    await tell({ state: 'ready', version: '9.9.9' });
+    await window.waitForSelector('.rt-update-notice:visible');
+    assert.match(await window.textContent('.rt-update-notice'), /Version 9\.9\.9 is ready to install\./);
+    assert.deepEqual(await window.locator('.rt-update-notice button').allTextContents(), ['Restart to update', 'Later']);
+    assert.equal(await window.evaluate(() => document.activeElement?.id ?? ''), before, 'the card does not take the keyboard');
+    const box = await window.evaluate(() => { const c = document.querySelector('.rt-update-notice').getBoundingClientRect(); const t = document.querySelector('.toolbar').getBoundingClientRect(); return { top: c.top, bottomOfToolbar: t.bottom, width: c.width, window: innerWidth }; });
+    assert.ok(box.top > box.bottomOfToolbar, 'the card does not cover the toolbar');
+    assert.deepEqual((await measureContrast(app, window)).failures, [], 'the update card meets WCAG AA');
+    // Later, with Escape on the card: gone, a dot on Help, focus back where it was.
+    await window.focus('.rt-update-later');
+    await window.keyboard.press('Escape');
+    await window.waitForSelector('.rt-update-notice', { state: 'hidden' });
+    assert.equal(await window.getAttribute('#tb-help', 'data-update-dot'), '', 'a dot on Help');
+    await tell({ state: 'ready', version: '9.9.9' });
+    await new Promise((r) => setTimeout(r, 300));
+    assert.equal(await window.locator('.rt-update-notice:visible').count(), 0, 'Later holds for that version');
+    await tell({ state: 'available', version: '9.9.10' });
+    await window.waitForSelector('.rt-update-notice:visible');
+    assert.deepEqual(await window.locator('.rt-update-notice button').allTextContents(), ['Open the download page', 'Later'], 'a newer version brings it back, with the download page');
+    assert.match(await window.textContent('.rt-update-notice'), /Version 9\.9\.10 is available\./);
+    // In Spanish it is the same card in the window's words.
+    await command(window, 'preferences');
+    await visible(window, '#preferences[open]');
+    await window.selectOption('#pref-language', 'es');
+    await window.click('#prefs-done');
+    await gone(window, '#preferences');
+    await window.waitForFunction(() => /Abrir la página de descarga/.test(document.querySelector('.rt-update-notice')?.textContent ?? ''));
+    assert.match(await window.textContent('.rt-update-notice'), /La versión 9\.9\.10 está disponible\./);
+    assert.deepEqual(errors, []);
+  } finally {
+    await app.close();
+  }
+}
+
+// Link all: another app starts this one with --link-all=<its id>. With the switch off, one question; only a click turns it on, the same
+// click links that app (it is not asked again), and without the flag nothing is asked and nothing listens. From the source only.
+async function linkAll() {
+  if (packaged) return;
+  const folder = path.join(base, 'link-all');
+  fs.mkdirSync(folder, { recursive: true });
+  const mine = path.join(shared, 'rt-press.json');
+  const environment = (answer) => ({ RTPRESS_USER_DATA: path.join(folder, 'profile'), RTPRESS_TEST_VAULT: 'memory', RTPRESS_TEST_LINK_ALL_ANSWER: answer, RTPRESS_TEST_LINK_ANSWER: 'silent' });
+  const open = async (answer, argv) => {
+    const app = await launch(environment(answer), argv);
+    const { window } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    return { app, window };
+  };
+  const waitFor = async (check, what) => {
+    for (let tries = 0; tries < 100; tries += 1) {
+      if (await check()) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.fail(`never: ${what}`);
+  };
+  fs.rmSync(mine, { force: true });
+  // No flag: no question and no listener, even though the test would say yes.
+  let { app, window } = await open('link', []);
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert.equal(fs.existsSync(mine), false, 'no flag, nothing listens');
+    await command(window, 'preferences');
+    await visible(window, '#preferences[open]');
+    assert.equal(await window.isChecked('#pref-link'), false);
+  } finally {
+    await app.close();
+  }
+  // Not now: nothing is turned on.
+  ({ app, window } = await open('decline', ['--link-all=rt-story-tracker']));
+  try {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    assert.equal(fs.existsSync(mine), false, 'Not now: nothing listens');
+  } finally {
+    await app.close();
+  }
+  // Turn on and link: it listens, and that app's own request is answered by that yes, once.
+  ({ app, window } = await open('link', ['--link-all', 'rt-story-tracker']));
+  try {
+    await waitFor(() => fs.existsSync(mine), 'listening after Turn on and link');
+    const endpoint = JSON.parse(fs.readFileSync(mine, 'utf8')).endpoint;
+    const { key } = await call(endpoint, 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker' });
+    assert.match(key, /^[0-9a-f]{64}$/, 'linked by the one yes');
+    await window.click('#tb-apps');
+    await window.waitForSelector('#linked-apps .app-row');
+    assert.equal(await window.$eval('[data-app="rt-story-tracker"]', (row) => row.dataset.state), 'linked');
+    assert.equal(await window.getAttribute('#tb-apps .apps-dot', 'data-dot'), 'green', 'the icon caught up');
+    await window.keyboard.press('Escape');
+    // The yes was for that one request: another app asks, and the person is asked (the test leaves that unanswered).
+    await assert.rejects(call(endpoint, 'pair', { app: 'rt-audio-studio', name: 'RT Audio Studio' }, 1500), () => true);
+  } finally {
+    await app.close();
+  }
+  fs.rmSync(path.join(folder, 'profile'), { recursive: true, force: true });
+}
+
+// App Link and the Apps panel, with a made-up app of the suite beside the real one: off until the switch is ticked, then the person
+// answers when another app asks, and asks another app, and a link survives the app being closed and opened again.
+async function appLink() {
+  const folder = path.join(base, 'app-link');
+  fs.mkdirSync(folder, { recursive: true });
+  // The built app ignores NMR_LINK_DIR; on Linux it follows XDG_CONFIG_HOME, which the harness points at its own folder.
+  const mine = path.join(packaged && process.platform === 'linux' ? path.join(configHome, 'Recon Towers', 'app-link') : shared, 'rt-press.json');
+  const presence = () => fs.existsSync(mine);
+  const environment = { RTPRESS_USER_DATA: path.join(folder, 'profile'), RTPRESS_TEST_VAULT: 'memory', RTPRESS_TEST_LINK_ANSWER: 'link' };
+  const open = async (extra = {}) => {
+    const app = await launch({ ...environment, ...extra });
+    const { window, errors } = await opened(app);
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    return { app, window, errors };
+  };
+  const endpoint = () => JSON.parse(fs.readFileSync(mine, 'utf8')).endpoint;
+  const waitFor = async (check, what) => {
+    for (let tries = 0; tries < 100; tries += 1) {
+      if (await check()) return;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.fail(`never: ${what}`);
+  };
+
+  let lastEndpoint = '';
+  // 1. Off: nothing listens, the icon says so, and the panel offers to turn it on.
+  let { app, window, errors } = await open();
+  try {
+    assert.equal(presence(), false, 'no presence file while App Link is off');
+    assert.equal(await window.getAttribute('#tb-apps', 'aria-label'), 'Recon Towers apps: App Link is off');
+    assert.equal(await window.getAttribute('#tb-apps .apps-dot', 'data-dot'), 'off');
+    await window.click('#tb-apps');
+    await visible(window, '#apps-dialog[open]');
+    await window.waitForSelector('#linked-apps .app-row');
+    assert.deepEqual(await window.$$eval('#linked-apps .app-row', (rows) => rows.map((r) => [r.dataset.app, r.dataset.state])), [['rt-markdown-reader', 'missing'], ['rt-story-tracker', 'missing'], ['rt-author-desk', 'missing'], ['rt-audio-studio', 'missing'], ['recon-browser', 'missing']]);
+    assert.equal(await window.isVisible('#apps-off'), true);
+    assert.deepEqual(await window.$$eval('#linked-apps .app-buttons', (boxes) => [...new Set(boxes.map((b) => b.textContent))]), ['Get it']);
+    assert.deepEqual((await measureContrast(app, window)).failures, [], 'the Apps panel meets WCAG AA');
+    assert.deepEqual(await unnamed(window), []);
+    // Get it opens a page in the browser, never in the window; nothing here can open one, so it only has to not fail.
+    await window.keyboard.press('Escape');
+    await gone(window, '#apps-dialog');
+
+    // 2. Preferences holds the switch. Ticking it starts listening, and the person can still say no to an app that asks.
+    await command(window, 'preferences');
+    await visible(window, '#preferences[open]');
+    assert.equal(await window.isChecked('#pref-link'), false, 'off by default');
+    // The built app has no test stand-ins (a made-up safe store, a made-up answer), and a build machine may have no safe store at all, so
+    // listening and linking are tried from the source only; the built app is shown the switch, off, and nothing listening.
+    if (packaged) {
+      assert.equal(presence(), false, 'nothing listens in the built app while the switch is off');
+      return;
+    }
+    await window.check('#pref-link');
+    await waitFor(presence, 'the presence file');
+    assert.equal(await window.getAttribute('#tb-apps .apps-dot', 'data-dot'), 'grey');
+    assert.deepEqual(await call(endpoint(), 'hello', {}), { protocol: 1, minProtocol: 1, app: 'rt-press', name: 'RT Press', version: pkg.version, accepts: [] });
+    await window.click('#prefs-done');
+    await gone(window, '#preferences');
+  } finally {
+    await app.close();
+  }
+  // Closing the app took the presence file with it; the switch is remembered, so the next start listens again by itself.
+  assert.equal(presence(), false, 'closing removes the file');
+
+  // 3. Answers: no, then yes. The key is made only on yes, and it is kept across a restart.
+  ({ app, window, errors } = await open({ RTPRESS_TEST_LINK_ANSWER: 'decline' }));
+  let key;
+  try {
+    await waitFor(presence, 'listening again after a restart');
+    await assert.rejects(call(endpoint(), 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker' }), (e) => e.code === 'declined');
+  } finally {
+    await app.close();
+  }
+  ({ app, window, errors } = await open());
+  try {
+    await waitFor(presence, 'listening');
+    // Another process answers only as the person does: with the asking app's name cleaned of control characters.
+    key = (await call(endpoint(), 'pair', { app: 'rt-story-tracker', name: 'RT Story\u0007 Tracker' })).key;
+    assert.match(key, /^[0-9a-f]{64}$/);
+    assert.equal((await call(endpoint(), 'status', { app: 'rt-story-tracker', key })).state, 'idle', 'no book is open');
+    await window.click('#tb-apps');
+    await window.waitForSelector('#linked-apps .app-row');
+    assert.deepEqual(await window.$eval('[data-app="rt-story-tracker"]', (row) => [row.dataset.state, row.textContent.includes('RT Story Tracker')]), ['linked', true]);
+    assert.equal(await window.getAttribute('#tb-apps .apps-dot', 'data-dot'), 'green');
+    await window.keyboard.press('Escape');
+  } finally {
+    await app.close();
+  }
+  ({ app, window, errors } = await open());
+  try {
+    await waitFor(presence, 'listening after the link was made');
+    assert.equal((await call(endpoint(), 'status', { app: 'rt-story-tracker', key })).state, 'idle', 'the link outlived the restart');
+    await assert.rejects(call(endpoint(), 'status', { app: 'rt-story-tracker', key: key.replace(/.$/, (c) => (c === '0' ? '1' : '0')) }), (e) => e.code === 'not_linked');
+    assert.equal((await call(endpoint(), 'unlink', { app: 'rt-story-tracker', key })).unlinked, true);
+
+    // 4. A made-up app is found running, and the person presses Link: the person answers over there, and both keep a key.
+    let theirs = {};
+    const stranger = new AppLink({ folder: shared, dataDir: path.join(folder, 'other'), version: '3.9.0', id: 'rt-story-tracker', name: 'RT Story Tracker', load: () => theirs, save: (next) => { theirs = next; }, safe: () => true, ask: async () => true, status: () => ({ state: 'open', line: 'Open: “A chapter”' }) });
+    fs.mkdirSync(path.join(folder, 'other'), { recursive: true });
+    await stranger.start();
+    try {
+      await window.click('#tb-apps');
+      await window.waitForSelector('[data-app="rt-story-tracker"][data-state="found"]');
+      assert.equal(await window.getAttribute('#tb-apps .apps-dot', 'data-dot'), 'amber');
+      assert.deepEqual(Object.keys(theirs), [], 'finding an app does not link it');
+      await window.click('[data-app="rt-story-tracker"] button[aria-label="Link RT Story Tracker"]');
+      await window.waitForSelector('[data-app="rt-story-tracker"][data-state="linked"]');
+      assert.deepEqual(Object.keys(theirs), ['rt-press']);
+      await window.waitForSelector('[data-app="rt-story-tracker"] .app-line');
+      assert.equal(await window.textContent('[data-app="rt-story-tracker"] .app-line'), 'Open: “A chapter”');
+      assert.deepEqual((await measureContrast(app, window)).failures, [], 'the Apps panel with a linked app meets WCAG AA');
+      await window.click('[data-app="rt-story-tracker"] button[aria-label="Remove the link to RT Story Tracker"]');
+      await window.waitForSelector('[data-app="rt-story-tracker"][data-state="found"]');
+      assert.deepEqual(theirs, {}, 'the other app was told');
+    } finally {
+      await stranger.stop();
+    }
+    // 5. Turning it off stops the listening.
+    await window.keyboard.press('Escape');
+    await command(window, 'preferences');
+    await visible(window, '#preferences[open]');
+    lastEndpoint = endpoint();
+    await window.uncheck('#pref-link');
+    await waitFor(() => !presence(), 'the presence file gone');
+    await assert.rejects(call(lastEndpoint, 'hello', {}), (e) => e.code === 'not_running');
+    assert.deepEqual(errors, []);
+  } finally {
+    await app.close();
+  }
+}
+
 (async () => {
   const chapters = madeUpChapters();
   const saved = path.join(base, 'saved.pdf');
@@ -209,7 +450,7 @@ function pretendFonts() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onAppearance',
+      'status,getState,importChapters,openBookFile,setDetails,setSettings,setKept,fontChoices,addPage,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');
@@ -1023,6 +1264,9 @@ function pretendFonts() {
 
   try {
     await bookFiles();
+    await updateCard();
+    await appLink();
+    await linkAll();
   } finally {
     fs.rmSync(base, { recursive: true, force: true, maxRetries: 5 });
     fs.rmSync(chapters, { recursive: true, force: true, maxRetries: 5 });

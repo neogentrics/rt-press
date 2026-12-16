@@ -1,11 +1,12 @@
 'use strict';
-const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, shell } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, safeStorage, shell } = require('electron');
 const os = require('node:os');
 const path = require('node:path');
 const fs = require('node:fs');
 const { AppSettings } = require('./app-settings');
 const { readGuides } = require('./help');
-const { launchPathFor, sharedFolder, writeInstalled } = require('./installed');
+const { launchPathFor, sharedFolder } = require('./installed');
+const { Linking, linkAllFrom } = require('./linking');
 const { buildMenu, commandList, runCommand } = require('./menu');
 const { SharedThemes } = require('./press/shared-themes');
 const { hardenWindow } = require('./security');
@@ -34,6 +35,7 @@ let ownBook = null; // the person's own session, set aside while the tutorial's 
 let sessionError = null;
 let commands = new Map();
 let sharedTheme = { state: 'absent' };
+let linking = null;
 
 // With no shared themes, a choice of light or dark is the system's own, asked of Electron. With them, the theme's stylesheet
 // does the colouring, and the system is left as it is so that Auto can follow it.
@@ -72,6 +74,79 @@ const send = (channel, value) => mainWindow?.webContents.send(channel, value);
 const language = () => pickLanguage(appSettings?.values.language, app.getLocale());
 const words = (text) => createTranslator(language())(text);
 const settingsForWindow = (values) => ({ ...values, resolvedLanguage: language() });
+
+// App Link. The keys it makes are kept in the system's own encrypted storage, and nowhere else. On Linux with no keyring Electron falls
+// back to a fixed password, which is no protection at all, so that counts as having none. A test, run from the source, may stand in a
+// store of its own, because a test computer has no keyring.
+const systemVault = {
+  available: () => safeStorage.isEncryptionAvailable() && (process.platform !== 'linux' || safeStorage.getSelectedStorageBackend() !== 'basic_text'),
+  seal: (text) => safeStorage.encryptString(text),
+  open: (data) => safeStorage.decryptString(data),
+};
+const testVault = {
+  available: () => true,
+  seal: (text) => Buffer.from(`test:${text}`),
+  open: (data) => data.toString('utf8').replace(/^test:/, ''),
+};
+const testing = () => !app.isPackaged;
+
+// Another app asks to link. A window of the app's own asks the person, with the other app's name as a claim: anything running as this
+// person could give any name. Only a click on Link says yes, and it never links on its own.
+async function askToLink({ name }) {
+  // A test says what the person answers, and may leave the question unanswered. Only an app run from the source listens.
+  const answer = testing() ? process.env.RTPRESS_TEST_LINK_ANSWER : '';
+  if (answer === 'link') return true;
+  if (answer === 'decline') return false;
+  if (answer === 'silent') return new Promise(() => {});
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  }
+  const box = {
+    type: 'question',
+    message: words(`Link ${name} with RT Press?`),
+    detail: `${words('It will be able to see a short line about what RT Press is doing. It can’t read or change your book.')}\n\n${words('Only say yes if you’ve just asked it to link.')}`,
+    buttons: [words('Link'), words('Don’t Link')],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  };
+  const { response } = await (mainWindow ? dialog.showMessageBox(mainWindow, box) : dialog.showMessageBox(box));
+  return response === 0;
+}
+
+// Another app's Link all started this one while App Link is off. One question, in a window of the app's own, with the other app's name
+// from the suite's list (never a name it typed): Turn on and link, or Not now. Only a click on Turn on and link says yes.
+async function askToLinkAll({ name }) {
+  const answer = testing() ? process.env.RTPRESS_TEST_LINK_ALL_ANSWER : '';
+  if (answer === 'link') return true;
+  if (answer === 'decline') return false;
+  if (answer === 'silent') return new Promise(() => {});
+  if (mainWindow) {
+    if (mainWindow.isMinimized()) mainWindow.restore();
+    mainWindow.show();
+    mainWindow.focus();
+  }
+  const box = {
+    type: 'question',
+    message: words(`Turn on App Link and link with ${name}?`),
+    detail: words(`App Link is off. ${name} asked to link with RT Press. Turning it on lets Recon Towers apps on this computer find RT Press and ask to link. You can turn it off in Preferences.`),
+    buttons: [words('Turn on and link'), words('Not now')],
+    defaultId: 1,
+    cancelId: 1,
+    noLink: true,
+  };
+  const { response } = await (mainWindow ? dialog.showMessageBox(mainWindow, box) : dialog.showMessageBox(box));
+  return response === 0;
+}
+
+// What a linked app is told: one short line, never any of the book.
+function describeForLink() {
+  if (!session) return { state: 'idle' };
+  if (session.building) return { state: 'busy', line: 'Building the interior' };
+  return session.hasBook ? { state: 'open', line: 'A book is open' } : { state: 'idle' };
+}
 
 // Looks for newer versions in the installed app only, and by itself only while the setting says so.
 const updater = new Updater((status) => {
@@ -296,7 +371,9 @@ function registerFrame() {
   handle('press:appearance', () => appearance());
   handle('press:app-settings', () => settingsForWindow(appSettings.values));
   handle('press:save-app-settings', (changes) => {
-    const values = settingsForWindow(appSettings.save(changes));
+    // App Link's switch is changed only through press:link-set, which starts or stops listening with it.
+    const { appLink: _switch, ...rest } = changes && typeof changes === 'object' ? changes : {};
+    const values = settingsForWindow(appSettings.save(rest));
     applySystemColours();
     rebuildMenu(); // the menus are in the chosen language
     return values;
@@ -328,6 +405,13 @@ function registerFrame() {
     const themes = savedThemes();
     return useSaved(themes, themes.load(file));
   });
+  // Recon Towers apps (App Link). The switch is the person's, and only these questions change it.
+  handle('press:link-status', () => linking.status());
+  handle('press:link-set', (on) => linking.setOn(on === true));
+  handle('press:link-pair', (id) => linking.pair(String(id)));
+  handle('press:link-open', (id) => linking.openApp(String(id)));
+  handle('press:link-get', (id) => linking.getApp(String(id)));
+  handle('press:link-unlink', (id) => linking.unlink(String(id)));
   handle('press:commands', () => commandList(commands));
   handle('press:run-command', (key) => runCommand(commands, key));
   handle('press:about', aboutDetails);
@@ -341,17 +425,6 @@ function registerFrame() {
     shell.openExternal(updater.status.url ?? RELEASES_URL);
     return true;
   });
-}
-
-// Says RT Press is installed, so the other Recon Towers apps can find it. A test names a pretend place to start it from.
-function recordInstalled() {
-  const launch = (!app.isPackaged && process.env.RTPRESS_INSTALLED_LAUNCH) || (app.isPackaged ? launchPathFor({ execPath: process.execPath, appImage: process.env.APPIMAGE }) : null);
-  if (!launch) return;
-  try {
-    writeInstalled(sharedFolder({ home: app.getPath('home'), packaged: app.isPackaged }), { version: app.getVersion(), launch });
-  } catch {
-    // The other apps won't find Press; nothing else depends on it.
-  }
 }
 
 function createWindow() {
@@ -393,7 +466,10 @@ function createWindow() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, argv) => {
+    // Link all starts an app that is already open the same way, as a second start that hands this one its argument.
+    const asked = linkAllFrom(argv);
+    if (asked.asked && linking) linking.linkAllAsked(asked).then((on) => { if (on) send('press:link-changed'); }).catch(() => {});
     if (!mainWindow) return;
     if (mainWindow.isMinimized()) mainWindow.restore();
     mainWindow.focus();
@@ -410,8 +486,29 @@ if (!app.requestSingleInstanceLock()) {
     registerFrame();
     registerBook();
     rebuildMenu();
+    // Only an installed copy says it is installed. A test names a pretend place to start it from.
+    const launch = (testing() && process.env.RTPRESS_INSTALLED_LAUNCH) || (app.isPackaged ? launchPathFor({ execPath: process.execPath, appImage: process.env.APPIMAGE }) : null);
+    linking = new Linking({
+      settings: appSettings,
+      vault: testing() && process.env.RTPRESS_TEST_VAULT === 'memory' ? testVault : systemVault,
+      home: app.getPath('home'),
+      dataDir: app.getPath('userData'),
+      version: app.getVersion(),
+      ask: askToLink,
+      askLinkAll: askToLinkAll,
+      describe: describeForLink,
+      launchPath: launch,
+      packaged: app.isPackaged,
+      openPage: (page) => shell.openExternal(page),
+      askMs: testing() && Number(process.env.RTPRESS_TEST_LINK_WAIT_MS) > 0 ? Number(process.env.RTPRESS_TEST_LINK_WAIT_MS) : undefined,
+    });
     mainWindow = createWindow();
-    recordInstalled();
+    linking.registerInstalled();
+    // Nothing listens unless the person turned App Link on, and a copy that can't start it stays off.
+    linking.apply().catch(() => appSettings.save({ appLink: false }));
+    // Another app's Link all starts this one with --link-all=<its id>. Without that flag nothing is asked and nothing listens.
+    const startedByLinkAll = linkAllFrom(process.argv);
+    if (startedByLinkAll.asked) mainWindow.webContents.once('did-finish-load', () => { linking.linkAllAsked(startedByLinkAll).then((on) => { if (on) send('press:link-changed'); }).catch(() => {}); });
     updater.start();
     app.on('activate', () => {
       if (BrowserWindow.getAllWindows().length === 0) mainWindow = createWindow();
@@ -419,6 +516,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('before-quit', () => {
+    linking?.close().catch(() => {});
     try {
       session?.close();
       ownBook?.close();

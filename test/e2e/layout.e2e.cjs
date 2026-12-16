@@ -78,7 +78,7 @@ async function allReachable(window, within, where) {
   await window.evaluate(() => { for (const el of document.querySelectorAll('.side-panel, #main')) el.scrollTop = 0; });
 }
 
-const TOOLS = ['#import', '#build', '#export', '#tb-goto', '#btn-theme', '#tb-prefs', '#tb-help'];
+const TOOLS = ['#import', '#build', '#export', '#tb-goto', '#btn-theme', '#tb-prefs', '#tb-help', '#tb-apps'];
 async function toolbar(window, where) {
   assert.deepEqual(await unseen(window, TOOLS), [], `${where}: every toolbar button`);
   const middles = await window.evaluate((tools) => tools.map((s) => { const r = document.querySelector(s).getBoundingClientRect(); return Math.round(r.top + r.height / 2); }), TOOLS);
@@ -127,7 +127,7 @@ async function pages(window, where, { failed, fits }) {
   await window.evaluate(() => { document.getElementById('checks-box').open = false; document.getElementById('main').scrollTop = 0; });
 }
 
-const PREFS = ['#pref-language', '#pref-theme', '#pref-surface', '#pref-colorsafe', '#pref-updates', '#prefs-check', '#prefs-tour', '#prefs-done'];
+const PREFS = ['#pref-language', '#pref-theme', '#pref-surface', '#pref-colorsafe', '#pref-updates', '#prefs-check', '#pref-link', '#prefs-tour', '#prefs-done'];
 // `alone` is for a size the window itself can't be made, where only Preferences is asked to fit.
 async function preferences(window, size, { columns, scrolls = false, alone = false }) {
   const where = `Preferences at ${size.join(' by ')}`;

@@ -82,8 +82,10 @@ function readSharedTheme(folder = FOLDER) {
       if (sha256(data) !== hash) refuse(`${name} does not match theme.lock`);
       contents.set(name, data);
     }
-    // theme.css (the tokens and the themes) first, then the rest in name order, so a look can build on the themes.
-    const sheets = [...contents.keys()].filter((n) => n.endsWith('.css')).sort((a, b) => Number(path.basename(b) === 'theme.css') - Number(path.basename(a) === 'theme.css') || a.localeCompare(b));
+    // theme.css (the tokens and the themes) first, then the looks in name order so each can build on the themes, and buttons.css
+    // last of all (from recon-theme v0.5.0): it is what gives buttons their colour, and has to come after the looks.
+    const place = (n) => (path.basename(n) === 'theme.css' ? 0 : path.basename(n) === 'buttons.css' ? 2 : 1);
+    const sheets = [...contents.keys()].filter((n) => n.endsWith('.css')).sort((a, b) => place(a) - place(b) || a.localeCompare(b));
     if (!sheets.length) refuse('it holds no stylesheet');
     const css = sheets.map((name) => { const text = contents.get(name).toString('utf8'); checkStylesheet(name, text); return `/* ${name} */\n${text}`; }).join('\n');
     const { coloured, ...found } = offered(css);

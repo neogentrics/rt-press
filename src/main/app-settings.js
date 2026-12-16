@@ -15,7 +15,7 @@ const TUTORIAL_STATES = ['new', 'later', 'never', 'done'];
 const THEME_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 // The pattern alone isn't enough: test() would turn a missing value into the word "undefined" and accept it.
 const isThemeName = (value) => typeof value === 'string' && THEME_NAME.test(value);
-const DEFAULTS = Object.freeze({ language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', colorSafe: false, brand: EMPTY, tutorial: Object.freeze({ state: 'new', step: 0 }) });
+const DEFAULTS = Object.freeze({ language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', colorSafe: false, brand: EMPTY, appLink: false, tutorial: Object.freeze({ state: 'new', step: 0 }) });
 
 function cleanTutorial(value) {
   const state = TUTORIAL_STATES.includes(value?.state) ? value.state : DEFAULTS.tutorial.state;
@@ -31,6 +31,7 @@ function cleanSettings(source = {}) {
     surface: isThemeName(source.surface) ? source.surface : DEFAULTS.surface,
     colorSafe: source.colorSafe === true,
     brand: cleanBrand(source.brand),
+    appLink: source.appLink === true, // off until the person turns it on
     tutorial: cleanTutorial(source.tutorial),
   };
 }
@@ -60,6 +61,7 @@ class AppSettings {
       if (key === 'colorSafe' && typeof raw === 'boolean') next.colorSafe = raw;
       // The person's own colours and fonts, as a whole: what isn't given is the theme's own again.
       if (key === 'brand' && raw && typeof raw === 'object') next.brand = cleanBrand(raw);
+      if (key === 'appLink' && typeof raw === 'boolean') next.appLink = raw;
       if (key === 'tutorial' && TUTORIAL_STATES.includes(raw?.state)) next.tutorial = cleanTutorial(raw);
     }
     this.values = cleanSettings(next);
