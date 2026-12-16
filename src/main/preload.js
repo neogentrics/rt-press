@@ -20,6 +20,8 @@ contextBridge.exposeInMainWorld('rtPress', {
   getState: () => call('press:state'),
   importChapters: (confirmed) => call('press:import', confirmed),
   openBookFile: (confirmed) => call('press:open-file', confirmed),
+  openLockedBook: (password, confirmed) => call('press:open-locked', password, confirmed),
+  forgetLockedBook: () => call('press:forget-locked'),
   setDetails: (details) => call('press:details', details),
   setSettings: (settings) => call('press:settings', settings),
   setKept: (sentence, keep) => call('press:keep', sentence, keep),

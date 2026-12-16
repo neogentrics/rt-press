@@ -134,7 +134,45 @@ function matterFrom(details, year) {
   };
 }
 
-// Returns { id, title, details, language, sections, cover: { type, width, height, data } | null, warnings }.
+// What RT Story Tracker's bundle says about the book's shape (docs/design/story-bundle.md). All of it is optional, and a file without
+// a `bundle` reads exactly as it always has. The page order and part pages are applied here; the layout choices are handed on as
+// Press's own settings, for a book that is new to Press.
+const BUNDLE_VERSION = 1;
+function orderMatter(matter, bundle, warn) {
+  const made = new Map([...matter.front, ...matter.back].map((page) => [page.id.replace(/^source-/, ''), page]));
+  const used = new Set();
+  const side = (names, placement, fallback) => {
+    if (names === undefined) return fallback.filter((page) => !used.has(page.id));
+    if (!Array.isArray(names)) {
+      warn('The order of the front or back pages in the file could not be read, so the usual order is used.');
+      return fallback;
+    }
+    const out = [];
+    for (const name of names) {
+      const page = made.get(name);
+      if (!page || used.has(page.id)) continue;
+      used.add(page.id);
+      out.push({ ...page, placement });
+    }
+    return out;
+  };
+  return { front: side(bundle.front, 'front', matter.front), back: side(bundle.back, 'back', matter.back) };
+}
+
+function layoutOf(given) {
+  if (!isObject(given)) return null;
+  const out = {};
+  if (['paperback', 'hardcover'].includes(given.edition)) out.format = given.edition;
+  if (isObject(given.trim) && Number.isFinite(given.trim.width_in) && Number.isFinite(given.trim.height_in)) out.trim = { width_in: given.trim.width_in, height_in: given.trim.height_in };
+  if (typeof given.paper === 'string') out.paper = line(given.paper);
+  if (typeof given.bookTheme === 'string') out.book_theme = line(given.bookTheme);
+  if (typeof given.sceneBreak === 'string' && given.sceneBreak.trim() && given.sceneBreak.length <= 20) out.scene_break = line(given.sceneBreak);
+  if (['right', 'next'].includes(given.chaptersStart)) out.titles_on_right = given.chaptersStart === 'right';
+  for (const [from, to] of [['bleed', 'bleed'], ['titlePage', 'title_page'], ['contents', 'contents']]) if (typeof given[from] === 'boolean') out[to] = given[from];
+  return Object.keys(out).length ? out : null;
+}
+
+// Returns { id, title, details, language, sections, cover: { type, width, height, data } | null, layout, warnings }.
 function readRtBook(file, { year = new Date().getFullYear() } = {}) {
   const zip = openZip(file, '.rtbook file');
   const json = zip(['book.json']).get('book.json');
@@ -155,7 +193,12 @@ function readRtBook(file, { year = new Date().getFullYear() } = {}) {
   };
   const details = parseDetails(given.details);
   const seen = new Set();
-  const sections = given.sections.map((section) => {
+  let bundle = isObject(given.bundle) ? given.bundle : null;
+  if (bundle && bundle.version !== BUNDLE_VERSION) {
+    warn('The file’s layout choices are from a newer version of RT Story Tracker, so they were not used. The book itself is all here.');
+    bundle = null;
+  }
+  let sections = given.sections.map((section) => {
     if (!isObject(section) || !['part', 'chapter'].includes(section.type)) damaged();
     const id = `st-${clean(section.id, 100)}`;
     if (id === 'st-' || seen.has(id)) damaged();
@@ -164,10 +207,14 @@ function readRtBook(file, { year = new Date().getFullYear() } = {}) {
     const content = [];
     if (section.document?.type !== 'doc') damaged();
     blocks(section.document.content, warn, (block) => content.push(block));
-    return { type: 'chapter', id, title: line(section.title), ...(line(section.subtitle) ? { subtitle: line(section.subtitle) } : {}), document: { type: 'doc', content } };
+    const made = { id, title: line(section.title), ...(line(section.subtitle) ? { subtitle: line(section.subtitle) } : {}), document: { type: 'doc', content } };
+    // A prologue or an epilogue is set like a chapter and takes no chapter number.
+    if (bundle && ['prologue', 'epilogue'].includes(section.role)) return { type: 'matter', kind: section.role, placement: section.role === 'prologue' ? 'front' : 'back', ...made };
+    return { type: 'chapter', ...made };
   });
+  if (bundle?.partPages === false) sections = sections.filter((s) => s.type !== 'part');
   if (!sections.some((s) => s.type === 'chapter')) throw new Error('That book has no chapters.');
-  const matter = matterFrom(details, year);
+  const matter = bundle ? orderMatter(matterFrom(details, year), bundle, warn) : matterFrom(details, year);
 
   let cover = null;
   if (isObject(given.cover)) {
@@ -184,6 +231,7 @@ function readRtBook(file, { year = new Date().getFullYear() } = {}) {
     language: line(given.language) || details.language || 'en',
     sections: [...matter.front, ...sections, ...matter.back],
     cover,
+    layout: bundle ? layoutOf(bundle.layout) : null,
     warnings,
   };
 }

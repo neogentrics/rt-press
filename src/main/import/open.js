@@ -42,19 +42,21 @@ function readPieces(file, kind) {
 }
 
 // Returns { book, details: { title, subtitle, author }, language (or null), cover, warnings, quoteIssues }.
-function openBookFile(file, { year = new Date().getFullYear() } = {}) {
+// `bytes` is an .rtbook that was locked with a password, decrypted: it is read from memory, and `file` only names it.
+function openBookFile(file, { year = new Date().getFullYear(), bytes = null } = {}) {
   const kind = KINDS[path.extname(file).toLowerCase()];
   if (!kind) throw new Error('RT Press opens .rtbook, Word (.docx), Markdown (.md) and EPUB (.epub) files.');
   const name = path.basename(file);
   const stem = name.slice(0, name.length - path.extname(name).length);
   let found;
   if (kind === 'story-tracker') {
-    const read = readRtBook(file, { year });
+    const read = readRtBook(bytes ?? file, { year });
     found = {
       sections: read.sections,
       details: { title: read.title, subtitle: read.details.subtitle ?? '', author: read.details.author ?? '' },
       language: read.language,
       cover: read.cover,
+      layout: read.layout,
       warnings: read.warnings,
       // The book keeps its own name there, so a newer copy is known to be the same book.
       source: { type: 'story-tracker', key: `story-tracker:${read.id}` },
@@ -81,7 +83,7 @@ function openBookFile(file, { year = new Date().getFullYear() } = {}) {
   book.source = found.source;
   const problems = validateBook(book);
   if (problems.length) throw new Error(`The book is not valid: ${problems.map((p) => `${p.path} ${p.message}`).join('; ')}`);
-  return { book, details: found.details, language, cover: found.cover, warnings: found.warnings, quoteIssues: quoteIssues(book.sections), kind };
+  return { book, details: found.details, language, cover: found.cover, layout: found.layout ?? null, sealed: Boolean(bytes), warnings: found.warnings, quoteIssues: quoteIssues(book.sections), kind };
 }
 
 module.exports = { KINDS, openBookFile };

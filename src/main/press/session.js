@@ -183,16 +183,16 @@ class Session {
 
   // Opens a book from one file: an .rtbook, or a Word, Markdown or EPUB file. Answers as importFolder does. An .rtbook holds
   // the book unencrypted, so once the book is safe in the project the file is deleted, and the answer says whether it was.
-  openFile(file, { confirmed = false } = {}) {
-    const got = this.readFile(file);
+  openFile(file, { confirmed = false, bytes = null } = {}) {
+    const got = this.readFile(file, { bytes });
     return got.error ? got : this.takeRead(file, got.read, { confirmed });
   }
 
   // Reads a book file without taking it in, so the person can be told what it is before it is. Answers { read } or { error }.
-  readFile(file) {
+  readFile(file, { bytes = null } = {}) {
     if (this.building) return { error: 'Wait for the build to finish.' };
     try {
-      return { read: openBookFile(file, { year: this.now().getFullYear() }) };
+      return { read: openBookFile(file, { year: this.now().getFullYear(), bytes }) };
     } catch (error) {
       return { error: error.message };
     }
@@ -208,6 +208,7 @@ class Session {
       details: read.details,
       language: read.language,
       cover: read.cover,
+      layout: read.layout,
       confirmed,
       report: {
         folder: name,
@@ -218,7 +219,8 @@ class Session {
         quoteIssueFiles: read.quoteIssues.slice(0, SHOWN_ISSUES),
       },
     });
-    if (answer.confirm || answer.error || read.kind !== 'story-tracker') return answer;
+    // A file locked with a password holds nothing readable, and is the person's to keep.
+    if (answer.confirm || answer.error || read.kind !== 'story-tracker' || read.sealed) return answer;
     try {
       fs.rmSync(file);
       return { ...answer, removed: true };
@@ -229,13 +231,21 @@ class Session {
 
   // Puts a book that was just read in the project. The same book again is a refresh: the design, the keep list and the pages
   // added here stay. Another book takes the place of the one that is here.
-  takeBook({ book, details, language = null, cover = null, report, confirmed }) {
+  takeBook({ book, details, language = null, cover = null, layout = null, report, confirmed }) {
     const same = sameBook(this.book, book);
     if (!confirmed && this.hasBook) {
       if (same && this.book.edited) return { confirm: 'corrections' };
       if (!same && (this.book.edited || this.book.sections.some((s) => s.own && !s.generated && (s.type === 'part' || s.document?.content.length)))) return { confirm: 'another' };
     }
-    const settings = { ...this.settings, ...(language ? { language } : {}) };
+    let settings = { ...this.settings, ...(language ? { language } : {}) };
+    // The layout a book arrives with is for a book that is new here. The same book again keeps what was chosen in Press.
+    if (layout && !same) {
+      const theme = layout.book_theme ? this.themes.get(layout.book_theme) : null;
+      const { book_theme: asked, ...choices } = layout;
+      const wanted = withDefaultSettings({ ...settings, ...(theme ? { ...theme.design, book_theme: asked } : {}), ...choices });
+      if ((asked && !theme) || validateSettings(wanted).length) report = { ...report, warnings: [...(report?.warnings ?? []), 'Some of the layout choices in the file aren’t ones RT Press can use, so the choices that were here are kept. Set them on the Interior tab.'], warningCount: (report?.warningCount ?? 0) + 1 };
+      else settings = wanted;
+    }
     let next;
     if (same) {
       next = bookPages.keepOwnPages(this.book, book);

@@ -8,6 +8,14 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 1.3.0 (15 December 2026)
+
+- **RT Press opens a book file locked with a password**, as RT Story Tracker's *Export for RT Press* writes it. The book is
+  unlocked in memory only, and the file is left where it is.
+- **The Story Tracker bundle**: a book file can say its page order, whether parts get title pages, which chapters are a prologue
+  or an epilogue, and the size, paper and design to start from. See `docs/design/story-bundle.md`. Story Tracker doesn't write
+  these choices yet.
+
 ## 1.2.0 (15 December 2026)
 
 - **A portable Windows copy**, `RTPress-1.2.0-Portable.exe`: run it from any folder, nothing is installed. It doesn't update

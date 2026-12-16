@@ -27,7 +27,8 @@ function elsewhere(file, platform) {
 }
 
 // Returns { file } for a book file that may be read, or throws a SentError that says in plain words why not.
-function checkSentFile(given, { platform = process.platform, fsApi = fs } = {}) {
+// `allowLocked` is for a file the person opened themselves, where there is someone to type its password.
+function checkSentFile(given, { platform = process.platform, fsApi = fs, allowLocked = false } = {}) {
   if (typeof given !== 'string' || !given || given.length > 4096 || given.includes('\0')) throw new SentError('bad_request', 'Give the book’s file name.');
   if (/^[a-z][a-z0-9+.-]+:/i.test(given) && !(platform === 'win32' && /^[A-Za-z]:[\\/]/.test(given))) throw new SentError('not_allowed', 'RT Press opens a book file on this computer by its file name, not from an address.');
   if (elsewhere(given, platform)) throw new SentError('not_allowed', 'RT Press only reads a book file on this computer, by its full file name.');
@@ -57,7 +58,10 @@ function checkSentFile(given, { platform = process.platform, fsApi = fs } = {}) 
   } catch {
     throw new SentError('not_found', 'That book file couldn’t be read.');
   }
-  if (head.equals(LOCKED)) throw new SentError('failed', 'That book file is locked with a password, and RT Press can’t open a locked book yet.');
+  if (head.equals(LOCKED)) {
+    if (!allowLocked) throw new SentError('failed', 'That book file is locked with a password. Open it in RT Press with File, Open a book file.');
+    return { file: real, locked: true };
+  }
   return { file: real };
 }
 

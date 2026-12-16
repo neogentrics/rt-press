@@ -661,8 +661,56 @@ function confirmReplace(kind) {
   });
 }
 
+// A book file locked with a password: asks for it until it is right or the person gives up, then brings the book in like any other.
+function openLockedBook(name) {
+  $('tour-welcome')?.close();
+  const input = h('input', { type: 'password', id: 'locked-password', autocomplete: 'off', 'aria-describedby': 'locked-problem' });
+  const problem = h('p', { id: 'locked-problem', role: 'alert' });
+  const cancel = h('button', { type: 'button' }, 'Cancel');
+  const open = h('button', { type: 'submit', class: 'primary', id: 'locked-open' }, 'Open');
+  const form = h('form', null,
+    h('h2', { id: 'locked-title' }, 'This book is locked with a password'),
+    h('p', null, name),
+    h('label', { for: 'locked-password' }, 'Password'), input, problem,
+    h('p', { class: 'dialog-buttons' }, cancel, open));
+  let done = false;
+  const dialog = openDialog({ id: 'locked-book', labelledby: 'locked-title', children: form, onClose: () => { if (!done) window.rtPress.forgetLockedBook(); } });
+  cancel.addEventListener('click', () => dialog.close());
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    open.disabled = true;
+    problem.textContent = '';
+    const result = await window.rtPress.openLockedBook(input.value, false);
+    open.disabled = false;
+    if (result.wrong) {
+      problem.textContent = result.wrong;
+      input.select();
+      return;
+    }
+    input.value = '';
+    done = true;
+    dialog.close();
+    if (result.confirm) {
+      if (!(await confirmReplace(result.confirm))) return window.rtPress.forgetLockedBook();
+      return finishBringIn(await window.rtPress.openLockedBook('', true));
+    }
+    return finishBringIn(result);
+  });
+  input.focus();
+}
+
+function finishBringIn(result) {
+  if (result.error) {
+    set('step', result.error);
+    return;
+  }
+  if (result.cancelled) return;
+  showBrought(result);
+}
+
 async function bringIn(ask) {
   let result = await ask(false);
+  if (result.locked) return openLockedBook(result.locked);
   if (result.confirm) {
     if (!(await confirmReplace(result.confirm))) return;
     result = await ask(true);
@@ -919,9 +967,9 @@ function wire() {
   window.rtPress.onUpdate(showUpdate);
   // App Link was turned on from outside the window (the person said yes to Link all's question): the icon and the panel catch up.
   window.rtPress.onLinkChanged(() => window.rtPress.linkStatus().then(announce).catch(() => {}));
-  window.rtPress.onBookSent((result) => showBrought(result));
+  window.rtPress.onBookSent((result) => (result.locked ? openLockedBook(result.locked) : showBrought(result)));
   // A book sent before this page was listening is told now.
-  window.rtPress.sentListening().then((result) => { if (result) showBrought(result); }).catch(() => {});
+  window.rtPress.sentListening().then((result) => { if (result?.locked) openLockedBook(result.locked); else if (result) showBrought(result); }).catch(() => {});
 }
 
 async function start() {
@@ -947,7 +995,8 @@ async function start() {
     if (!status.typst.ok) toast(`The typesetter was not found: ${status.typst.error}`);
     document.body.dataset.state = 'ready';
     // The tutorial is offered until it has been finished or refused; people who update from an older version are offered it too.
-    if ((await window.rtPress.appSettings()).tutorial.state === 'new') tour.offer();
+    // Not over a book that is waiting for its password: the tour is offered next time.
+    if ((await window.rtPress.appSettings()).tutorial.state === 'new' && !dialogOpen()) tour.offer();
   } catch (error) {
     set('step', `Could not start: ${error.message}`);
     document.body.dataset.state = 'error';

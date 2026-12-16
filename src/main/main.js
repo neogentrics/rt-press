@@ -8,6 +8,7 @@ const { readGuides } = require('./help');
 const { launchPathFor, sharedFolder } = require('./installed');
 const { Linking, linkAllFrom } = require('./linking');
 const { SentError, bookFileFrom, checkSentFile, cleanTitle } = require('./sent-book');
+const bookFile = require('./core/book-file/book-file');
 const { buildMenu, commandList, runCommand } = require('./menu');
 const { SharedThemes } = require('./press/shared-themes');
 const { hardenWindow } = require('./security');
@@ -225,9 +226,52 @@ async function receiveSentBook(given, from = null, sent = { late: false }) {
   }
 }
 
+// The book file that is waiting for its password. Once the password is right, its decrypted bytes wait here too, in memory only,
+// while the person is asked whether to replace the book that is open.
+let lockedBook = null;
+const isLockedFile = (file) => {
+  try {
+    return Boolean(checkSentFile(file, { allowLocked: true }).locked);
+  } catch {
+    return false;
+  }
+};
+
+async function openLocked(password, confirmed) {
+  if (!lockedBook) return { cancelled: true };
+  if (ownBook) return { error: 'Finish the tutorial first, then open the book again.' };
+  if (!lockedBook.bytes) {
+    try {
+      lockedBook.bytes = await bookFile.open(String(password ?? ''), fs.readFileSync(lockedBook.file));
+    } catch (error) {
+      if (error instanceof bookFile.BookFileError) return { wrong: `${error.message}.` };
+      return { error: 'That book file couldn’t be read.' };
+    }
+  }
+  if (!lockedBook) return { cancelled: true };
+  const result = session.openFile(lockedBook.file, { confirmed: confirmed === true, bytes: lockedBook.bytes });
+  if (result.confirm) return { confirm: result.confirm };
+  forgetLocked();
+  if (result.error) return { error: result.error, state: session.state() };
+  const { refreshed, removed, removeError, ...state } = result;
+  return { state, refreshed };
+}
+
+function forgetLocked() {
+  lockedBook?.bytes?.fill(0);
+  lockedBook = null;
+}
+
 // A book that did not come over App Link has nobody to be told, so the person is. Not now is not an error.
 async function receiveFromOutside(given) {
   try {
+    if (isLockedFile(given)) {
+      forgetLocked();
+      lockedBook = { file: checkSentFile(given, { allowLocked: true }).file, bytes: null };
+      showWindow();
+      tellWindow({ locked: path.basename(lockedBook.file) });
+      return;
+    }
     await receiveSentBook(given);
   } catch (error) {
     if (!(error instanceof SentError)) {
@@ -377,6 +421,11 @@ async function bringIn(kind, confirmed) {
   const chosen = confirmed && waiting?.kind === kind ? waiting.chosen : await (kind === 'folder' ? pickFolder() : pickFile());
   waiting = null;
   if (!chosen) return { cancelled: true, state: session.state() };
+  if (kind === 'file' && isLockedFile(chosen)) {
+    forgetLocked();
+    lockedBook = { file: checkSentFile(chosen, { allowLocked: true }).file, bytes: null };
+    return { locked: path.basename(chosen) };
+  }
   const result = kind === 'folder' ? session.importFolder(chosen, { confirmed }) : session.openFile(chosen, { confirmed });
   if (result.confirm) waiting = { kind, chosen };
   if (result.error) return { error: result.error, state: session.state() };
@@ -411,6 +460,8 @@ function registerBook() {
   handleBook('press:state', () => session.state());
   handleBook('press:import', (confirmed) => bringIn('folder', confirmed === true));
   handleBook('press:open-file', (confirmed) => bringIn('file', confirmed === true));
+  handleBook('press:open-locked', (password, confirmed) => openLocked(password, confirmed));
+  handle('press:forget-locked', () => forgetLocked());
   handleBook('press:details', (details) => session.setDetails(details ?? {}));
   handleBook('press:settings', (settings) => session.setSettings(settings ?? {}));
   handle('press:fonts', () => session?.fontChoices() ?? { bundled: [], computer: [] });
