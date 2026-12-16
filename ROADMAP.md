@@ -56,15 +56,24 @@ the paperback cover wrap, picture pages, epigraphs, the portable Windows copy), 
 files, and Press's side of [the Story Tracker bundle](docs/design/story-bundle.md)). The sections below keep their names: a
 release's number is fixed when it ships, in the order the work is done, not by where its section sits.
 
-**Next, each its own release as soon as it is ready:**
+**Next, each its own release as soon as it is ready, in this order (16 December 2026):**
 
-1. **1.4.0: a start screen and *Close book*.** On opening, and after closing a book: *Open recent*, *Open a book*, *Start a new
-   book*, with the recent list. *Close book* in the File menu, as a button and on Ctrl+W, which never loses work.
-2. **1.5.0: Preferences, every page at once**, including Files (recent books, autosave and backup).
-3. **The empty main area** of a book that hasn't been built yet: its first pages, or how to get them.
-4. **The rest of the list, in its own order:** art on the page's remaining rows, the hardcover case, editions and rule sets, every
-   other format, the suite's remaining links, then the platforms after KDP: Lulu (2.x), IngramSpark (3.x), Barnes & Noble Press
-   (4.x), Google Play Books (5.x).
+1. **Bugs, always first.** Whoever finds one, it goes ahead of everything else and into the next release. Before each release,
+   [the test list](docs/testing/press-test-plan.md) is run as far as it can be, on a made-up full-length book.
+2. **The KDP work:** the hardcover case wrap, saved back matter for new books, a left-hand title option, editions, the rest of art
+   on the page, the EPUB check, then Word and the other exports.
+3. **[Book tabs](#book-tabs)**, after the KDP work.
+4. **Themes and extras:** themed interiors, a publisher mark, cover presets, viewpoint markers, a Coming Soon page, the suite's
+   remaining links, AI. Then the platforms after KDP: Lulu (2.x), IngramSpark (3.x), Barnes & Noble Press (4.x), Google Play
+   Books (5.x).
+
+### Book tabs
+
+- One tab per book and format, so a book's paperback and its hardcover can each be open in their own tab, and several books at
+  once. A tab can move to its own window.
+- The formats of one book share its text: a correction made in one shows in the other. Design, cover and output are per format.
+  Editions is built so that this fits on top of it.
+- The same book and format can't be open twice. One build at a time. Open tabs come back at the next start.
 
 ### Print formatting options
 

@@ -1007,6 +1007,7 @@
  "the smallest text size is 8 to 18 points, or empty": "la taille minimale du texte va de 8 à 18 points, ou vide",
  "the closing line is a line of text, 200 characters at most": "la ligne de fin est une ligne de texte, de 200 caractères au plus",
  "letters, logs and signs are italic or not": "lettres, journaux et écriteaux sont en italique ou non",
+ "The book can’t be held to {0} pages. Pin it to {1} or more, or empty the box to let the book take the pages it needs.": "Le livre ne tient pas en {0} pages. Fixez-le à {1} ou plus, ou videz la case pour laisser au livre les pages qu’il lui faut.",
  "What are we making?": "Qu’allons-nous faire ?",
  "Open a book": "Ouvrir un livre",
  "Start a new book": "Commencer un nouveau livre",

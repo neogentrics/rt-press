@@ -152,7 +152,14 @@ test('building with no book, or with a pinned count that is too small, explains 
   s.setSettings({ pin_pages: 24 });
   const tight = await s.build();
   assert.equal(tight.ok, false);
-  assert.match(tight.messages, /cannot be pinned to 24/);
+  assert.match(tight.messages, /^The book can’t be held to 24 pages\. Pin it to \d+ or more, or empty the box/);
+  assert.doesNotMatch(tight.messages, /panicked|book\.typ/, 'the typesetter’s own error is not what the author reads');
+  const least = Number(/Pin it to (\d+)/.exec(tight.messages)[1]);
+  s.setSettings({ pin_pages: least });
+  const fits = await s.build();
+  assert.deepEqual([fits.ok, fits.pages], [true, least], 'and the count it names does fit');
+  s.setSettings({ pin_pages: 24 });
+  await s.build();
   assert.match(s.exportTo(path.join(scratch, 'none.pdf')).error, /no finished file/);
 });
 

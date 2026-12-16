@@ -1,6 +1,6 @@
 # RT Press: test list
 
-For testing RT Press with a real manuscript, on the author's own computer. **Written against RT Press 1.3.0** (16 December 2026).
+For testing RT Press with a real manuscript, on the author's own computer. **Written against RT Press 1.6.0** (16 December 2026).
 
 ## Before you start
 
@@ -9,7 +9,7 @@ For testing RT Press with a real manuscript, on the author's own computer. **Wri
   happened in your own words ("a chapter title was cut off on a left-hand page"). A screenshot of a page of the book counts as text.
 - Work on a **copy** of the manuscript, and save Press's files into a new folder.
 - Write down: app version (Help, About), Windows version, the file type imported, the trim size, roughly how many pages.
-- Mark each row **Pass**, **Fail** or **Missing**. Rows already marked **Missing** are not built yet in 1.3.0: skip them until a
+- Mark each row **Pass**, **Fail** or **Missing**. Rows already marked **Missing** are not built yet in 1.6.0: skip them until a
   release says they are in.
 
 ## 1. Install and open
@@ -67,7 +67,7 @@ Build with File, Build the Interior (Ctrl+Enter), then look at the pages.
 | 4.7 | Leave "end on a blank even page" on | The page count is even and the last page is blank | |
 | 4.8 | Pin the page count to an exact number (as for a re-upload) and build | The file has that many pages, or Press says it can't and why | |
 | 4.9 | Set body text to 13 pt and build | The body is 13 pt | |
-| 4.10 | Set a floor of 13 pt and let Press tune the pages | Nothing is ever set below the floor | Missing |
+| 4.10 | Under House rules set the smallest text size to 13, then try 11 pt | Press refuses 11 pt and says why. A book design with smaller type is taken at 13 | Missing |
 | 4.11 | Choose different fonts for titles, subtitles and body | Each is used where it belongs, and all are embedded in the PDF | |
 | 4.12 | Choose a book theme with drop caps, then turn drop caps off | Drop caps appear on chapter openings, then don't | |
 | 4.13 | Choose a font that suits drop caps badly (a script face) | Press warns, or leaves drop caps off | Missing |
@@ -76,12 +76,12 @@ Build with File, Build the Interior (Ctrl+Enter), then look at the pages.
 | 4.16 | Give Part pages a different frame | Only the Part pages change | |
 | 4.17 | Place your own publisher mark at the bottom of the frame | It is on the frame, and no page number sits on it | Missing |
 | 4.18 | Interior art in a black-and-white book, with a colour version for colour print and the ebook | Each output gets the right version | Missing |
-| 4.19 | Read a chapter title, a heading and an in-story document whose source is not italic | None is italic | Missing (in-story documents, and subtitles in most themes, are italic today) |
+| 4.19 | Untick "Letters, logs and signs in italic" and read an in-story document whose source is not italic | It is upright, in print and in the ebook. Subtitles have their own switch | Missing (in-story documents, and subtitles in most themes, are italic today) |
 | 4.20 | Scene breaks with a text ornament, then with a drawing | Each break shows the ornament, centred | |
 | 4.21 | A point-of-view or frame shift marked in the source | A small-caps marker line | Missing |
 | 4.22 | A time mark in the middle of a chapter | Clear space above it | Missing |
 | 4.23 | A letter or notice marked as an in-story document (lines starting with `>`) | Set apart from the story, within the normal page | |
-| 4.24 | Turn on a closing "To Be Continued..." line | It is centred after the last paragraph | Missing |
+| 4.24 | Type "To Be Continued..." in "A line after the last paragraph" and build | It is centred after the last paragraph | Missing |
 | 4.25 | Running heads on, then off | Author and title or chapter at the top; never on openers, Part pages or blank pages | |
 | 4.26 | Page numbers on blank pages, on and off | They follow the switch | |
 | 4.27 | Page through for lines that start with a dash, words split over a page turn, sentences split over a page turn | None of the first two. Split sentences are repaired or listed with the reason | |
@@ -94,7 +94,7 @@ Build with File, Build the Interior (Ctrl+Enter), then look at the pages.
 | 5.1 | Build, then use First, Back, Next, Last | Two facing pages at a time, in order, matching the saved PDF | |
 | 5.2 | View, Go to (Ctrl+K) | You reach the page or command you typed | |
 | 5.3 | Change a setting after a build | Press shows the book needs building again and doesn't offer a stale file | |
-| 5.4 | Open a book and don't build yet | The main area shows its first pages or says how to see them | Missing (it is empty today) |
+| 5.4 | Open a book and don't build yet | The main area says how to see its pages, with a Build button | Missing (it is empty today) |
 
 ## 6. Export
 
@@ -102,9 +102,9 @@ Build with File, Build the Interior (Ctrl+Enter), then look at the pages.
 |---|---|---|---|
 | 6.1 | File, Save PDF (Ctrl+S) after a build that passed | One PDF, which opens in a PDF reader at the trim size | |
 | 6.2 | Try to save a book that failed a check (for example one too short for KDP) | Press won't save it and says which check | |
-| 6.3 | Save again after a change, with the same name suggested | The earlier file is kept and the new one is a new version | Missing (today Windows asks, then replaces it) |
+| 6.3 | Save again after a change, with the same name suggested | The Save window offers the name with v2, and the earlier file is kept | Missing (today Windows asks, then replaces it) |
 | 6.4 | Upload the PDF to KDP's previewer | It is accepted. Note every warning KDP gives, in KDP's words | |
-| 6.5 | Read Press's checks for a book with a full-page border | Press says beforehand that KDP may read the border as outside the margins, and why that is all right or not | Missing |
+| 6.5 | Read Press's checks for a book with a full-page border | The checks say what KDP's previewer may say about the border, and what to do | Missing |
 | 6.6 | Look for links in the saved print PDF | There are none | |
 | 6.7 | File, Save Ebook (EPUB) (Ctrl+Shift+E) | An `.epub` with a working contents list, italics kept, and the cover if there is one | |
 | 6.8 | Open that EPUB in Kindle Previewer or KDP's online previewer | It opens with no errors | |
@@ -133,7 +133,7 @@ Build with File, Build the Interior (Ctrl+Enter), then look at the pages.
 | 8.5 | Preferences: defaults for new books | A new book starts from them | Missing (1.5.0) |
 | 8.6 | Preferences: import and export choices, including the folder and file naming | They are followed | Missing (1.5.0) |
 | 8.7 | Preferences: proofing (spellcheck), privacy, about, update channel | Each page is there and does what it says | Missing (1.5.0) |
-| 8.8 | Preferences, Files: recent books, autosave and backup | Recent books are listed; work is saved as you go; a backup can be restored | Missing (1.5.0) |
+| 8.8 | Preferences, Files: recent books, autosave and backup | Recent books are listed; work is saved as you go; a backup copy opens as a book of its own | Missing (1.5.0) |
 
 ## 9. When things go wrong
 
@@ -144,7 +144,7 @@ Build with File, Build the Interior (Ctrl+Enter), then look at the pages.
 | 9.3 | Save while the same PDF is open in another program | Either it saves or a plain message says why not. No half-written file | |
 | 9.4 | Close Press while it is building | It closes, and the book is fine when you reopen | |
 | 9.5 | Turn the internet off and build and save | Everything works. Only the update check needs the internet | |
-| 9.6 | Pin a page count far too small for the book | Press says it won't fit and what would | |
+| 9.6 | Pin a page count far too small for the book | Press says it won't fit and the lowest count that would, in plain words | |
 
 ## Reporting
 

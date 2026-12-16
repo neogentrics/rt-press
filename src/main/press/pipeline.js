@@ -133,11 +133,25 @@ function houseChecks({ book, units, splitWords }) {
   ];
 }
 
+// A page count pinned too low stops the typesetter. The author is told what would fit, not shown the typesetter's own error.
+function plainFailure(result, settings) {
+  if (result.ok || result.reason !== 'typesetter') return result;
+  const found = /the book runs (\d+) pages and cannot be pinned to (\d+)/.exec(String(result.messages ?? ''));
+  if (!found) return result;
+  const runs = Number(found[1]);
+  const least = settings.end_blank_even ? runs + 1 + ((runs + 1) % 2) : runs;
+  return { ...result, reason: 'pin', messages: `The book can’t be held to ${found[2]} pages. Pin it to ${least} or more, or empty the box to let the book take the pages it needs.` };
+}
+
+async function buildBook(options) {
+  return plainFailure(await setBook(options), withDefaultSettings(options.settings));
+}
+
 // Returns { ok, ... }. When it can't set the book, { ok: false, reason, messages }; otherwise the finished PDF and everything
 // the window shows: pages, the checks, the section start pages, the preview pictures, and how long each step took.
 //   quick   only the pages as pictures, set once with no repair, no evening and no checks, for seeing a change of design at
 //           once. `assumePages` is the count the inside margin is taken for.
-async function buildBook({ book, settings: given, details = {}, keep = [], workDir, fontFolder, computerFontFolders = null, resourcesPath = null, now = () => new Date(), onStep = () => {}, quick = false, assumePages = null, images = {} }) {
+async function setBook({ book, settings: given, details = {}, keep = [], workDir, fontFolder, computerFontFolders = null, resourcesPath = null, now = () => new Date(), onStep = () => {}, quick = false, assumePages = null, images = {} }) {
   const settings = withDefaultSettings(given);
   const problems = validateSettings(settings);
   if (problems.length) return { ok: false, reason: 'settings', problems, messages: problems.map((p) => p.message).join('. ') };

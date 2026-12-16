@@ -18,6 +18,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **A closing line**, such as "To Be Continued...", centred under the last paragraph of the last chapter.
 - **A book with a frame says what KDP's previewer may say about it**, in the checks after a build.
 - **An open book that hasn't been built shows a Build button** where its pages will be, instead of an empty space.
+- **Fixed: a page count pinned too low showed a typesetter error.** It now says the book doesn't fit, and the lowest count that does.
 
 ## 1.5.0 (16 December 2026)
 
