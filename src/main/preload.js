@@ -18,6 +18,11 @@ const listen = (channel) => (listener) => {
 contextBridge.exposeInMainWorld('rtPress', {
   status: () => call('app:status'),
   getState: () => call('press:state'),
+  startInfo: () => call('press:start-info'),
+  closeBook: () => call('press:close-book'),
+  openRecent: (id) => call('press:open-recent', id),
+  newBook: () => call('press:new-book'),
+  storyTrackerHere: () => call('press:story-tracker-here'),
   importChapters: (confirmed) => call('press:import', confirmed),
   openBookFile: (confirmed) => call('press:open-file', confirmed),
   openLockedBook: (password, confirmed) => call('press:open-locked', password, confirmed),
