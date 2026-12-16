@@ -32,9 +32,16 @@ test('app settings keep what makes sense, ignore what doesn\'t, and survive a da
   const settings = new AppSettings(dir);
   const look = { theme: 'system', surface: 'solid', colorSafe: false };
   const brand = { accent: '', panel: '', background: '', bodyFont: '', headingFont: '', codeFont: '' };
-  assert.deepEqual(settings.values, { language: 'system', autoUpdate: true, ...look, brand, appLink: false, tutorial: { state: 'new', step: 0 } });
+  const prefs = {
+    newBooks: { on: false, trim: { width_in: 6, height_in: 9 }, paper: 'black-white', bleed: true, book_theme: 'classic', titles_on_right: true, inside_in: null },
+    importing: { emptyChapters: 'ask', matter: 'keep' },
+    exporting: { folder: '', naming: 'title', ebookCover: true },
+    proofing: { spellcheck: true, language: '' },
+    channel: 'stable',
+  };
+  assert.deepEqual(settings.values, { language: 'system', autoUpdate: true, ...look, brand, appLink: false, tutorial: { state: 'new', step: 0 }, ...prefs });
   settings.save({ language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', colorSafe: true, tutorial: { state: 'later', step: 3 }, colour: 'red' });
-  const kept = { language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', colorSafe: true, brand, appLink: false, tutorial: { state: 'later', step: 3 } };
+  const kept = { language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', colorSafe: true, brand, appLink: false, tutorial: { state: 'later', step: 3 }, ...prefs };
   assert.deepEqual(new AppSettings(dir).values, kept);
   settings.save({ language: 'xx', autoUpdate: 'no', theme: 'Not A Name!', surface: 7, colorSafe: 'yes', tutorial: { state: 'maybe' } });
   assert.deepEqual(settings.values, kept);

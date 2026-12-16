@@ -12,7 +12,7 @@ test('the app says what it is', () => {
   assert.equal(pkg.name, 'rt-press');
   assert.equal(pkg.productName, 'RT Press');
   assert.equal(pkg.build.appId, 'com.recontowers.press');
-  assert.equal(pkg.version, '1.3.0');
+  assert.equal(pkg.version, '1.4.0');
   assert.equal(pkg.license, 'SEE LICENSE IN LICENSE');
   assert.equal(pkg.build.publish[0].repo, 'rt-press');
 });
@@ -45,7 +45,7 @@ test('the licences of what ships travel with the app, and the notices name each 
   const root = path.join(__dirname, '..');
   const notices = fs.readFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8');
   for (const name of ['Typst', 'EB Garamond', 'electron', 'better-sqlite3-multiple-ciphers', 'fflate', 'fast-xml-parser']) assert.match(notices, new RegExp(name), name);
-  for (const file of ['Typst-Apache-2.0.txt', 'Typst-NOTICE.txt']) assert.ok(fs.statSync(path.join(root, 'licenses', file)).size > 5000, file);
+  for (const file of ['Typst-Apache-2.0.txt', 'Typst-NOTICE.txt', 'GPL-3.0.txt', 'LGPL-2.1.txt']) assert.ok(fs.statSync(path.join(root, 'licenses', file)).size > 5000, file);
   assert.match(fs.readFileSync(path.join(root, 'licenses', 'Typst-Apache-2.0.txt'), 'utf8'), /Apache License\s+Version 2\.0/);
   for (const key of ['win', 'mac', 'linux']) {
     const resources = pkg.build[key].extraResources;

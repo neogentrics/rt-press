@@ -156,13 +156,16 @@ export function openEditor(page, save, replacePicture = null) {
       picture ? h('p', { class: 'hint' }, 'To the edge of the page needs Bleed on, and a picture with 300 pixels to the inch or more at that size. A picture on a left-hand page that would otherwise be blank fills it.') : null,
       subtitle ? h('label', null, 'Subtitle', subtitle) : null,
       text ? h('label', null, 'Text', text) : null,
-      text ? h('p', { class: 'hint' }, 'A blank line ends a paragraph. *Italic* and **bold** go between stars. A line with only * * * is a scene break. A line that starts with > belongs to a letter, a log or a sign. End a line with \\ to keep the line break.') : null,
+      text ? h('p', { class: 'hint' }, 'A blank line ends a paragraph. *Italic* and **bold** go between stars. A line with only * * * is a scene break. A line that starts with > belongs to a letter, a log or a sign, and one that starts with ## is a heading. End a line with \\ to keep the line break.') : null,
       folio ? h('label', { class: 'check' }, folio, 'Page numbers on this page') : null,
       h('div', { class: 'actions' }, h('span', { class: 'spacer' }), no, yes),
     ],
   });
+  // Closing Press, or the book, asks about a page that was typed in and not saved.
+  dialog.addEventListener('input', () => { dialog.dataset.dirty = 'true'; });
   no.addEventListener('click', () => dialog.close());
-  yes.addEventListener('click', async () => {
+  yes.addEventListener('click', () => { dialog.saved = keep(); });
+  async function keep() {
     const changes = {
       ...(page.kind === 'title-page' && page.generated ? {} : { title: title.value }),
       ...(subtitle ? { subtitle: subtitle.value } : {}),
@@ -170,6 +173,8 @@ export function openEditor(page, save, replacePicture = null) {
       ...(folio ? { folio: folio.checked } : {}),
       ...(fit ? { fit: fit.value, side: side.value } : {}),
     };
-    if (await save(changes)) dialog.close();
-  });
+    if (!(await save(changes))) return false;
+    dialog.close();
+    return true;
+  }
 }

@@ -17,6 +17,21 @@
       <div id="bars"></div>
     </header>
 
+    <section id="start" class="start" aria-labelledby="start-title" hidden>
+      <div class="start-card page card">
+        <h2 id="start-title">What are we making?</h2>
+        <div class="start-ways">
+          <button type="button" id="start-open" class="primary big-btn">Open a book</button>
+          <button type="button" id="start-new">Start a new book</button>
+          <button type="button" id="start-import">Import Chapters…</button>
+          <button type="button" id="start-tracker">Import from RT Story Tracker</button>
+        </div>
+        <h3>Open recent</h3>
+        <p id="start-none" class="hint">The books you open will be listed here.</p>
+        <ul id="start-recents" class="start-recents"></ul>
+      </div>
+    </section>
+
     <div class="layout">
       <aside class="side sidebar" aria-label="Book and settings">
         <div class="side-tabs tabstrip" role="tablist" aria-label="Book and settings">
@@ -29,6 +44,10 @@
           <label>Title <input id="title" type="text" maxlength="200" autocomplete="off" /></label>
           <label>Subtitle <input id="subtitle" type="text" maxlength="200" autocomplete="off" /></label>
           <label>Author <input id="author" type="text" maxlength="200" autocomplete="off" /></label>
+          <div id="file-author" hidden>
+            <p class="hint"><span>The file’s properties name this person as its author. It isn’t used unless you say so:</span> <strong id="file-author-name" translate="no"></strong></p>
+            <p><button type="button" id="file-author-use">Use this name</button></p>
+          </div>
           <details id="import-notes" hidden>
             <summary id="import-notes-summary">Notes from the import</summary>
             <ul id="import-notes-list"></ul>

@@ -147,6 +147,12 @@ class Session {
   // Reads the Word files in a folder as a book. Returns the state, { error }, or { confirm } when words corrected here, or
   // pages written here, would be lost: asking again with `confirmed` goes ahead.
   importFolder(folder, { confirmed = false } = {}) {
+    const got = this.readFolder(folder);
+    return got.error ? got : this.takeBook({ ...got.read, confirmed });
+  }
+
+  // Reads the folder without taking it in, so it can be known which book it is first. Answers { read } or { error }.
+  readFolder(folder) {
     if (this.building) return { error: 'Wait for the build to finish.' };
     let files;
     try {
@@ -169,10 +175,9 @@ class Session {
     const key = `word-folder:${name.toLowerCase()}`;
     const book = assembleBook({ title: name, chapters: imported.chapters, language: this.settings.language });
     book.source = { type: 'files', from: 'word-folder', key, name, path: path.resolve(folder) };
-    return this.takeBook({
+    return { read: {
       book,
       details: { title: name },
-      confirmed,
       report: {
         folder: name,
         files: files.length,
@@ -181,21 +186,24 @@ class Session {
         quoteIssues: imported.reports.reduce((n, r) => n + r.quoteIssues.length, 0),
         quoteIssueFiles: imported.reports.filter((r) => r.quoteIssues.length).map((r) => ({ file: r.file, count: r.quoteIssues.length })).slice(0, SHOWN_ISSUES),
       },
-    });
+    } };
   }
 
   // Opens a book from one file: an .rtbook, or a Word, Markdown or EPUB file. Answers as importFolder does. An .rtbook holds
   // the book unencrypted, so once the book is safe in the project the file is deleted, and the answer says whether it was.
-  openFile(file, { confirmed = false, bytes = null } = {}) {
-    const got = this.readFile(file, { bytes });
-    return got.error ? got : this.takeRead(file, got.read, { confirmed });
+  openFile(file, { confirmed = false, bytes = null, chapterLevel = null } = {}) {
+    const got = this.readFile(file, { bytes, chapterLevel });
+    if (got.error) return got;
+    // Where it isn't clear which headings are the chapters, the person says before anything is taken in.
+    if (got.read.levels) return { confirm: 'headings', levels: got.read.levels };
+    return this.takeRead(file, got.read, { confirmed });
   }
 
   // Reads a book file without taking it in, so the person can be told what it is before it is. Answers { read } or { error }.
-  readFile(file, { bytes = null } = {}) {
+  readFile(file, { bytes = null, chapterLevel = null } = {}) {
     if (this.building) return { error: 'Wait for the build to finish.' };
     try {
-      return { read: openBookFile(file, { year: this.now().getFullYear(), bytes }) };
+      return { read: openBookFile(file, { year: this.now().getFullYear(), bytes, chapterLevel }) };
     } catch (error) {
       return { error: error.message };
     }
@@ -216,6 +224,7 @@ class Session {
       report: {
         folder: name,
         files: 1,
+        ...(read.fileAuthor ? { fileAuthor: read.fileAuthor } : {}),
         warnings: read.warnings.slice(0, SHOWN_ISSUES),
         warningCount: read.warnings.length,
         quoteIssues: read.quoteIssues.reduce((n, q) => n + q.count, 0),
@@ -266,9 +275,10 @@ class Session {
     const same = sameBook(this.book, book);
     if (!confirmed && this.hasBook) {
       if (same && this.book.edited) return { confirm: 'corrections' };
-      if (!same && (this.book.edited || this.book.sections.some((s) => s.own && !s.generated && (s.type === 'part' || s.document?.content.length)))) return { confirm: 'another' };
+      // Pages, pictures, a cover, a design: whatever was set or added here would go with the book, so it is never replaced unasked.
+      if (!same) return { confirm: 'another' };
     }
-    const prefs = this.prefs();
+    const prefs = this.prefs?.() ?? {};
     ({ book, report } = this.asPreferred(book, report, prefs.importing));
     let settings = { ...this.settings, ...(language ? { language } : {}) };
     // What Preferences says a new book starts with. A layout the book arrives with comes after, and wins.
@@ -793,4 +803,4 @@ class Session {
   }
 }
 
-module.exports = { Session, chapterFiles };
+module.exports = { sameBook, Session, chapterFiles };

@@ -8,7 +8,36 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
-## 1.3.0 (15 December 2026)
+## 1.4.0 (16 December 2026)
+
+- **A start screen.** RT Press opens on it, and comes back to it when you close a book: open a book, start a new one, import
+  chapters, import from RT Story Tracker, or pick one of your recent books.
+- **Close book**, in the File menu, on the toolbar and as Ctrl+W (Cmd+W on a Mac). If a page you are editing has changes that
+  aren't saved, it asks: save, close without saving, or keep editing.
+- **Each book keeps its own pages, cover and choices.** Close one, open another, and come back to the first from Open Recent
+  as you left it.
+- **Import from RT Story Tracker** on the toolbar, the start screen and the File menu. It opens Story Tracker and says what to
+  click there (Send to RT Press comes with Story Tracker 3.17), or opens a book file Story Tracker exported.
+- **The menus are regrouped**, with Start a New Book, Open Recent and an Export submenu in File, and Keyboard Shortcuts, Recent
+  Changes and Report a Problem in Help. The import buttons on the toolbar have words on them where the window is wide enough.
+
+## 1.3.0 (16 December 2026)
+
+Fixes from trying 1.2.0 with a full manuscript:
+
+- **Acts, chapters and labels.** A Word file with Acts in Heading 1 and chapters in Heading 2 comes in with the Acts as Parts and
+  each chapter starting a new page. A "Chapter One" label in a style of its own is not printed as text. Where it isn't clear
+  which headings are the chapters, RT Press asks.
+- **Front and back matter come in as pages of their own**: copyright, dedication, acknowledgements, notes, prologue, epilogue,
+  appendices. A typed contents list is left out. A new check says when several of them look run together on one page, and the
+  page editor shows a subheading as `## ` instead of a code.
+- **A name from the file's properties is never filled in or printed.** The Book tab shows it with a *Use this name* button.
+  A book that was opened in 1.2.0 keeps the author it already has, so look at the Author field once.
+- **Opening another book always asks first**, before anything set or added for the open one goes. Quitting with unsaved text in
+  the page editor asks too.
+- **End on a blank page, with an even page count** is right when the last page is a picture page.
+
+New:
 
 - **Save the book as an ebook** (File, Save Ebook (EPUB)): an EPUB 3 file for KDP's Kindle upload, with a linked contents list,
   the picture pages, and the front cover if the project has one. Press doesn't run EPUBCheck on it yet, so look at it in KDP's
@@ -18,6 +47,8 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **The Story Tracker bundle**: a book file can say its page order, whether parts get title pages, which chapters are a prologue
   or an epilogue, and the size, paper and design to start from. See `docs/design/story-bundle.md`. Story Tracker doesn't write
   these choices yet.
+- **The third-party notices list the libraries the Linux AppImage carries**, with their licences (libindicator is GPL 3), the
+  exact versions of libindicator and libappindicator, and where their source is.
 
 ## 1.2.0 (15 December 2026)
 

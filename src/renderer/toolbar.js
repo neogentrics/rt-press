@@ -17,9 +17,11 @@ export function drawToolbar({ platform, run }) {
   const button = (id, name, accelerator, drawing, command, extra = {}) => tool({ id, name, accelerator, drawing, platform, onClick: () => run(command), ...extra });
   $('toolbar').replaceChildren(
     h('div', { class: 'tool-group' },
-      button('import', 'Import Chapters…', 'CmdOrCtrl+O', 'import', 'import-chapters'),
+      button('import', 'Import Chapters…', 'CmdOrCtrl+O', 'import', 'import-chapters', { text: 'Import Chapters' }),
+      button('import-tracker', 'Import from RT Story Tracker…', null, 'tracker', 'import-story-tracker', { text: 'From Story Tracker' }),
       button('build', 'Build the Interior', 'CmdOrCtrl+Return', 'build', 'build', { text: 'Build the Interior', primary: true }),
-      button('export', 'Save PDF…', 'CmdOrCtrl+S', 'save', 'save-pdf')),
+      button('export', 'Save PDF…', 'CmdOrCtrl+S', 'save', 'save-pdf'),
+      button('tb-close', 'Close Book', 'CmdOrCtrl+W', 'close', 'close-book', { text: 'Close book' })),
     h('span', { id: 'header-title', class: 'header-title', translate: 'no' }),
     h('div', { class: 'tool-group end' },
       button('tb-goto', 'Go to…', 'CmdOrCtrl+K', 'search', 'go-to'),
