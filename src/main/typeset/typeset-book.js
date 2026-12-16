@@ -17,7 +17,9 @@ function placeImages(dir, images) {
   for (const [id, picture] of Object.entries(images ?? {})) {
     const name = `art-${id.replace(/[^A-Za-z0-9_-]+/g, '_')}.${picture.type === 'image/png' ? 'png' : 'jpg'}`;
     const file = path.join(dir, name);
-    if (!fs.existsSync(file) || fs.statSync(file).size !== Buffer.byteLength(picture.data, 'base64')) fs.writeFileSync(file, Buffer.from(picture.data, 'base64'));
+    // Compared by content: a picture swapped for another of the same size in bytes is still another picture.
+    const bytes = Buffer.from(picture.data, 'base64');
+    if (!fs.existsSync(file) || !fs.readFileSync(file).equals(bytes)) fs.writeFileSync(file, bytes);
     files[id] = name;
   }
   return files;

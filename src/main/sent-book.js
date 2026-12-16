@@ -42,6 +42,8 @@ function checkSentFile(given, { platform = process.platform, fsApi = fs } = {}) 
   }
   // A shortcut or a mapped drive may lead to another computer even when the name given did not.
   if (elsewhere(real, platform)) throw new SentError('not_allowed', 'RT Press only reads a book file on this computer, by its full file name.');
+  // And a link named like a book may lead to a file of another kind, which is not ours to read.
+  if (path.extname(real).toLowerCase() !== EXTENSION) throw new SentError('not_allowed', 'RT Press opens a book sent to it only as an .rtbook file.');
   if (!info.isFile()) throw new SentError('not_allowed', 'That isn’t a book file.');
   if (info.size > MAX_BYTES) throw new SentError('failed', 'That book file is too big for RT Press to open.');
   let head = Buffer.alloc(4);

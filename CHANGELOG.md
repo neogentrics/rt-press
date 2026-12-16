@@ -16,7 +16,12 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   and buttons stand apart in every theme.
 - **App Link**, off until you turn it on in Preferences, and the Apps panel for the other Recon Towers apps.
 - **Preferences is a proper window**, with its sections on the left.
-- Not verified: the portable copy hasn't been run by hand on Windows.
+- **The paperback cover wrap** (a new Cover tab): back, spine and front as the one PDF KDP takes, with the ISBN barcode, and a
+  template for a cover artist.
+- **Picture pages**: a map, plate or sketch on a page of its own, to the edge with bleed or whole inside the margins.
+- **Send to RT Press**: RT Press opens an `.rtbook` a linked app sends, one it is started with, or one you double-click, and asks
+  first. A file locked with a password can't be opened yet.
+- Not verified: the portable copy hasn't been run by hand on Windows, and KDP's previewer hasn't seen a cover or a picture page.
 
 ### Before these notes were gathered, in detail
 

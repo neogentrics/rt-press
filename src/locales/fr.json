@@ -474,6 +474,7 @@
  "that isn’t a valid ISBN: check the digits": "ce n’est pas un ISBN valide : vérifiez les chiffres",
  "{0} × {1} in, on white, {2} in from the spine and the trim": "{0} × {1} po, sur fond blanc, à {2} po du dos et de la coupe",
  "the file is set in RGB colours; KDP’s guide asks for CMYK pictures and Press does not convert them yet": "le fichier est en couleurs RVB ; le guide de KDP demande des images CMJN et Press ne les convertit pas encore",
+ "Something has changed since the cover was made. Make the cover again.": "Quelque chose a changé depuis la création de la couverture. Créez la couverture de nouveau.",
  "Subtitle": "Sous-titre",
  "Book language": "Langue du livre",
  "Pages and their order…": "Pages et leur ordre…",

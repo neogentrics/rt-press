@@ -249,6 +249,11 @@ class Session {
         this.keep = [];
         settings.pin_pages = null;
         this.store.set('keep_turns', this.keep);
+        this.cover = coverWrap.withDefaultCover();
+        this.coverArt = {};
+        this.lastCover = null;
+        this.store.set('cover_design', this.cover);
+        this.store.set('cover_art', this.coverArt);
       }
       this.store.set('layout', null);
       this.store.set('compare_with', null);
@@ -691,6 +696,7 @@ class Session {
   // Writes the finished cover where the author chose. Only a cover that passed every check is saved.
   exportCoverTo(file) {
     if (!this.lastCover?.ok) return { error: 'There is no finished cover yet. Make the cover first.' };
+    if (this.lastCover.key !== this.coverKey()) return { error: 'Something has changed since the cover was made. Make the cover again.' };
     if (!this.lastCover.ready) return { error: `The cover did not pass: ${this.lastCover.checks.filter((c) => !c.ok).map((c) => c.summary).join('; ')}` };
     if (/\p{Extended_Pictographic}/u.test(path.basename(file))) return { error: 'KDP refuses a file with emoji in its name. Save it under another name.' };
     fs.copyFileSync(this.lastCover.output, file);

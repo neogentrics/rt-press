@@ -24,7 +24,7 @@ Windows, Mac and Linux, with no account, no ads and nothing else to install.
 RT Press is part of the **Recon Towers** suite, built by its Dev Department. It was inspired by the owner writing his own
 books.
 
-> **RT Press 1.1.0** does a book's whole interior for KDP, paperback and hardcover. **KDP's own previewer hasn't seen a file
+> **RT Press 1.2.0** does a book's whole interior for KDP, paperback and hardcover. **KDP's own previewer hasn't seen a file
 > it made, and no printed copy has been seen**, so check your file there and order a proof before you publish. It draws page
 > frames and ornaments; pictures inside the book aren't in it yet, and the paperback cover wrap is built but not released. See [what hasn't been checked](#what-hasnt-been-checked).
 
@@ -77,9 +77,9 @@ books.
 
 | Windows | macOS | Linux |
 |---|---|---|
-| [`.exe` installer](https://github.com/neogentrics/rt-press/releases/tag/v1.1.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v1.1.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v1.1.0) |
+| [`.exe` installer, or `Portable.exe` to run without installing](https://github.com/neogentrics/rt-press/releases/tag/v1.2.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v1.2.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v1.2.0) |
 
-[Version 1.1.0](https://github.com/neogentrics/rt-press/releases/tag/v1.1.0) is on the
+[Version 1.2.0](https://github.com/neogentrics/rt-press/releases/tag/v1.2.0) is on the
 [Releases](https://github.com/neogentrics/rt-press/releases) page. Every build is made and tested on all three systems by
 [the Release workflow](https://github.com/neogentrics/rt-press/actions/workflows/release.yml), which opens each built app,
 imports a book, sets it, checks it and saves it before anything is published.
@@ -89,11 +89,11 @@ anyway*), and macOS will ask you to open the app from *System Settings → Priva
 
 ### If you have a test build
 
-- **1.0.0-beta.2 on Windows or the Linux AppImage:** *Help → Check for Updates…* should find 1.1.0 and offer *Restart to
-  update*. The Linux AppImage has done this in one trial. Windows hasn't been tried, so if it doesn't work, install 1.1.0 by
+- **1.0.0-beta.2 on Windows or the Linux AppImage:** *Help → Check for Updates…* should find 1.2.0 and offer *Restart to
+  update*. The Linux AppImage has done this in one trial. Windows hasn't been tried, so if it doesn't work, install 1.2.0 by
   hand.
 - **On a Mac or with the `.deb`:** install it by hand. Press never installs an update itself there.
-- **1.0.0-beta.1 or 0.1.0-alpha.0:** install 1.1.0 by hand. Beta.1 can't find updates on Windows or the Linux AppImage.
+- **1.0.0-beta.1 or 0.1.0-alpha.0:** install 1.2.0 by hand. Beta.1 can't find updates on Windows or the Linux AppImage.
 
 ### What hasn't been checked
 
