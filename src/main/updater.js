@@ -3,7 +3,7 @@
 // builds count: while the app is before 1.0.0 every release is a pre-release (0.1.0-alpha.1, ...), so an installed test build looks
 // at pre-releases too, and a newer test build is a newer version.
 //  - Installed Windows app and Linux AppImage: the update downloads in the background, then "Restart to update".
-//  - Mac (the app isn't signed yet) and the Linux .deb can't replace themselves, so they're told a new version exists
+//  - Mac (the app isn't signed yet), the Linux .deb and the Windows portable .exe don't replace themselves, so they're told a new version exists
 //    and given the download page.
 // Loaded when first used: under plain Node, requiring 'electron' goes looking for the program, so unit tests mustn't.
 const electron = () => require('electron');
@@ -14,9 +14,12 @@ const RELEASES_URL = `https://github.com/${OWNER}/${REPO}/releases`;
 const FIRST_CHECK_MS = 8000;
 const CHECK_EVERY_MS = 6 * 60 * 60 * 1000;
 
-function canSelfUpdate() {
-  if (process.platform === 'win32') return true;
-  return process.platform === 'linux' && Boolean(process.env.APPIMAGE);
+// The portable .exe sets PORTABLE_EXECUTABLE_DIR when it starts. It must never run the installer's updater, which would install a second copy.
+const isPortable = (env = process.env, platform = process.platform) => platform === 'win32' && Boolean(env.PORTABLE_EXECUTABLE_DIR);
+
+function canSelfUpdate(env = process.env, platform = process.platform) {
+  if (platform === 'win32') return !isPortable(env, platform);
+  return platform === 'linux' && Boolean(env.APPIMAGE);
 }
 
 // Semantic Versioning, including pre-releases: 1.0.0-alpha.2 is newer than 1.0.0-alpha.1, and 1.0.0 is newer than any
@@ -145,4 +148,4 @@ class Updater {
   }
 }
 
-module.exports = { RELEASES_URL, Updater, compareVersions, configure, isNewer, newestRelease };
+module.exports = { RELEASES_URL, Updater, canSelfUpdate, compareVersions, configure, isNewer, isPortable, newestRelease };

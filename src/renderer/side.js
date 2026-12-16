@@ -1,9 +1,9 @@
-// The column beside the pages: two tabs, Book and Interior, so each is short enough to be seen, and the Interior's less used
+// The column beside the pages: three tabs, Book, Interior and Cover, so each is short enough to be seen, and the Interior's less used
 // settings in groups that open. Which groups are open is remembered on this computer. Anything else that points at a setting
 // (the tutorial, Go to, a problem with a setting) calls reveal(), which brings it out whichever tab or group holds it.
 import { $ } from './dom.js';
 
-const TABS = ['tab-book', 'tab-interior'];
+const TABS = ['tab-book', 'tab-interior', 'tab-cover'];
 const REMEMBERED = 'rt-press.open-groups';
 
 const panelOf = (tab) => $(tab.getAttribute('aria-controls'));
@@ -17,6 +17,9 @@ function choose(chosen) {
     tab.tabIndex = on ? 0 : -1;
     panelOf(tab).hidden = !on;
   }
+  // The cover has the whole main area while its tab is open; the pages and their checks come back with the others.
+  document.body.dataset.view = chosen.id === 'tab-cover' ? 'cover' : 'book';
+  $('cover-view').hidden = chosen.id !== 'tab-cover';
 }
 
 // Shows the tab that holds the element, and opens the groups it is inside. Anything outside the column is left alone.

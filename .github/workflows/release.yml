@@ -24,7 +24,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: windows, os: windows-latest, script: 'dist:win', app: 'release/win-unpacked/RT Press.exe', window: 'node test/e2e/app.e2e.cjs', files: "release/RTPress-*-Setup.exe\nrelease/RTPress-*-Setup.exe.blockmap\nrelease/latest.yml" }
+          - { name: windows, os: windows-latest, script: 'dist:win', app: 'release/win-unpacked/RT Press.exe', window: 'node test/e2e/app.e2e.cjs', files: "release/RTPress-*-Setup.exe\nrelease/RTPress-*-Setup.exe.blockmap\nrelease/RTPress-*-Portable.exe\nrelease/latest.yml" }
           - { name: macos, os: macos-latest, script: 'dist:mac', app: 'release/mac-arm64/RT Press.app/Contents/MacOS/RT Press', window: 'node test/e2e/app.e2e.cjs', files: "release/*.dmg\nrelease/latest-mac.yml" }
           - { name: linux, os: ubuntu-latest, script: 'dist:linux', app: 'release/linux-unpacked/rt-press', window: 'xvfb-run -a node test/e2e/app.e2e.cjs', files: "release/*.AppImage\nrelease/*.deb\nrelease/latest-linux.yml" }
     steps:
@@ -79,6 +79,11 @@ jobs:
         with:
           path: artifacts
           merge-multiple: true
+      # A checksum beside the portable program, for a loose copy to check a new one against.
+      - name: Write the portable checksum
+        run: |
+          cd artifacts
+          for f in RTPress-*-Portable.exe; do sha256sum "$f" > "$f.sha256"; done
       - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
         with:
           tag_name: ${{ steps.tag.outputs.name }}

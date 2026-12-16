@@ -32,15 +32,33 @@ A book comes to Press as one `.rtbook` file: a zip holding `book.json` (the book
 Tracker's exports already build), its cover and its pictures.
 
 What is in the file, as Press reads it, is in [the .rtbook file](rtbook.md). Press opens one from *File → Open a Book File…*
-since 1.0; the App Link way in comes with 1.7.
+since 1.0, and takes one sent from RT Story Tracker the two ways below.
 
-- **From RT Story Tracker, linked:** a *Send to RT Press* command writes the file and sends its path with App Link's
-  `open_document`. Press lists `rtbook` in what it `accepts`. No change to the protocol is needed.
-- **From RT Story Tracker, not linked:** export the `.rtbook` and open it in Press.
+- **From RT Story Tracker, linked:** *Send to RT Press* writes the file and sends its path with App Link's `open_document`
+  (`{ app, key, path, name }`). Press lists `rtbook` in what its `hello` `accepts`. No change to the protocol is needed. The
+  answer is `{ "opened": true }` when the person said *Open* and the book was taken in, `{ "opened": false }` when they said
+  *Not now*, or an error: `bad_request` (no path), `not_allowed` (text instead of a path, an address, a path to another
+  computer, not an `.rtbook`), `not_found`, `failed` (locked, too big, damaged, or Press couldn't read it), `busy` (another
+  question is open, a build is running, or the tutorial is open), `not_linked`, `timed_out` (nobody answered; a yes given
+  after that opens nothing). While App Link is off nothing listens, so there is nothing to send to: use the way below.
+- **From RT Story Tracker, not linked:** it starts RT Press with the `.rtbook` path as the **only argument**. If RT Press is
+  already open, the second start hands the path to the one that is open. Press also takes the file when it is double-clicked
+  (it registers `.rtbook`), by the same route.
 - **From files:** Word, Markdown or EPUB, opened directly.
 
-A locked project is never sent. The `.rtbook` file is removed once Press has read it, because it holds the book unencrypted;
-Press keeps the book in its own encrypted project.
+Either way the person is asked first: *Open “title” in RT Press?* with *Open* and *Not now*. The title is the book's own, cleaned
+of control characters and text-reversing marks. For a send over App Link the question names the app, from its link.
+
+**What Story Tracker must write.** (1) The file: a zip with `book.json` as in [the .rtbook file](rtbook.md), unlocked (Press
+refuses a locked file with a plain message). (2) A full path to a file **on the same computer**: a path to another computer
+(`\\server\share`, a URL, a relative path) is refused. (3) For a linked send, `open_document` with `path`, and wait for the
+answer (it can take as long as the person does; give it two minutes). (4) For a start, the path as the only argument, or
+`--link-all=rt-story-tracker` first when it also wants to link. (5) In-story documents as `blockquote` nodes with
+`attrs.kind: "document"`. (6) Sweep leftover `.rtbook` files at its next start: Press leaves the file when the person says *Not
+now*, and when it was refused.
+
+A locked project is never sent. Press deletes the `.rtbook` file only after it has read it and saved the book in its own
+encrypted project, because the file holds the book unencrypted. Not before, and not when the person says *Not now*.
 
 ## Refresh
 
@@ -54,7 +72,7 @@ moved. Until v1.7, a refresh is a new send from RT Story Tracker.
 |---|---|---|
 | RT Story Tracker | *Send to RT Press* and the `.rtbook` export | Its suite release |
 | The suite | The shared code module (private repo, not created yet) with the export code in it | Before Press v1.6, when the owner says go |
-| RT Story Tracker | A way to mark in-story documents, so they arrive as documents and not as quotes | Before Press v1.2 |
+| RT Story Tracker | A way to mark in-story documents, so they arrive as documents and not as quotes | Agreed: an *In-story document* style that sets `attrs.kind` to `document` on a blockquote |
 | RT Author Desk | A request to record a finished file against an edition | Before Press v1.7 |
 
 ## Audiobooks

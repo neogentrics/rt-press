@@ -1,0 +1,129 @@
+'use strict';
+// The cover wrap: what the author chooses (the words on the back, the ISBN, the art, the colours and the sizes of type), and the build
+// that sets it. The numbers are shared/cover-wrap.js; the drawing is typeset/cover-source.js; the checks are checks/cover.js.
+const fs = require('node:fs');
+const path = require('node:path');
+const { coverChecks } = require('../checks/cover');
+const { imageInfo } = require('../artwork/image-size');
+const { compile, evaluate, renderPages } = require('../typesetter');
+const { FIT_QUESTION, generateCoverTypst } = require('../typeset/cover-source');
+const { wrapFor } = require('../../shared/cover-wrap');
+const { normalizeIsbn } = require('../../shared/barcode');
+const { prepareFonts } = require('./pipeline');
+const { themeFromSettings, withDefaultSettings } = require('./settings');
+
+const MAX_ART_BYTES = 40 * 1024 * 1024;
+const MAX_BLURB = 4000;
+const ART_SLOTS = ['full', 'front', 'back'];
+const ART_MODES = ['none', 'full', 'split'];
+
+const DEFAULT_COVER = {
+  blurb: '',
+  isbn: '',
+  art_mode: 'none',
+  design: { background: '#ffffff', text: '#000000', spine_background: '', title_pt: 44, subtitle_pt: 18, author_pt: 20, blurb_pt: 11, spine_pt: 20, spine_text: true },
+};
+const LIMITS = { title_pt: [12, 120], subtitle_pt: [8, 60], author_pt: [8, 60], blurb_pt: [7, 20], spine_pt: [6, 48] };
+const HEX = /^#[0-9a-fA-F]{6}$/;
+
+const withDefaultCover = (given) => ({ ...DEFAULT_COVER, ...(given ?? {}), design: { ...DEFAULT_COVER.design, ...(given?.design ?? {}) } });
+
+// What is wrong with a cover's choices, as sentences; none when they are fine.
+const SIZE_MESSAGES = {
+  title_pt: 'The title size is 12 to 120 pt.',
+  subtitle_pt: 'The subtitle size is 8 to 60 pt.',
+  author_pt: 'The author size is 8 to 60 pt.',
+  blurb_pt: 'The size of the back-cover words is 7 to 20 pt.',
+  spine_pt: 'The spine type size is 6 to 48 pt.',
+};
+function validateCover(cover) {
+  const problems = [];
+  const need = (path, ok, message) => { if (!ok) problems.push({ path, message }); };
+  need('blurb', typeof cover.blurb === 'string' && cover.blurb.length <= MAX_BLURB, 'The back-cover words are at most 4000 characters.');
+  need('isbn', typeof cover.isbn === 'string' && cover.isbn.length <= 40, 'The ISBN is a short line of digits.');
+  need('art_mode', ART_MODES.includes(cover.art_mode), 'The art is none, one picture for the whole wrap, or one for the front and one for the back.');
+  const d = cover.design ?? {};
+  need('background', HEX.test(d.background ?? ''), 'The background colour is six hex digits, like #1a2b3c.');
+  need('text', HEX.test(d.text ?? ''), 'The type colour is six hex digits, like #1a2b3c.');
+  need('spine_background', d.spine_background === '' || HEX.test(d.spine_background ?? ''), 'The spine colour is six hex digits, or empty to match the cover.');
+  for (const [key, [low, high]] of Object.entries(LIMITS)) need(key, Number.isFinite(d[key]) && d[key] >= low && d[key] <= high, SIZE_MESSAGES[key]);
+  need('spine_text', typeof d.spine_text === 'boolean', 'Spine text is on or off.');
+  return problems;
+}
+
+// A picture from outside, as the project keeps it: { type, width, height, data (base64) }, or an error in words.
+function readArt(file) {
+  let data;
+  try {
+    if (fs.statSync(file).size > MAX_ART_BYTES) return { error: 'That picture is too large: 40 MB is the most.' };
+    data = fs.readFileSync(file);
+  } catch {
+    return { error: 'That picture can’t be read.' };
+  }
+  const info = imageInfo(data);
+  if (!info) return { error: 'The cover art is a PNG or a JPEG. That file is neither.' };
+  return { art: { type: info.type === 'png' ? 'image/png' : 'image/jpeg', width: info.width, height: info.height, data: data.toString('base64') } };
+}
+
+// The pictures a cover uses, written into the work folder where the typesetter may read them. The front falls back to the book's own
+// cover from RT Story Tracker when none was chosen. Returns { mode, files: { slot: name }, regions }.
+function placeArt({ mode, art, bookCover, wrap, workDir }) {
+  const used = { full: art.full ?? null, front: art.front ?? bookCover ?? null, back: art.back ?? null };
+  const files = {};
+  const regions = [];
+  const write = (slot, picture) => {
+    const name = `art-${slot}.${picture.type === 'image/png' ? 'png' : 'jpg'}`;
+    fs.writeFileSync(path.join(workDir, name), Buffer.from(picture.data, 'base64'));
+    files[slot] = name;
+  };
+  const pixels = (picture) => ({ width: picture.width, height: picture.height });
+  const { width_in: W, height_in: H } = wrap;
+  if (mode === 'full' && used.full) {
+    write('full', used.full);
+    regions.push({ name: 'wrap', width_in: W, height_in: H, pixels: pixels(used.full) });
+  } else if (mode === 'split') {
+    if (used.front) { write('front', used.front); regions.push({ name: 'front', width_in: W - wrap.front.x_in, height_in: H, pixels: pixels(used.front) }); }
+    if (used.back) { write('back', used.back); regions.push({ name: 'back', width_in: wrap.spine.x_in, height_in: H, pixels: pixels(used.back) }); }
+  }
+  const drawn = mode === 'full' ? (files.full ? 'full' : 'none') : mode === 'split' && (files.front || files.back) ? 'split' : 'none';
+  return { mode: drawn, files, regions };
+}
+
+// Sets the cover. Options: wrap's inputs (trim, pages, paper), cover (the choices), details, art (the chosen pictures), bookCover,
+// settings (for the book's fonts), fontFolder, workDir, output, `template` for the guides alone, `guides` for them over the cover.
+// Returns { ok, output, bytes, wrap, checks, ready, fonts, notes } or { ok: false, messages }.
+async function buildCover({ trim, pages, paper, cover: given, details = {}, art = {}, bookCover = null, settings, fontFolder, computerFontFolders = null, resourcesPath = null, workDir, output, template = false, guides = false, preview = false, now = () => new Date() }) {
+  const cover = withDefaultCover(given);
+  const problems = validateCover(cover);
+  if (problems.length) return { ok: false, messages: problems.map((p) => p.message).join('. ') };
+  const wrap = wrapFor({ trim, pages, paper });
+  if (!wrap) return { ok: false, messages: 'The spine can’t be worked out: the page count or the paper is not known.' };
+  fs.mkdirSync(workDir, { recursive: true });
+  const theme = themeFromSettings(withDefaultSettings(settings), { details: { title: details.title, author: details.author } });
+  const found = prepareFonts({ book: null, theme, fontFolder, workDir, computerFontFolders });
+  if (!found.ok) return { ok: false, messages: found.messages };
+  const placed = placeArt({ mode: cover.art_mode, art, bookCover, wrap, workDir });
+  const isbn = normalizeIsbn(cover.isbn) ? cover.isbn : '';
+  const { source } = generateCoverTypst({ wrap, details, blurb: cover.blurb, design: cover.design, fonts: { title: theme.fonts.title, body: theme.fonts.body }, fontMap: found.fontMap, art: { mode: placed.mode, ...placed.files }, isbn, template, guides });
+  const input = path.join(workDir, template ? 'template.typ' : 'cover.typ');
+  fs.writeFileSync(input, source);
+  const common = { input, fontPaths: found.fontPaths, embeddedFonts: false, resourcesPath };
+  const made = await compile({ ...common, output, timestamp: Math.floor(now().getTime() / 1000) });
+  if (!made.ok) return { ok: false, messages: made.messages };
+  let fits = [];
+  if (!template) {
+    const asked = await evaluate({ ...common, expression: FIT_QUESTION });
+    if (!asked.ok) return { ok: false, messages: asked.messages };
+    fits = asked.value;
+  }
+  let picture = null;
+  if (preview) {
+    const dir = path.join(workDir, template ? 'template-picture' : 'cover-picture');
+    const drawn = await renderPages({ input, outDir: dir, fontPaths: found.fontPaths, embeddedFonts: false, ppi: template ? 300 : 100, resourcesPath });
+    if (drawn.ok) picture = { dir, files: drawn.files };
+  }
+  const checks = template ? [] : coverChecks({ wrap, paper, design: cover.design, art: { mode: placed.mode, regions: placed.regions }, fits, isbn: cover.isbn, blurb: cover.blurb, bytes: made.bytes });
+  return { ok: true, output: made.output, bytes: made.bytes, wrap, checks, ready: checks.every((c) => c.ok), fonts: found.fonts, picture, messages: made.messages };
+}
+
+module.exports = { ART_SLOTS, SIZE_MESSAGES, DEFAULT_COVER, buildCover, readArt, validateCover, withDefaultCover };

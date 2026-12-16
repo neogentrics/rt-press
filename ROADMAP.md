@@ -35,8 +35,8 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [Step zero](#step-zero--prove-the-typesetter) | Prove the typesetter | ✅ Done: the owner went on to 1.0 |
 | [v1.0](#v10--interiors-for-kdp) | Interiors for KDP | ✅ 1.0.0. What isn't verified is [listed](#where-it-stands) |
 | [v1.1](#v11--page-frames-and-ornaments) | Page frames and ornaments | ✅ Released 7 December as 1.1.0; the KDP previewer test is still open |
-| [v1.2](#v12--art-on-the-page) | Art on the page | Planned |
-| [v1.3](#v13--the-paperback-cover-wrap) | The paperback cover wrap | Planned |
+| [v1.2](#v12--art-on-the-page) | Art on the page | 🔨 Picture pages built on the `art-pages` branch, not released |
+| [v1.3](#v13--the-paperback-cover-wrap) | The paperback cover wrap | 🔨 Built on the `cover-wrap` branch, not released |
 | [v1.4](#v14--the-hardcover-case-wrap) | The hardcover case wrap | Planned |
 | [v1.5](#v15--editions-and-rule-sets) | Editions and rule sets | Planned |
 | [v1.6](#v16--every-other-format) | Every other format | Planned |
@@ -60,16 +60,16 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 - **App Link, so Press can be linked** (the owner said yes on 11 December 2026): a listener that is off until a Preferences
   switch turns it on, *hello*, *pair*, *status* and *unlink* as in RT Markdown Reader's `docs/app-link.md`, the person's click on
   *Link* in Press, the key kept only in the system's safe store, and the Apps panel as in RT Story Tracker. Press already writes
-  its installed file. Taking in documents (`open_document`, *Send to RT Press*) stays in v1.7.
+  its installed file. Taking in a book (`open_document` with an `.rtbook` path, *Send to RT Press*) was brought forward; see item 2 below.
   **Built on the `app-link` branch, not released:** see [App Link in Press](docs/design/app-link.md) for what is in and what
   isn't, and what was checked.
 
 **The owner's priority (11 December 2026): RT Press is the most-needed app after RT Story Tracker, ahead of RT Author Desk, and is to catch up with this roadmap as fast as it can be built, stopping at green pull requests.** In this order:
 
 1. **The next release**, the three things above, plus the Settings window below. Pull request 18 has the theme and App Link, and is green.
-2. **Taking a book from RT Story Tracker** (*Send to RT Press*), so a finished book opens in Press ready to format. Brought forward from v1.7. How it works is in [working with the suite](docs/design/working-with-the-suite.md#how-a-book-arrives): RT Story Tracker writes the `.rtbook` file, and Press takes it in through App Link's `open_document` with a path when linked, or by being started with that path when it isn't. No shared folder. Press lists `rtbook` in what it accepts, and asks the person before it opens a book that was sent.
-3. **The paperback cover wrap** (v1.3's section), because a book can't be published to KDP without a cover. The hub agreed this goes before art on the page on 11 December 2026.
-4. **Art on the page** (v1.2's section, which the hub numbers 1.3 for the release).
+2. **Taking a book from RT Story Tracker** (*Send to RT Press*), so a finished book opens in Press ready to format. Brought forward from v1.7. How it works is in [working with the suite](docs/design/working-with-the-suite.md#how-a-book-arrives): RT Story Tracker writes the `.rtbook` file, and Press takes it in through App Link's `open_document` with a path when linked, or by being started with that path when it isn't. No shared folder. Press lists `rtbook` in what it accepts, and asks the person before it opens a book that was sent. **Built on the `send-to-press` branch, not released** (the Press side only: Story Tracker's *Send to RT Press* button and its *In-story document* style are its own work; `scripts/play-story-tracker.cjs` plays its side).
+3. **The paperback cover wrap** (v1.3's section), because a book can't be published to KDP without a cover. The hub agreed this goes before art on the page on 11 December 2026. **Built on the `cover-wrap` branch, not released:** the Cover tab, the template, the barcode, the spine that follows the book and the checks. What is left, and what wasn't checked, is in [the cover wrap](docs/design/cover-wrap.md).
+4. **Art on the page** (v1.2's section, which the hub numbers 1.3 for the release). **Picture pages are built on the `art-pages` branch, not released**; the rest of the section is not started. See [art on the page](docs/design/art-pages.md).
 5. **The rest of the list, in its own order:** the hardcover case, editions and rule sets, every other format, the suite's remaining links, then the platforms after KDP: Lulu (2.x), IngramSpark (3.x), Barnes & Noble Press (4.x), Google Play Books (5.x). The platforms are already below, each with its interior, covers and what only that printer has.
 
 **Link all starting Press (the hub's decision, 11 December 2026).** RT Story Tracker will start an app with `--link-all=<its app id>` (the exact form is being confirmed with it). When Press is started with that flag and App Link's switch is off, it shows one dialog, "Turn on App Link and link with *app*?", with *Turn on and link* and *Not now*; the listener starts only after the person's click. No flag means no dialog and no listener. The handling is copied from RT Audio Studio's, already merged. When someone links from the other side with the switch off, the message stays "turn it on in Press first".
@@ -227,36 +227,36 @@ owner's KDP account. Saved window themes are to be shared by every app of the su
 
 ## v1.2 — Art on the page
 
-🙋 Full-page art, maps, sketches and in-story documents.
+🙋 Full-page art, maps, sketches and in-story documents. **Picture pages are built on the `art-pages` branch, not released**; each row says what is in. The design and what was checked: [art on the page](docs/design/art-pages.md).
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🙋 Full-page art | M | A picture for each Part, maps, and art pages anywhere, with or without bleed. |
-| 🙋 Sketches on blank pages | S | Put a sketch on a left-hand page that would otherwise be blank. |
+| 🙋 Full-page art | M | A picture for each Part, maps, and art pages anywhere, with or without bleed. **In:** a picture page anywhere among the pages, to the edge with bleed or whole inside the margins. **Not yet:** a picture for each Part. |
+| 🙋 Sketches on blank pages | S | Put a sketch on a left-hand page that would otherwise be blank. **In:** a picture page set "on a left-hand page" fills the blank page before a chapter. |
 | 🙋 In-story documents | M | Letters, notices and records set apart from the story, in their own font and box. |
 | Epigraphs | S | An epigraph, with its source, under a Part or chapter title. |
 | Verse and tables | M | Poetry kept line by line, with its indents, and tables set to the page width and never split badly across a turn. |
 | Footnotes and endnotes | M | Notes at the foot of the page or at the end of a chapter or the book, numbered and kept with the text they belong to. |
 | Pictures in the text | M | Pictures inside a chapter, from RT Story Tracker or the book's files, checked for print resolution. |
 
-**Test:** a book with Part art, a map and sketches passes the previewer, and every picture is at 300 dpi or better.
+**Test:** a book with Part art, a map and sketches passes the previewer, and every picture is at 300 dpi or better. Press's own checks pass for picture pages in the tests (a picture below 300 dpi fails, bleed off with a picture to the edge fails); **KDP's previewer hasn't seen a Press picture page**, and Press doesn't convert pictures to CMYK.
 
 ## v1.3 — The paperback cover wrap
 
-🙋 Size, place and set type. No painting tools.
+🙋 Size, place and set type. No painting tools. **Built on the `cover-wrap` branch, not released**; each row says what is in. The design and what was checked: [the cover wrap](docs/design/cover-wrap.md).
 
 | Feature | Size | Details |
 |---|:-:|---|
-| 🙋 The template | M | The exact wrap for this book: back, spine and front with bleed, safe areas and the barcode space, as a file your illustrator can paint on. |
-| 🙋 Place the art | M | A full wrap or separate front and back art, fitted to the trim and bleed. |
-| 🙋 Set the type | M | Title, author, spine text and the back-cover blurb, in the book's fonts. |
+| 🙋 The template | M | The exact wrap for this book: back, spine and front with bleed, safe areas and the barcode space, as a file your illustrator can paint on. **In:** a PDF or a 300 ppi PNG. |
+| 🙋 Place the art | M | A full wrap or separate front and back art, fitted to the trim and bleed. **In:** a PNG or a JPEG, with its pixels per inch and how much is cut off checked. |
+| 🙋 Set the type | M | Title, author, spine text and the back-cover blurb, in the book's fonts. **In.** |
 | Writing patterns check | S | The suite's Writing patterns check runs on the back-cover blurb, using the shared engine and the shared banned-phrase list, and shows what it finds before the blurb is set on the cover. A small version: it checks a short text, not a manuscript. Not built, and not to be started until the owner says. |
 | Use the listing description | S | Press asks RT Author Desk's Listing kit for the book's description over App Link, as a starting point for the blurb, and keeps the back-cover blurb as its own text. There is no temporary field in Press until then: it waits for Author Desk's Listing kit (Author Desk is setting a version target so it exists before v1.3) and for App Link's asking-for-facts addition. Not built. |
-| ISBN barcode | S | Make the ISBN barcode for the back cover from the edition's ISBN, or leave the space for KDP's own. Checked for size and quiet zone. Later, the ISBN can come from RT Author Desk. |
-| 🙋 The spine follows the book | S | When the page count changes, the spine resizes and the app tells you. |
-| Cover checks | S | Text inside the safe area, spine text only when the book is long enough for it, and the barcode space clear. |
+| ISBN barcode | S | Make the ISBN barcode for the back cover from the edition's ISBN, or leave the space for KDP's own. Checked for size and quiet zone. Later, the ISBN can come from RT Author Desk. **In:** the author types the ISBN; the Author Desk link is not built. |
+| 🙋 The spine follows the book | S | When the page count changes, the spine resizes and the app tells you. **In.** |
+| Cover checks | S | Text inside the safe area, spine text only when the book is long enough for it, and the barcode space clear. **In.** |
 
-**Test:** a wrap for a book in each paper type passes KDP's cover check first time.
+**Test:** a wrap for a book in each paper type passes KDP's cover check first time. Press's own checks pass for each paper in the tests; **KDP's previewer hasn't seen a Press cover**, and Press doesn't convert pictures to CMYK.
 
 ## v1.4 — The hardcover case wrap
 

@@ -3,7 +3,7 @@
 import { h, openDialog, toast } from './dom.js';
 
 export const KIND_NAMES = {
-  'title-page': 'Title page', copyright: 'Copyright', dedication: 'Dedication', acknowledgements: 'Acknowledgements', contents: 'Contents', introduction: 'Introduction', note: 'Note to the reader', prologue: 'Prologue', part: 'Part', chapter: 'Chapter', epilogue: 'Epilogue', appendix: 'Appendix', preview: 'Preview of the next book', 'also-by': 'Also by', 'stay-connected': 'Stay connected', other: 'Another page',
+  'title-page': 'Title page', copyright: 'Copyright', dedication: 'Dedication', acknowledgements: 'Acknowledgements', contents: 'Contents', introduction: 'Introduction', note: 'Note to the reader', prologue: 'Prologue', part: 'Part', chapter: 'Chapter', art: 'Picture page', epilogue: 'Epilogue', appendix: 'Appendix', preview: 'Preview of the next book', 'also-by': 'Also by', 'stay-connected': 'Stay connected', other: 'Another page',
 };
 
 const kindOf = (page) => (page.type === 'matter' ? page.kind : page.type);
@@ -70,7 +70,17 @@ export function openPages({ state, changed }) {
       toast(page.error);
       return;
     }
-    openEditor(page, (changes) => change(window.rtPress.editPage(id, changes), `.page-edit[data-page="${CSS.escape(id)}"]`));
+    openEditor(page, (changes) => change(window.rtPress.editPage(id, changes), `.page-edit[data-page="${CSS.escape(id)}"]`), async () => {
+      const result = await window.rtPress.replaceArtPicture(id);
+      if (result.cancelled) return null;
+      if (result.error) {
+        toast(result.error);
+        return null;
+      }
+      changed(result);
+      draw();
+      return window.rtPress.readPage(id);
+    });
   }
 
   function draw() {
@@ -84,6 +94,19 @@ export function openPages({ state, changed }) {
   }
 
   add.addEventListener('click', async () => {
+    // A picture page is made with its picture, so the choosing of the file comes first.
+    if (kinds.value === 'art') {
+      const picked = await window.rtPress.addArtPage();
+      if (picked.cancelled) return;
+      if (picked.error) {
+        toast(picked.error);
+        return;
+      }
+      changed(picked);
+      draw();
+      if (picked.page) edit(picked.page);
+      return;
+    }
     const result = await change(window.rtPress.addPage(kinds.value));
     // A new page with words of its own opens to be written.
     if (result?.page && !['title-page', 'contents'].includes(result.page)) edit(result.page);
@@ -100,20 +123,37 @@ export function openPages({ state, changed }) {
   draw();
 }
 
-export function openEditor(page, save) {
+export function openEditor(page, save, replacePicture = null) {
   const title = h('input', { id: 'edit-title', type: 'text', maxlength: '300', autocomplete: 'off', value: page.title });
   const subtitle = page.generated ? null : h('input', { id: 'edit-subtitle', type: 'text', maxlength: '300', autocomplete: 'off', value: page.subtitle });
   const hasText = page.text !== null && !page.generated;
   const text = hasText ? h('textarea', { id: 'edit-text', rows: '18', spellcheck: 'true', translate: 'no' }) : null;
   if (text) text.value = page.text;
   const folio = page.folio === null ? null : h('input', { id: 'edit-folio', type: 'checkbox', checked: page.folio });
+  // A picture page: how far the picture reaches, which side it stands on, and a button for another picture.
+  const picture = page.picture ?? null;
+  const fit = picture ? h('select', { id: 'edit-fit' }, h('option', { value: 'bleed' }, 'To the edge of the page (with bleed)'), h('option', { value: 'margins' }, 'Whole, inside the margins')) : null;
+  const side = picture ? h('select', { id: 'edit-side' }, h('option', { value: 'right' }, 'On a right-hand page'), h('option', { value: 'left' }, 'On a left-hand page'), h('option', { value: 'next' }, 'On the next page')) : null;
+  if (fit) fit.value = page.fit;
+  if (side) side.value = page.side;
+  const shown = picture ? h('span', { id: 'edit-picture-name', translate: 'no' }, `${picture.name} (${picture.width} × ${picture.height} px)`) : null;
+  const another = picture && replacePicture ? h('button', { type: 'button', id: 'edit-picture' }, 'Choose another picture…') : null;
+  another?.addEventListener('click', async () => {
+    const fresh = await replacePicture();
+    if (fresh?.picture) shown.textContent = `${fresh.picture.name} (${fresh.picture.width} × ${fresh.picture.height} px)`;
+  });
   const yes = h('button', { type: 'button', class: 'primary', id: 'edit-save' }, 'Save');
   const no = h('button', { type: 'button', id: 'edit-cancel' }, 'Cancel');
   const dialog = openDialog({
     id: 'page-editor', labelledby: 'editor-title', className: 'editor',
     children: [
       h('h2', { id: 'editor-title' }, 'Edit the page'),
-      page.kind === 'title-page' && page.generated ? h('p', { class: 'hint' }, 'The title page is made from the book’s title, subtitle and author.') : h('label', null, 'Title', title),
+      page.kind === 'title-page' && page.generated ? h('p', { class: 'hint' }, 'The title page is made from the book’s title, subtitle and author.') : h('label', null, picture ? 'Name' : 'Title', title),
+      picture ? h('p', { class: 'hint' }, 'The name is for you: it isn’t printed on the page.') : null,
+      picture ? h('p', { class: 'drawing' }, another, shown) : null,
+      fit ? h('label', null, 'The picture goes', fit) : null,
+      side ? h('label', null, 'The page is', side) : null,
+      picture ? h('p', { class: 'hint' }, 'To the edge of the page needs Bleed on, and a picture with 300 pixels to the inch or more at that size. A picture on a left-hand page that would otherwise be blank fills it.') : null,
       subtitle ? h('label', null, 'Subtitle', subtitle) : null,
       text ? h('label', null, 'Text', text) : null,
       text ? h('p', { class: 'hint' }, 'A blank line ends a paragraph. *Italic* and **bold** go between stars. A line with only * * * is a scene break. A line that starts with > belongs to a letter, a log or a sign. End a line with \\ to keep the line break.') : null,
@@ -128,6 +168,7 @@ export function openEditor(page, save) {
       ...(subtitle ? { subtitle: subtitle.value } : {}),
       ...(text ? { text: text.value } : {}),
       ...(folio ? { folio: folio.checked } : {}),
+      ...(fit ? { fit: fit.value, side: side.value } : {}),
     };
     if (await save(changes)) dialog.close();
   });

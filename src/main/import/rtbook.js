@@ -79,7 +79,9 @@ function blocks(nodes, warn, into, depth = 0, quoted = false) {
         }
         const inner = [];
         blocks(node.content, warn, (block) => inner.push(block), depth + 1, true);
-        if (inner.length) into({ type: 'document', content: inner });
+        // Story Tracker's In-story document style sets attrs.kind to "document" on the blockquote. A blockquote without it is an
+        // ordinary quotation, and so is one with any other kind: that is not an error, and it is set in the book's own type.
+        if (inner.length) into(node.attrs?.kind === 'document' ? { type: 'document', content: inner } : { type: 'document', quote: true, content: inner });
         break;
       }
       case 'bulletList':

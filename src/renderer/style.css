@@ -1284,3 +1284,38 @@ dialog.apps-window {
   gap: 0.5rem;
   margin-inline-start: auto;
 }
+
+/* The Cover tab: its words box, and the cover shown in the main area while the tab is open. */
+#cover textarea {
+  width: 100%;
+  min-height: 6rem;
+  resize: vertical;
+}
+#cover input[type='color'] {
+  width: 100%;
+  height: 2rem;
+  padding: 0;
+}
+.cover-view .page {
+  margin-bottom: 1rem;
+}
+.cover-figure {
+  margin: 0;
+  text-align: center;
+}
+.cover-figure img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  box-shadow: 0 1px 6px var(--page-shadow);
+}
+.cover-figure img[hidden] {
+  display: none;
+}
+/* With the Cover tab open the main area is the cover's: the pages, their checks and the empty note step aside. */
+body[data-view='cover'] #results,
+body[data-view='cover'] #preview,
+body[data-view='cover'] #empty {
+  display: none;
+}

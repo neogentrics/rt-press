@@ -23,18 +23,20 @@ const vault = (available = true) => ({ available: () => available, seal: (text) 
 const settings = (on) => { const s = new AppSettings(folder('s')); s.save({ appLink: on }); return s; };
 
 // RT Press, as the app makes it, with a made-up answer for the person.
-function press({ on = true, safe = true, answer = true, askMs, shared = folder('shared'), status, allAnswer = true } = {}) {
+function press({ on = true, safe = true, answer = true, askMs, shared = folder('shared'), status, allAnswer = true, open } = {}) {
   const asked = [];
+  const opened = [];
   const askedAll = [];
   const linking = new Linking({
     settings: settings(on), vault: vault(safe), home: shared, dataDir: folder('d'), folder: folder('f'), version: '1.2.3', askMs,
     ask: async (who) => { asked.push(who); return typeof answer === 'function' ? answer(who) : answer; },
     askLinkAll: async (who) => { askedAll.push(who); return allAnswer; },
+    open: open ? async (sent) => { opened.push(sent); return open(sent); } : null,
     describe: status ?? (() => ({ state: 'open', line: 'A book is open' })),
   });
   // The shared folder of this test, not the person's own.
   linking.sharedFolder = () => shared;
-  return { linking, asked, askedAll, shared };
+  return { linking, asked, askedAll, opened, shared };
 }
 
 // Another app, which speaks the protocol with its own id, and keeps its keys in memory.
@@ -70,7 +72,7 @@ test('turning it on starts listening and leaves a file saying how to reach it; t
   const file = JSON.parse(fs.readFileSync(path.join(shared, 'rt-press.json'), 'utf8'));
   assert.deepEqual([file.protocol, file.id, file.name, file.version], [1, 'rt-press', 'RT Press', '1.2.3']);
   assert.equal(path.isAbsolute(file.endpoint) || file.endpoint.startsWith('\\\\.\\pipe\\'), true);
-  assert.deepEqual(await call(file.endpoint, 'hello', {}), { protocol: 1, minProtocol: 1, app: 'rt-press', name: 'RT Press', version: '1.2.3', accepts: [] });
+  assert.deepEqual(await call(file.endpoint, 'hello', {}), { protocol: 1, minProtocol: 1, app: 'rt-press', name: 'RT Press', version: '1.2.3', accepts: ['rtbook'] });
   assert.equal((await linking.setOn(false)).on, false);
   assert.equal(fs.existsSync(path.join(shared, 'rt-press.json')), false);
   await assert.rejects(call(file.endpoint, 'hello', {}), (error) => error.code === 'not_running');
@@ -137,7 +139,7 @@ test('with no safe place to keep a key the answer is no_safe_store, and nobody i
   assert.equal((await linking.status()).safe, false);
 });
 
-test('a request that is wrong gets the spec\'s error, and Press takes no documents', async (t) => {
+test('a request that is wrong gets the spec\'s error, and a book is only taken from a linked app', async (t) => {
   const { linking, shared } = press();
   await linking.apply();
   t.after(() => linking.close());
@@ -148,7 +150,7 @@ test('a request that is wrong gets the spec\'s error, and Press takes no documen
   assert.equal(await code('pair', { app: '../x', name: 'X' }), 'bad_request');
   assert.equal(await code('pair', { app: 'rt-story-tracker', name: '\u0007 ' }), 'bad_request');
   assert.equal(await code('pair', { app: 'rt-story-tracker', name: 'X', protocol: 2, minProtocol: 2 }), 'needs_update');
-  assert.equal(await code('open_document', { app: 'rt-story-tracker', key: 'x', text: 'hello' }), 'unknown_method');
+  assert.equal(await code('open_document', { app: 'rt-story-tracker', key: 'x', path: '/tmp/a.rtbook' }), 'not_linked');
   assert.equal(await code('nothing', {}), 'unknown_method');
   assert.equal(await code('status', {}), 'not_linked');
   assert.equal(await code('unlink', { app: 'rt-story-tracker', key: 'x' }), 'not_linked');
@@ -341,4 +343,67 @@ test('Link all with Not now, with no safe store, or with the switch already on t
   t.after(() => unknown.linking.close());
   assert.equal(await unknown.linking.linkAllAsked({ id: 'someone-else' }), true);
   assert.deepEqual(unknown.askedAll, [{ id: '', name: 'another app' }], 'a name nobody can vouch for is never shown');
+});
+
+// A made-up linked app: pairs, and gives back the key.
+async function linked(t, options) {
+  const made = press(options);
+  await made.linking.apply();
+  t.after(() => made.linking.close());
+  const { endpoint } = JSON.parse(fs.readFileSync(path.join(made.shared, 'rt-press.json'), 'utf8'));
+  const { key } = await call(endpoint, 'pair', { app: 'rt-story-tracker', name: 'RT Story Tracker' });
+  const send = (params) => call(endpoint, 'open_document', { app: 'rt-story-tracker', key, ...params }).then((r) => r, (e) => ({ code: e.code, message: e.message }));
+  return { ...made, endpoint, key, send };
+}
+
+test('hello lists rtbook, and open_document hands a linked app\'s path to Press, naming the app as it is linked', async (t) => {
+  const { send, endpoint, opened } = await linked(t, { open: async () => true });
+  assert.deepEqual((await call(endpoint, 'hello', {})).accepts, ['rtbook']);
+  assert.deepEqual(await send({ path: '/home/a/book.rtbook', name: 'My Book' }), { opened: true });
+  assert.equal(opened.length, 1);
+  assert.equal(opened[0].path, '/home/a/book.rtbook');
+  assert.deepEqual(opened[0].from, { id: 'rt-story-tracker', name: 'RT Story Tracker' });
+});
+
+test('open_document: no path is bad_request, text is not_allowed, and Not now is declined, not an error in the book', async (t) => {
+  const { send } = await linked(t, { open: async () => false });
+  assert.equal((await send({})).code, 'bad_request');
+  assert.equal((await send({ path: '' })).code, 'bad_request');
+  assert.equal((await send({ path: 42 })).code, 'bad_request');
+  assert.equal((await send({ text: 'a whole book' })).code, 'not_allowed');
+  assert.deepEqual(await send({ path: '/home/a/book.rtbook' }), { opened: false });
+});
+
+test('open_document: what Press refuses is passed on by its code, and anything odd is only failed', async (t) => {
+  const refuse = (code, message) => async () => { throw Object.assign(new Error(message), { code }); };
+  for (const code of ['not_allowed', 'not_found', 'failed', 'declined', 'busy']) {
+    const { send } = await linked(t, { open: refuse(code, `Because ${code}.`) });
+    assert.deepEqual(await send({ path: '/x/book.rtbook' }), { code, message: `Because ${code}.` });
+  }
+  const { send } = await linked(t, { open: async () => { throw new Error('/secret/path exploded'); } });
+  const odd = await send({ path: '/x/book.rtbook' });
+  assert.equal(odd.code, 'failed');
+  assert.doesNotMatch(odd.message, /secret/);
+});
+
+test('open_document: one at a time (busy), and a yes after the other app was told timed_out opens nothing', async (t) => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const lates = [];
+  const { send } = await linked(t, { askMs: 300, open: async ({ sent }) => { await gate; lates.push(sent.late); return !sent.late; } });
+  const first = send({ path: '/x/a.rtbook' });
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal((await send({ path: '/x/b.rtbook' })).code, 'busy');
+  assert.equal((await first).code, 'timed_out');
+  release();
+  await new Promise((r) => setTimeout(r, 50));
+  assert.deepEqual(lates, [true], 'the late yes knew it was late');
+  assert.deepEqual(await send({ path: '/x/c.rtbook' }), { opened: true }, 'the next one, in time, opens');
+});
+
+test('open_document works only while App Link is on: with it off there is nothing to connect to', async (t) => {
+  const { linking, shared } = press({ on: false, open: async () => true });
+  t.after(() => linking.close());
+  await linking.apply();
+  assert.equal(fs.existsSync(path.join(shared, 'rt-press.json')), false);
 });

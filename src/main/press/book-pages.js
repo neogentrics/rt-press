@@ -4,7 +4,7 @@
 // from RT Story Tracker is read-only here, apart from where the author's own pages go. Nothing here touches the disk, and each
 // change gives a new book.
 const crypto = require('node:crypto');
-const { MATTER_KINDS, countWords, textOfNode, validateBook } = require('../../shared/book-model');
+const { ART_FITS, ART_SIDES, MATTER_KINDS, countWords, textOfNode, validateBook } = require('../../shared/book-model');
 const { bookLanguage } = require('../../shared/languages');
 const { fromText, toText } = require('../../shared/page-text');
 
@@ -13,7 +13,8 @@ const { fromText, toText } = require('../../shared/page-text');
 const FRONT = ['title-page', 'copyright', 'dedication', 'acknowledgements', 'contents', 'introduction', 'note', 'prologue'];
 const BACK = ['epilogue', 'appendix', 'preview', 'also-by', 'stay-connected', 'other'];
 // What can be added, in that order. A part divides the story; a chapter can be added to a book that is corrected here.
-const ADDABLE = [...FRONT, 'part', 'chapter', ...BACK];
+// A picture page can go anywhere; it is added after the story and moved. It is made with a picture, so `addPage` doesn't make it.
+const ADDABLE = [...FRONT, 'part', 'chapter', 'art', ...BACK];
 // Pages Press fills in itself, of which there is one each.
 const GENERATED = new Set(['title-page', 'contents']);
 // Pages that usually carry no page number.
@@ -59,7 +60,7 @@ const rankOf = (section) => (section.type === 'matter' ? [...FRONT, ...BACK].ind
 function insertIndex(sections, kind) {
   const first = sections.findIndex(isStory);
   const storyEnd = sections.reduce((end, s, i) => (s.type === 'chapter' ? i + 1 : end), first < 0 ? sections.length : first);
-  if (kind === 'chapter') return storyEnd;
+  if (kind === 'chapter' || kind === 'art') return storyEnd;
   // A new part goes after the story as it stands; the author moves it up to where it begins.
   if (kind === 'part') return storyEnd;
   const rank = [...FRONT, ...BACK].indexOf(kind);
@@ -85,6 +86,7 @@ function outline(book) {
 
 function addPage(book, kind, { details = {}, year = new Date().getFullYear(), language = book.language, id = null } = {}) {
   if (!ADDABLE.includes(kind)) throw new Error('That is not a kind of page that can be added.');
+  if (kind === 'art') throw new Error('A picture page is added with its picture.');
   if (kind === 'chapter' && readOnlySource(book)) throw new Error('A book from RT Story Tracker gets its chapters there.');
   if (GENERATED.has(kind) && book.sections.some((s) => s.kind === kind)) throw new Error('The book has that page already.');
   const code = HEADINGS[bookLanguage(language).code] ? bookLanguage(language).code : 'en';
@@ -108,6 +110,15 @@ function addPage(book, kind, { details = {}, year = new Date().getFullYear(), la
   return { book: checked({ ...book, sections }), id: made };
 }
 
+// A page that is a picture. `image` is { name, type, width, height }; the bytes are kept beside the book. A new picture goes where a
+// picture page usually does (after the story) and is shown to the edge of the page on a right-hand page, until the author says otherwise.
+function addArtPage(book, { id, image, title = '' }) {
+  const section = { type: 'art', id, title, own: true, image, fit: 'bleed', side: 'right' };
+  const sections = [...book.sections];
+  sections.splice(insertIndex(sections, 'art'), 0, section);
+  return { book: checked({ ...book, sections }), id };
+}
+
 const find = (book, id) => {
   const index = book.sections.findIndex((s) => s.id === id);
   if (index < 0) throw new Error('That page is not in the book.');
@@ -127,11 +138,12 @@ function readPage(book, id) {
     folio: section.type === 'matter' ? section.folio !== false : null,
     editable: editable(book, section),
     generated: Boolean(section.generated),
+    ...(section.type === 'art' ? { picture: { name: section.image.name, width: section.image.width, height: section.image.height }, fit: section.fit, side: section.side } : {}),
   };
 }
 
 // Saves what the editor holds. A part of the page that wasn't changed is left exactly as it was.
-function editPage(book, id, { title, subtitle, text, folio }) {
+function editPage(book, id, { title, subtitle, text, folio, fit, side, image }) {
   const index = find(book, id);
   const section = { ...book.sections[index] };
   if (!editable(book, section)) throw new Error('This book came from RT Story Tracker, so its words are changed there.');
@@ -145,6 +157,17 @@ function editPage(book, id, { title, subtitle, text, folio }) {
   if (folio !== undefined && section.type === 'matter') {
     if (folio) delete section.folio;
     else section.folio = false;
+  }
+  if (section.type === 'art') {
+    if (fit !== undefined) {
+      if (!ART_FITS.includes(fit)) throw new Error('A picture goes to the edge of the page or inside the margins.');
+      section.fit = fit;
+    }
+    if (side !== undefined) {
+      if (!ART_SIDES.includes(side)) throw new Error('A picture goes on a right-hand page, a left-hand page or the next page.');
+      section.side = side;
+    }
+    if (image !== undefined) section.image = image;
   }
   const sections = [...book.sections];
   sections[index] = section;
@@ -218,4 +241,4 @@ function keepOwnPages(before, fresh) {
   return checked({ ...fresh, sections });
 }
 
-module.exports = { ADDABLE, BACK, FRONT, GENERATED, MATTER_KINDS, addPage, editPage, editable, emptyChapters, followSwitches, insertIndex, keepOwnPages, leaveOut, movePage, outline, readOnlySource, readPage, removePage };
+module.exports = { addArtPage, ADDABLE, BACK, FRONT, GENERATED, MATTER_KINDS, addPage, editPage, editable, emptyChapters, followSwitches, insertIndex, keepOwnPages, leaveOut, movePage, outline, readOnlySource, readPage, removePage };

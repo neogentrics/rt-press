@@ -37,8 +37,10 @@ function sharedFolder({ env = process.env, platform = process.platform, home, pa
 
 // The thing to start: on a Mac the .app that holds the running program, elsewhere the program itself. An AppImage is
 // started through the AppImage, not the program unpacked inside it.
-function launchPathFor({ execPath, appImage, platform = process.platform }) {
+function launchPathFor({ execPath, appImage, env = {}, platform = process.platform }) {
   if (appImage) return appImage;
+  // The portable .exe unpacks to a temporary folder each time it runs: the file to start again is the .exe itself.
+  if (platform === 'win32' && env.PORTABLE_EXECUTABLE_FILE) return env.PORTABLE_EXECUTABLE_FILE;
   if (platform === 'darwin') {
     const at = execPath.search(/\.app(\/|$)/i);
     return at >= 0 ? execPath.slice(0, at + 4) : execPath;

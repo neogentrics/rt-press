@@ -328,8 +328,9 @@ function splitContent(content, cuts) {
 //                   { type: 'feather', id, gap_pt, leading_pt }        gives one paragraph (or one piece of a cut one) a little
 //                                                                      more space before it and between its lines
 //                   { type: 'whole-word', section, block, word }       never breaks that word where it stands in that block
+//   art           { section id: file name }: where each art page's picture is, beside the document
 //   targetPages   pin the page count (a printed spine is sized for it); the book is padded with blank pages to reach it
-function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, bleed_in = 0, trace = false, steers = [] }) {
+function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, bleed_in = 0, trace = false, steers = [], art = {} }) {
   const bookProblems = validateBook(book);
   if (bookProblems.length) throw new Error(`The book is not valid: ${bookProblems.map((p) => `${p.path} ${p.message}`).join('; ')}`);
   const theme = withDefaults(given);
@@ -519,7 +520,9 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
         lines.push(theme.opener.wholeLines ? `#whole(middle: true)[\n${mark}\n]` : mark);
         first = true;
       } else if (block.type === 'document') {
-        for (const p of block.content) usesRuns('body', p.content, section.title || section.id, { italic: theme.document.italic });
+        // An ordinary quotation (a blockquote that is not an in-story document) is set in the book's own type, not the document's italic.
+        const italic = block.quote ? false : theme.document.italic;
+        for (const p of block.content) usesRuns('body', p.content, section.title || section.id, { italic });
         const inner = block.content.map((p) => `par(${inlineParagraph(p)})`).join('\n');
         // A document's lines are on the pitch already, so it keeps to the grid when the space around it makes whole lines.
         let [above, below] = [theme.document.space_before_pt, theme.document.space_after_pt];
@@ -527,7 +530,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
           const scale = (Math.max(1, Math.round((above + below) / bodyPitch)) * bodyPitch) / (above + below);
           [above, below] = [above * scale, below * scale];
         }
-        lines.push(`#block(inset: (left: ${inch(theme.document.indent_in)}, right: ${inch(theme.document.indent_in)}), above: ${pt(above)}, below: ${pt(below)}, {\n  set text(style: ${theme.document.italic ? '"italic"' : '"normal"'})\n  set par(justify: false, first-line-indent: 0pt)\n${inner}\n})`);
+        lines.push(`#block(inset: (left: ${inch(theme.document.indent_in)}, right: ${inch(theme.document.indent_in)}), above: ${pt(above)}, below: ${pt(below)}, {\n  set text(style: ${italic ? '"italic"' : '"normal"'})\n  set par(justify: false, first-line-indent: 0pt)\n${inner}\n})`);
         first = false;
       } else if (roleOf(roleName(block, section))) {
         lines.push(paragraph(block, first, section));
@@ -615,7 +618,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   }
 
   // --- sections ---
-  const kindOf = { part: 'part', chapter: 'chapter', matter: 'matter' };
+  const kindOf = { part: 'part', chapter: 'chapter', matter: 'matter', art: 'art' };
   // Which pages carry running heads where they carry on: the story, and the pages that read as part of it.
   const HEADED = new Set(['chapter', 'prologue', 'epilogue', 'introduction', 'note', 'acknowledgements', 'appendix', 'preview', 'other']);
   const AS_CHAPTERS = new Set(['prologue', 'epilogue']);
@@ -623,8 +626,10 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   let chapterNumber = 0;
   // Every section opens the same way: on a new page (a right-hand one, unless the book says otherwise), with a marker the
   // typesetter can be asked about afterwards.
-  const begin = (section, title, level) => {
-    const lines = started ? [theme.titlesOnRight ? '#pagebreak(to: "odd", weak: true)' : '#pagebreak(weak: true)'] : [];
+  const begin = (section, title, level, side = null) => {
+    // An art page says which side it stands on; every other section opens on the right where the book says so.
+    const to = side === 'right' ? '#pagebreak(to: "odd", weak: true)' : side === 'left' ? '#pagebreak(to: "even", weak: true)' : side === 'next' ? '#pagebreak(weak: true)' : null;
+    const lines = started ? [to ?? (theme.titlesOnRight ? '#pagebreak(to: "odd", weak: true)' : '#pagebreak(weak: true)')] : [];
     started = true;
     units.push({ id: section.id, type: section.type, kind: section.kind ?? null, title, level });
     return lines;
@@ -656,6 +661,20 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
       if (wider) {
         const turns = lines.findIndex((line) => line.startsWith('#mark('));
         lines.splice(turns, lines.length - turns, `#page(margin: (inside: ${inch(wider.inside_in)}, outside: ${inch(wider.outside_in)}, top: ${inch(wider.top_in)}, bottom: ${inch(wider.bottom_in)}))[\n${lines.slice(turns).join('\n')}\n]`);
+      }
+      out.push(lines.join('\n'));
+    } else if (section.type === 'art') {
+      // A picture on a page of its own, with no heading, number or running head. To the edge of the page it fills the page and its
+      // bleed (the typesetter draws a background from the corner of the whole page); inside the margins it is shown whole.
+      const file = art[section.id];
+      if (!file) throw new Error(`The picture for “${section.title || section.id}” is missing.`);
+      const lines = begin(section, section.title, 3, section.side);
+      const whole = `#mark(${str(section.id)}, "art", ${str(section.title)}, false)\n#mark-end(${str(section.id)})`;
+      if (section.fit === 'bleed') {
+        const [w, h] = [theme.trim.width_in + 2 * bleed_in, theme.trim.height_in + 2 * bleed_in];
+        lines.push(`#page(margin: 0pt, header: none, footer: none, background: place(top + left, image(${str(file)}, width: ${inch(w)}, height: ${inch(h)}, fit: "cover")))[\n${whole}\n]`);
+      } else {
+        lines.push(`#page(header: none, footer: none)[\n${whole}\n#align(center + horizon, image(${str(file)}, width: 100%, height: 100%, fit: "contain"))\n]`);
       }
       out.push(lines.join('\n'));
     } else if (section.type === 'chapter' || AS_CHAPTERS.has(section.kind)) {

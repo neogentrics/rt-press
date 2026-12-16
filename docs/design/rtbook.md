@@ -64,7 +64,8 @@ The editor's saved document (TipTap).
 | `paragraph` | A paragraph. Empty ones are dropped. Centred text stays centred; right-aligned text is set like the rest, with a notice |
 | `heading` | A subheading inside the chapter |
 | `horizontalRule` | A scene break |
-| `blockquote` | Set as an in-story document (a letter, a log, a sign) |
+| `blockquote` with `attrs.kind` = `"document"` | An in-story document (a letter, a log, a sign): indented, in the document look the theme gives it |
+| `blockquote` with no `attrs.kind`, or any other kind | An ordinary quotation: indented like a document, set upright in the book's own body font. An unknown kind is not an error |
 | `bulletList`, `orderedList` | Each item a line, with its bullet or number |
 | `hardBreak` | A line break |
 | `italic`, `bold` | Kept |
@@ -72,14 +73,25 @@ The editor's saved document (TipTap).
 | `comment`, `mention` | Left out (Story Tracker's exports already remove them) |
 | Anything else | Left out, with a notice |
 
-**Still wanted from Story Tracker before 1.2:** a way to mark an in-story document, so that it arrives as a document and
-not as a quote.
+**What Story Tracker must write (agreed, 12 December 2026).** An *In-story document* style in its editor that sets
+`attrs.kind` to the string `document` on a `blockquote` node. A `blockquote` without `attrs.kind` is a plain quotation. Press
+reads `kind` and nothing else about a blockquote, and any other value is treated as a plain quotation, with no notice. Until
+Story Tracker writes the style, every quotation arrives as a quotation.
 
 ## After reading
 
 Press keeps the book in its own encrypted project and **then deletes the `.rtbook` file**, because it holds the book
-unencrypted ([working with the suite](working-with-the-suite.md#how-a-book-arrives)). It deletes the file only after the
-book is saved, and says so. A file Press couldn't read is left where it is.
+unencrypted ([working with the suite](working-with-the-suite.md#how-a-book-arrives)). The order is fixed:
+
+1. Press checks the path, reads the file and shows the person the book's title, asking *Open “title” in RT Press?*
+2. Only on *Open* is the book put in Press's own encrypted project (the same step that saves it).
+3. Only after that step has finished is the file deleted, and the window says so, or says that it couldn't delete it.
+
+**Not now leaves the file exactly where it is**, and so does a file Press couldn't read, a locked or too-big file, and a path
+that was refused. RT Story Tracker sweeps what is left over at its next start. A book Press has already taken in is not lost if
+the delete fails: the file is then the only unencrypted copy, and the window names it so the person can delete it.
+
+Press never takes the book's text over App Link: only a path, to a file on this computer.
 
 A locked project is never sent.
 

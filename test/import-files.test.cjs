@@ -23,7 +23,7 @@ const zipped = (files) => Buffer.from(zipSync(Object.fromEntries(Object.entries(
 // A book's sections in short: what each is, its title, and its blocks as words.
 const words = (block) => {
   if (block.type === 'horizontalRule') return '***';
-  if (block.type === 'document') return `document(${block.content.map(words).join(' / ')})`;
+  if (block.type === 'document') return `${block.quote ? 'quote' : 'document'}(${block.content.map(words).join(' / ')})`;
   const text = block.content.map((n) => {
     if (n.type === 'hardBreak') return '⏎';
     const marks = (n.marks ?? []).map((m) => m.type[0]).join('');
@@ -176,7 +176,9 @@ const trackerBook = {
       { type: 'paragraph', attrs: { textAlign: 'center' }, content: [{ type: 'text', text: 'In the middle' }] },
       { type: 'paragraph', content: [{ type: 'text', text: 'Lean', marks: [{ type: 'italic' }, { type: 'highlight', attrs: { color: '#ffff00' } }] }, { type: 'text', text: ' and ' }, { type: 'text', text: 'struck', marks: [{ type: 'strike' }, { type: 'mention' }] }] },
       { type: 'horizontalRule' },
-      { type: 'blockquote', content: [p('Dear grower,'), p('Prune less.')] },
+      { type: 'blockquote', attrs: { kind: 'document' }, content: [p('Dear grower,'), p('Prune less.')] },
+      { type: 'blockquote', content: [p('As the old saying goes.')] },
+      { type: 'blockquote', attrs: { kind: 'sidebar' }, content: [p('Some other kind.')] },
       { type: 'orderedList', attrs: { start: 3 }, content: [{ type: 'listItem', content: [p('graft')] }, { type: 'listItem', content: [p('wait')] }] },
       { type: 'mystery' },
     ) },
@@ -193,7 +195,7 @@ test('an .rtbook: the book as RT Story Tracker has it, with its matter as pages,
     ['dedication', '', ['For the bees.', 'All of them.']],
     ['acknowledgements', 'Acknowledgements', ['Thanks.']],
     ['part', 'Spring'],
-    ['chapter', 'Blossom', ['{Subheading}Morning', 'A plain line.', '{Centred}In the middle', '[i:Lean] and struck', '***', 'document(Dear grower, / Prune less.)', '{Listed}3. graft', '{Listed}4. wait']],
+    ['chapter', 'Blossom', ['{Subheading}Morning', 'A plain line.', '{Centred}In the middle', '[i:Lean] and struck', '***', 'document(Dear grower, / Prune less.)', 'quote(As the old saying goes.)', 'quote(Some other kind.)', '{Listed}3. graft', '{Listed}4. wait']],
     ['other', 'About the Author', ['Grows things.']],
     ['also-by', 'Also By A. Grower', ['Another One']],
     ['stay-connected', 'Stay Connected', ['example.invalid']],

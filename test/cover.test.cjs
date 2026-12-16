@@ -1,0 +1,160 @@
+'use strict';
+// The cover wrap built for real: Typst sets it, the checks read what was measured. The pictures are made up here, flat grey.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const test = require('node:test');
+const { readPdf } = require('../src/main/pdf/read');
+const { DEFAULT_COVER, readArt, validateCover, withDefaultCover } = require('../src/main/press/cover');
+const { Session } = require('../src/main/press/session');
+const { openStore } = require('../src/main/press/store');
+const { prepare, sources } = require('../src/main/typeset/bundled-fonts');
+const { findTypst } = require('../src/main/typesetter');
+const { grey } = require('./helpers/png.cjs');
+
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'rtpress-cover-test-'));
+const opened = [];
+test.after(() => {
+  for (const one of opened) {
+    try {
+      one.close();
+    } catch {
+      // Closed already.
+    }
+  }
+  fs.rmSync(scratch, { recursive: true, force: true, maxRetries: 5 });
+});
+const skip = (!sources().every(({ from }) => fs.existsSync(from)) && 'run "npm install"') || (!fs.existsSync(findTypst()) && 'run "npm run fetch:typst:current"');
+
+let n = 0;
+function session() {
+  const dir = path.join(scratch, `s-${(n += 1)}`);
+  const made = new Session({ store: openStore(path.join(dir, 'project')), workDir: path.join(dir, 'work'), fontFolder: prepare({ folder: path.join(scratch, 'fonts') }), now: () => new Date(Date.UTC(2026, 11, 11)) });
+  opened.push(made);
+  return made;
+}
+
+test('the cover’s choices are checked, and a wrong one says what is wrong', () => {
+  assert.deepEqual(validateCover(withDefaultCover({})), []);
+  const bad = validateCover(withDefaultCover({ art_mode: 'tiled', design: { background: 'red', title_pt: 500, spine_text: 'yes' } }));
+  assert.deepEqual(bad.map((p) => p.path).sort(), ['art_mode', 'background', 'spine_text', 'title_pt']);
+  assert.equal(withDefaultCover({ design: { text: '#111111' } }).design.background, DEFAULT_COVER.design.background);
+});
+
+test('a picture is read for its type and size, and anything else is refused', () => {
+  const dir = fs.mkdtempSync(path.join(scratch, 'art-'));
+  fs.writeFileSync(path.join(dir, 'a.png'), grey(40, 30));
+  fs.writeFileSync(path.join(dir, 'b.txt'), 'not a picture');
+  const got = readArt(path.join(dir, 'a.png'));
+  assert.deepEqual({ type: got.art.type, width: got.art.width, height: got.art.height }, { type: 'image/png', width: 40, height: 30 });
+  assert.match(readArt(path.join(dir, 'b.txt')).error, /PNG or a JPEG/);
+  assert.match(readArt(path.join(dir, 'missing.png')).error, /can’t be read/);
+});
+
+test('the cover needs a page count, a paperback, and says so', { skip }, async () => {
+  const one = session();
+  assert.equal(one.state().cover.spine_in, null);
+  assert.match((await one.buildCover()).messages, /page count/);
+  assert.match(one.setCover({ pages: 5 }).error, /24 to 828/);
+  one.setSettings({ ...one.settings, format: 'hardcover', trim: { width_in: 6, height_in: 9 }, paper: 'black-white' });
+  one.setCover({ pages: 200 });
+  const answer = await one.buildCover();
+  assert.equal(answer.ok, false);
+  assert.match(answer.messages, /hardcover/);
+  assert.equal(one.state().cover.supported, false);
+});
+
+test('a cover is set at the spine the page count gives, and is a PDF the size of the wrap', { skip }, async () => {
+  const one = session();
+  one.setSettings({ ...one.settings, format: 'paperback', trim: { width_in: 6, height_in: 9 }, paper: 'black-cream' });
+  one.setDetails({ title: 'The Made-Up Fox', subtitle: 'A story', author: 'A. Writer' });
+  one.setCover({ pages: 300, blurb: 'A fox, a river and a hill.\n\nA second paragraph.', isbn: '978-3-16-148410-0' });
+  const state = one.state().cover;
+  assert.equal(state.spine_in, 0.75);
+  assert.equal(state.size.width_in, 13);
+  const built = await one.buildCover();
+  assert.equal(built.ok, true, built.messages);
+  assert.equal(built.ready, true, JSON.stringify(built.checks.filter((c) => !c.ok)));
+  assert.ok(built.checks.some((c) => c.id === 'barcode' && c.ok));
+  assert.equal(one.state().cover.build.stale, false);
+  const file = path.join(scratch, 'out.pdf');
+  assert.equal(one.exportCoverTo(file).ok, true);
+  const pdf = readPdf(fs.readFileSync(file));
+  const pages = pdf.pages();
+  assert.equal(pages.length, 1);
+  const [x0, y0, x1, y1] = pdf.rect(pdf.get(pages[0].dict, 'MediaBox') ?? pages[0].inherited.MediaBox);
+  assert.ok(Math.abs((x1 - x0) / 72 - 13) < 0.01 && Math.abs((y1 - y0) / 72 - 9.25) < 0.01, `${x1 - x0} × ${y1 - y0} pt`);
+  assert.ok(one.coverPicture().startsWith('data:image/png;base64,'));
+  // Changing anything that goes into the cover makes the cover out of date, and changing it back does not.
+  one.setCover({ blurb: 'Another.' });
+  assert.equal(one.state().cover.build.stale, true);
+});
+
+test('a short book has a plain spine, and the page count moving says the spine moved', { skip }, async () => {
+  const one = session();
+  one.setSettings({ ...one.settings, format: 'paperback', trim: { width_in: 6, height_in: 9 }, paper: 'black-white' });
+  one.setDetails({ title: 'Short', author: 'A. Writer' });
+  one.setCover({ pages: 60 });
+  const built = await one.buildCover();
+  assert.equal(built.ok, true, built.messages);
+  assert.match(built.checks.find((c) => c.id === 'spine-text').summary, /too few/);
+  one.setCover({ pages: 200 });
+  const moved = one.state().cover.spineMoved;
+  assert.deepEqual([moved.was, moved.now], [60, 200]);
+});
+
+test('a picture too small for the wrap fails its check, and the cover is not saved', { skip }, async () => {
+  const one = session();
+  one.setSettings({ ...one.settings, format: 'paperback', trim: { width_in: 6, height_in: 9 }, paper: 'black-white' });
+  one.setDetails({ title: 'Made Up', author: 'A. Writer' });
+  one.setCover({ pages: 120 });
+  const file = path.join(scratch, 'small.png');
+  fs.writeFileSync(file, grey(600, 400));
+  const set = one.setCoverArt('full', file);
+  assert.equal(set.cover.cover.art_mode, 'full');
+  assert.equal(set.cover.art.full.name, 'small.png');
+  assert.equal(Object.hasOwn(set.cover.art.full, 'data'), false);
+  const built = await one.buildCover();
+  assert.equal(built.ok, true, built.messages);
+  assert.equal(built.ready, false);
+  assert.equal(built.checks.find((c) => c.id === 'art-wrap-ppi').ok, false);
+  assert.match(one.exportCoverTo(path.join(scratch, 'no.pdf')).error, /did not pass/);
+  assert.match(one.setCoverArt('full', path.join(scratch, 'nothere.png')).error, /can’t be read/);
+  assert.equal(one.removeCoverArt('full').cover.art.full, null);
+});
+
+test('the template for a cover artist is the same page, as a PDF or a 300 ppi PNG', { skip }, async () => {
+  const one = session();
+  one.setSettings({ ...one.settings, format: 'paperback', trim: { width_in: 5.5, height_in: 8.5 }, paper: 'black-white' });
+  one.setCover({ pages: 250 });
+  const pdf = path.join(scratch, 'template.pdf');
+  assert.equal((await one.exportTemplateTo(pdf)).ok, true);
+  assert.ok(fs.readFileSync(pdf).subarray(0, 5).toString() === '%PDF-');
+  const png = path.join(scratch, 'template.png');
+  assert.equal((await one.exportTemplateTo(png)).ok, true);
+  const data = fs.readFileSync(png);
+  // 5.5 in trim, 250 pages at 0.002252: 563 thousandths of an inch of spine.
+  const spine = Math.round(250 * 0.002252 * 10000) / 10000;
+  assert.equal(data.readUInt32BE(16), Math.round((0.125 + 5.5 + spine + 5.5 + 0.125) * 300));
+  assert.equal(data.readUInt32BE(20), Math.round((0.125 + 8.5 + 0.125) * 300));
+});
+
+test('the choices and the pictures are kept with the project', { skip }, () => {
+  const dir = path.join(scratch, 'kept');
+  const open = () => new Session({ store: openStore(path.join(dir, 'project')), workDir: path.join(dir, 'work'), fontFolder: prepare({ folder: path.join(scratch, 'fonts') }) });
+  const first = open();
+  const file = path.join(scratch, 'kept.png');
+  fs.writeFileSync(file, grey(20, 20));
+  first.setCover({ pages: 150, blurb: 'Kept.', design: { background: '#112233' } });
+  first.setCoverArt('front', file);
+  first.close();
+  const second = open();
+  opened.push(second);
+  const state = second.state().cover;
+  assert.equal(state.cover.blurb, 'Kept.');
+  assert.equal(state.cover.pages, 150);
+  assert.equal(state.cover.design.background, '#112233');
+  assert.equal(state.art.front.name, 'kept.png');
+  assert.equal(state.cover.art_mode, 'split');
+});
