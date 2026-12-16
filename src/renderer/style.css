@@ -1317,7 +1317,8 @@ dialog.apps-window {
 /* With the Cover tab open the main area is the cover's: the pages, their checks and the empty note step aside. */
 body[data-view='cover'] #results,
 body[data-view='cover'] #preview,
-body[data-view='cover'] #empty {
+body[data-view='cover'] #empty,
+body[data-view='cover'] #unbuilt {
   display: none;
 }
 

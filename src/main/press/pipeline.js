@@ -49,6 +49,12 @@ function withFrontMatter(book, settings, details) {
   const contents = settings.contents && !sections.some((s) => s.kind === 'contents') ? [{ type: 'matter', id: 'contents', kind: 'contents', placement: 'front', title: bookLanguage(language).contents, document: { type: 'doc', content: [] } }] : [];
   const titled = sections.findIndex((s) => s.kind === 'title-page');
   sections.splice(titled + 1, 0, ...contents);
+  const closing = String(settings.closing_line ?? '').replace(/\s+/gu, ' ').trim();
+  const last = sections.findLastIndex((s) => s.type === 'chapter');
+  if (closing && last >= 0) {
+    const { document } = sections[last];
+    sections[last] = { ...sections[last], document: { ...document, content: [...document.content, { type: 'paragraph', attrs: { role: 'Closing' }, content: [{ type: 'text', text: closing }] }] } };
+  }
   return curlBook({ ...book, title: details.title || book.title, language, sections: [...front, ...sections] }, bookLanguage(language).quotes);
 }
 
@@ -88,6 +94,17 @@ function prepareFonts({ book, theme, fontFolder, workDir, computerFontFolders })
 }
 
 // The house rules a finished file alone can't answer: they need the book, or where its words fell. Neither stops the file.
+// What a printer's previewer is likely to say about a page that is right. Said only where the book has what sets it off.
+function previewerNotes(theme, settings) {
+  if (!theme.frame || theme.frame.style === 'none') return [];
+  return [{
+    id: 'previewer-frame', title: 'What KDP’s previewer may say about the frame', ok: true, house: true, advice: true, pages: [], findings: [],
+    summary: settings.bleed
+      ? 'its previewer may mark a frame or border as outside the margins. The frame is measured from the trim and kept inside what KDP allows, so look at it there and approve it if it looks right'
+      : 'its previewer may mark a frame or border as too near the edge. If it does, move the frame further in, or turn Bleed on',
+  }];
+}
+
 function houseChecks({ book, units, splitWords }) {
   const listed = (at) => (at.length > 12 ? `${at.slice(0, 12).join(', ')} and ${at.length - 12} more` : at.join(', '));
   const house = (id, title, findings, passed, failed) => {
@@ -280,7 +297,7 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
     fonts: found.fonts,
     // What set the inside margin: the author, a frame that needed more than the page count gives, or the page count.
     margins: { inside_in: theme.margins.inside_in, from: !automatic ? 'own' : theme.frame.style !== 'none' && theme.margins.inside_in > automaticInside(raw.pages) ? 'frame' : 'page-count' },
-    checks: [...report.results, ...artReport, ...houseChecks({ book, units: raw.units, splitWords })].map(({ id, title, ok, advice, house, summary, parts, pages: at, findings }) => ({ id, title, ok, summary, parts, pages: at, findings: findings ?? [], ...(advice ? { advice } : {}), ...(house ? { house } : {}) })),
+    checks: [...report.results, ...artReport, ...houseChecks({ book, units: raw.units, splitWords }), ...previewerNotes(theme, settings)].map(({ id, title, ok, advice, house, summary, parts, pages: at, findings }) => ({ id, title, ok, summary, parts, pages: at, findings: findings ?? [], ...(advice ? { advice } : {}), ...(house ? { house } : {}) })),
     ready: report.ok && artReport.every((c) => c.ok),
     preview: pictures.ok ? { dir: previewDir, files: pictures.files } : null,
     previewMessages: pictures.ok ? '' : pictures.messages,
@@ -289,4 +306,4 @@ async function buildBook({ book, settings: given, details = {}, keep = [], workD
   };
 }
 
-module.exports = { buildBook, houseChecks, prepareFonts, withFrontMatter };
+module.exports = { buildBook, houseChecks, prepareFonts, previewerNotes, withFrontMatter };

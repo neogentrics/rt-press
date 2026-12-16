@@ -73,11 +73,11 @@ never forced: authors differ. Numbers are the planned order; a release's number 
 
 | Wish | In 1.3.0 | What is left | Planned |
 |---|---|---|:-:|
-| Never overwrite an earlier output | Missing | Save each PDF, EPUB and cover as a new version, so layouts can be compared and gone back to | 1.6 |
-| Italics exactly as in the source | Partly: the source's italics are kept | In-story documents are always set italic, and most themes italicise subtitles; nothing should be italic unless the source or the author says so | 1.6 |
-| Body text size floor | Partly: body size is a setting, 8 to 18 pt | A floor the author sets; tuning goes up, never below it | 1.6 |
-| Store previewer warnings explained | Partly: links are already taken out of print PDFs | Say in the checks what a previewer is likely to flag and why, starting with full-page border images read as outside the margins | 1.6 |
-| A closing "To Be Continued..." line | Missing | An optional centred line after the last paragraph | 1.6 |
+| Never overwrite an earlier output | **Exists** since 1.6.0 | Each Save window offers the next free name ("v2", "v3"); a switch in Preferences | |
+| Italics exactly as in the source | **Exists** since 1.6.0 | The source's italics are kept; letters, logs and signs are italic or upright by a switch, subtitles by their own | |
+| Body text size floor | **Exists** since 1.6.0 | A smallest text size under House rules; a design with smaller type is taken at the floor | |
+| Store previewer warnings explained | **Exists** since 1.6.0 | A book with a frame gets a note in its checks saying what KDP's previewer may say and what to do | |
+| A closing "To Be Continued..." line | **Exists** since 1.6.0 | A line of the author's own, centred after the last paragraph of the last chapter, in print and the ebook | |
 | Blank last page, even count, pinned page count | **Exists** | Nothing | |
 | In-story documents set apart, not full-page screens | **Exists** | Nothing beyond the italics above | |
 | Chapter and title starts | Partly: right-hand pages, on or off | Right, left or either. Right-to-left binding stays under Later | 1.7 |
@@ -190,7 +190,7 @@ Asked for in the same test as the fixes in 1.3.0, and not in that release:
 |---|---|
 | Close book, and a start screen with recent books | Done, in 1.4.0 |
 | Saved author and book defaults (size, font), with the body text default settable to 13 or 14 pt | Done, in 1.5.0 |
-| Saved back matter for new books | With the print formatting options |
+| Saved back matter for new books | Next, after 1.6.0 |
 | An option to force the title onto a left-hand page | With the print formatting options |
 | The hardcover case wrap | See v1.4 below |
 | Right-to-left books | Not scheduled yet |

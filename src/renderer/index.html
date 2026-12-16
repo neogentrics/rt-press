@@ -95,6 +95,7 @@
               <label>Body text (pt) <input id="body-pt" type="number" min="8" max="18" step="0.5" /></label>
               <label>Line spacing <input id="line-height" type="number" min="1" max="2.2" step="0.05" /></label>
             </div>
+            <label>Never set the body text smaller than (pt) <input id="body-floor" type="number" min="8" max="18" step="0.5" placeholder="No smallest size" /></label>
             <label>Page numbers
               <select id="folio">
                 <option value="outside">Outside edge</option>
@@ -214,6 +215,8 @@
             <label class="check"><input id="blank-folios" type="checkbox" /> Page numbers on blank pages</label>
             <label class="check"><input id="dash-stays" type="checkbox" /> A dash never starts a line</label>
             <label class="check"><input id="hyphenate" type="checkbox" /> Break words at line ends (hyphenation)</label>
+            <label class="check"><input id="documents-italic" type="checkbox" /> Letters, logs and signs in italic</label>
+            <label>A line after the last paragraph <input id="closing-line" type="text" maxlength="200" autocomplete="off" placeholder="To Be Continued..." /></label>
           </details>
           <details id="turns-settings" class="group">
             <summary>Pages, page turns and margins</summary>
@@ -340,6 +343,10 @@
           </figure>
         </section>
 
+        <div id="unbuilt" class="empty page card" hidden>
+          <p>Your book is ready to set. Build the interior to see its pages here.</p>
+          <p class="row centre"><button type="button" id="build-empty" class="primary">Build the Interior</button></p>
+        </div>
         <div id="empty" class="empty page card">
           <p>Import your chapters, or open a book file, to begin.</p>
           <p class="row centre"><button type="button" id="import-empty" class="primary">Import Chapters…</button> <button type="button" id="open-empty">Open a Book File…</button></p>

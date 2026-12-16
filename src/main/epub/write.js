@@ -46,6 +46,7 @@ h1 + p, h2 + p, .subtitle + p, .scene + p, blockquote + p, blockquote p:first-ch
 blockquote { margin: 1em 1.5em; }
 blockquote.document { font-style: italic; }
 blockquote.document em { font-style: normal; }
+.role-closing { text-align: center; text-indent: 0; margin-top: 1.5em; }
 .role-title { text-align: center; text-indent: 0; font-size: 1.8em; margin: 3em 0 0.6em; }
 .role-subtitle { text-align: center; text-indent: 0; font-size: 1.2em; font-style: italic; margin: 0 0 1.5em; }
 .role-author { text-align: center; text-indent: 0; font-size: 1.2em; margin: 2em 0 0; }
@@ -94,7 +95,7 @@ const extensionOf = (type) => (type === 'image/png' ? 'png' : 'jpg');
  * @param cover    the front cover, { type, data (base64) }, or null
  * @returns the EPUB's bytes
  */
-function buildEpub({ book, details = {}, images = {}, cover = null, sceneBreak = '* * *', contentsTitle = 'Contents', now = new Date() }) {
+function buildEpub({ book, details = {}, images = {}, cover = null, sceneBreak = '* * *', contentsTitle = 'Contents', documentsItalic = true, now = new Date() }) {
   const language = book.language || 'en';
   const title = details.title || book.title || 'Untitled';
   const files = {};
@@ -108,7 +109,7 @@ function buildEpub({ book, details = {}, images = {}, cover = null, sceneBreak =
   };
   const xhtml = 'application/xhtml+xml';
 
-  add('book.css', CSS, 'text/css', { id: 'css' });
+  add('book.css', documentsItalic ? CSS : CSS.replace(/^blockquote\.document.*\n/gm, ''), 'text/css', { id: 'css' });
   if (cover?.data) {
     const name = `images/cover.${extensionOf(cover.type)}`;
     add(name, Buffer.from(cover.data, 'base64'), cover.type, { id: 'cover-image', properties: 'cover-image' });

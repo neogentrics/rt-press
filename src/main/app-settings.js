@@ -19,7 +19,7 @@ const isThemeName = (value) => typeof value === 'string' && THEME_NAME.test(valu
 // (which sizes go with which paper) are checked when the choices are put on a book, so here only the shape is.
 const NEW_BOOKS = Object.freeze({ on: false, author: '', trim: Object.freeze({ width_in: 6, height_in: 9 }), paper: 'black-white', bleed: true, book_theme: 'classic', titles_on_right: true, inside_in: null, body_pt: null });
 const IMPORTING = Object.freeze({ emptyChapters: 'ask', matter: 'keep' });
-const EXPORTING = Object.freeze({ folder: '', naming: 'title', ebookCover: true });
+const EXPORTING = Object.freeze({ folder: '', naming: 'title', ebookCover: true, versions: true });
 const PROOFING = Object.freeze({ spellcheck: true, language: '' });
 const CHANNELS = ['stable', 'test'];
 const NAMINGS = ['title', 'title-author', 'author-title'];
@@ -43,6 +43,7 @@ const cleanExporting = (value = {}) => ({
   folder: typeof value.folder === 'string' && path.isAbsolute(value.folder) ? value.folder : '',
   naming: NAMINGS.includes(value.naming) ? value.naming : 'title',
   ebookCover: value.ebookCover !== false,
+  versions: value.versions !== false,
 });
 const cleanProofing = (value = {}) => ({ spellcheck: value.spellcheck !== false, language: typeof value.language === 'string' && /^[a-zA-Z-]{2,15}$/.test(value.language) ? value.language : '' });
 

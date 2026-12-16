@@ -530,6 +530,8 @@ class Session {
     // A theme with no drawing of its own leaves the author's where it is, unused, to be chosen again.
     const design = { ...theme.design };
     for (const { art, name } of DRAWINGS) if (!design[art]) [design[art], design[name]] = [this.settings[art], this.settings[name]];
+    // A design with smaller type than the author's floor is taken at the floor.
+    if (this.settings.body_floor_pt && design.body_pt < this.settings.body_floor_pt) design.body_pt = this.settings.body_floor_pt;
     return this.setSettings({ ...this.settings, ...design, book_theme: id });
   }
 
@@ -673,7 +675,7 @@ class Session {
     const cover = withCover ? this.coverArt.front ?? (own?.data ? own : null) : null;
     let bytes;
     try {
-      bytes = buildEpub({ book: set, details: this.details, images: this.images(), cover, sceneBreak: this.settings.scene_break, contentsTitle: bookLanguage(set.language).contents, now: this.now() });
+      bytes = buildEpub({ book: set, details: this.details, images: this.images(), cover, sceneBreak: this.settings.scene_break, contentsTitle: bookLanguage(set.language).contents, documentsItalic: this.settings.documents_italic, now: this.now() });
     } catch (error) {
       return { error: error.message };
     }

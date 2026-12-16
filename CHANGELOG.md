@@ -8,6 +8,17 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 1.6.0 (16 December 2026)
+
+- **A new PDF doesn't write over the last one.** When a file of that name is already there, the Save window offers the next
+  name: "v2", then "v3". The same for the cover, the artist's template and the ebook. Preferences, Export turns it off.
+- **Letters, logs and signs can be upright.** They are set in italic as before; untick *Letters, logs and signs in italic* and
+  they are set like the text around them, in print and in the ebook.
+- **A smallest text size.** Under House rules, say how small the body text may be. A design with smaller type is taken at your size.
+- **A closing line**, such as "To Be Continued...", centred under the last paragraph of the last chapter.
+- **A book with a frame says what KDP's previewer may say about it**, in the checks after a build.
+- **An open book that hasn't been built shows a Build button** where its pages will be, instead of an empty space.
+
 ## 1.5.0 (16 December 2026)
 
 - **Preferences has all its settings**, in a larger window:
