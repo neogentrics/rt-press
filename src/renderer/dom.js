@@ -24,7 +24,9 @@ export function toast(text) {
 
 // A native dialog: the page behind can't be reached while it's open, Escape closes it and focus goes back where it was. A dialog
 // with the same id replaces the one that is open.
-export function openDialog({ id, label, labelledby, className = '', children, onClose }) {
+// `closeOnOutside` closes the dialog when a click lands on the page beside it. The press and the release both have to be outside, so
+// that selecting text and letting go beyond the edge never closes it.
+export function openDialog({ id, label, labelledby, className = '', children, onClose, closeOnOutside = false }) {
   // Taken out of the page at once: close() hides a dialog now but says so (and the listener below removes it) a moment later, and
   // until then it would still be found by its id.
   const old = $(id);
@@ -37,6 +39,20 @@ export function openDialog({ id, label, labelledby, className = '', children, on
     dialog.remove();
     onClose?.();
   });
+  if (closeOnOutside) {
+    // A click on the backdrop is delivered to the dialog itself; so is one on its own padding, hence the check of where it landed.
+    const outside = (event) => {
+      const box = dialog.getBoundingClientRect();
+      return event.target === dialog && (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom);
+    };
+    let pressedOutside = false;
+    dialog.addEventListener('mousedown', (event) => { pressedOutside = outside(event); });
+    dialog.addEventListener('click', (event) => {
+      const close = pressedOutside && outside(event);
+      pressedOutside = false;
+      if (close) dialog.close();
+    });
+  }
   document.body.append(dialog);
   dialog.showModal();
   return dialog;

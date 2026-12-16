@@ -110,7 +110,11 @@ async function matrix(app, window, offered, { except = [], windows = [], hinted 
         if (!safe) {
           await command(window, 'preferences');
           await visible(window, '#preferences');
-          short.push(...(await measureWholeDialog(app, window, margin)).map((f) => `${where}, Preferences: ${f}`));
+          // Preferences shows a section at a time, so each is measured.
+          for (const tab of ['general', 'appearance', 'updates', 'link']) {
+            await window.click(`#prefs-tab-${tab}`);
+            short.push(...(await measureWholeDialog(app, window, margin)).map((f) => `${where}, Preferences ${tab}: ${f}`));
+          }
           if (hinted) {
             const wanted = drawn === 'metallic' && !entry.flat ? 'soft' : 'muted';
             // In a theme where the two tokens are one colour, either name fits.
@@ -294,6 +298,7 @@ async function customizing(app, window, pick) {
   await command(window, 'preferences');
   await visible(window, '#preferences');
   assert.equal(await window.textContent('#prefs-customize'), 'Customize Theme…');
+  await window.click('#prefs-tab-appearance');
   await window.click('#prefs-customize');
   await visible(window, '#customize');
   await window.click('#brand-done');
@@ -372,6 +377,7 @@ async function fixtureThemes(chapters) {
     assert.deepEqual([await window.inputValue('#pref-theme'), await window.inputValue('#pref-surface'), await window.isChecked('#pref-colorsafe')], ['dark', 'metallic', true]);
     assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System', 'Paper', 'Night', 'High Contrast', 'Unreadable']);
     assert.deepEqual(await window.$$eval('#pref-theme optgroup', (groups) => groups.map((g) => g.label)), ['The shared ten', 'More light themes']);
+    await window.click('#prefs-tab-appearance');
     await window.selectOption('#pref-theme', 'light');
     await window.selectOption('#pref-surface', 'glass');
     await window.uncheck('#pref-colorsafe');

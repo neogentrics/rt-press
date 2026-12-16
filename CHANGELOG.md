@@ -22,6 +22,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   is asked and nothing listens.
 
 ### Changed
+- **Preferences is a proper window**, as in RT Markdown Reader and RT Story Tracker: General, Appearance, Updates and Recon Towers apps are listed on the left and the one you choose is shown on the right, arrow keys move through the list, and the window is as tall as its tallest section needs and no taller than the screen (a section scrolls when there is no room). A click on the page beside it closes it, as do Escape, the cross and Done. Nothing in it changed except where it is.
 - **The theme pop-up is laid out as RT Markdown Reader's:** Auto and the shared ten in one wrapped grid under *Theme*, each other
   group under its heading two to a row, and no scroll box inside the pop-up (before, the list scrolled by itself inside it). A new
   test (`test/e2e/looks.e2e.cjs`) fails if Metallic, Glass or Crystal leaves the toolbar, tab strip, side panel, a button, a text box,

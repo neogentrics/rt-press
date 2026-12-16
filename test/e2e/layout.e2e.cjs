@@ -127,9 +127,12 @@ async function pages(window, where, { failed, fits }) {
   await window.evaluate(() => { document.getElementById('checks-box').open = false; document.getElementById('main').scrollTop = 0; });
 }
 
-const PREFS = ['#pref-language', '#pref-theme', '#pref-surface', '#pref-colorsafe', '#pref-updates', '#prefs-check', '#pref-link', '#prefs-tour', '#prefs-done'];
-// `alone` is for a size the window itself can't be made, where only Preferences is asked to fit.
-async function preferences(window, size, { columns, scrolls = false, alone = false }) {
+// What each section of Preferences holds, by the id of its tab.
+const PREFS = { general: ['#pref-language', '#prefs-tour'], appearance: ['#pref-theme', '#pref-surface', '#pref-colorsafe', '#prefs-customize'], updates: ['#pref-updates', '#prefs-check'], link: ['#pref-link'] };
+// `alone` is for a size the window itself can't be made, where only Preferences is asked to fit. Preferences is a window of its own:
+// it stays inside the window whatever the size, keeps its head and its foot in sight, and shows a section at a time, scrolling that
+// section when there is no room for all of it.
+async function preferences(window, size, { alone = false } = {}) {
   const where = `Preferences at ${size.join(' by ')}`;
   await command(window, 'preferences');
   await visible(window, '#preferences[open]');
@@ -138,23 +141,37 @@ async function preferences(window, size, { columns, scrolls = false, alone = fal
   const found = await window.evaluate(() => {
     const dialog = document.getElementById('preferences');
     const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    return { width: dialog.getBoundingClientRect().width, wanted: Math.min(46 * rem, innerWidth * 0.9), columns: new Set([...dialog.querySelectorAll('section')].map((s) => Math.round(s.getBoundingClientRect().left))).size, spare: dialog.clientHeight - dialog.scrollHeight };
+    const box = dialog.getBoundingClientRect();
+    const foot = dialog.querySelector('.prefs-foot').getBoundingClientRect();
+    const head = dialog.querySelector('.prefs-head').getBoundingClientRect();
+    return { width: box.width, wanted: Math.min(44 * rem, innerWidth - 2 * rem), inside: box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth, headTop: head.top, footBottom: foot.bottom, h: innerHeight };
   });
   assert.ok(Math.abs(found.width - found.wanted) <= 2, `${where}: as wide as the window allows: ${JSON.stringify(found)}`);
-  assert.equal(found.columns, columns, `${where}: columns`);
-  if (!scrolls) assert.ok(found.spare >= -1, `${where}: no scrolling: ${JSON.stringify(found)}`);
-  // The keyboard reaches every control, and what has the focus is in sight.
+  assert.ok(found.inside && found.footBottom <= found.h && found.headTop >= 0, `${where}: inside the window, with Done in sight: ${JSON.stringify(found)}`);
+  for (const [tab, controls] of Object.entries(PREFS)) {
+    await window.click(`#prefs-tab-${tab}`);
+    await settle();
+    // Every control of the section can be reached (scrolled to, where the section scrolls) and is in sight once it is.
+    for (const id of controls) {
+      if (!(await window.locator(id).count())) continue; // Colour-safe colours and Customize Theme come only with the suite's themes
+      await window.locator(id).scrollIntoViewIfNeeded();
+      assert.deepEqual(await unseen(window, [id]), [], `${where}, ${tab}: ${id} is in sight`);
+    }
+    const contrast = await measureContrast(app, window);
+    assert.deepEqual(contrast.failures, [], `${where}, ${tab}: meets WCAG AA`);
+  }
+  // The keyboard reaches the tabs, the section's controls and Done, and what has the focus is in sight.
+  await window.click('#prefs-tab-general');
+  await window.focus('#prefs-tab-general');
   const reached = new Set();
-  for (let press = 0; press < PREFS.length + 4; press += 1) {
+  for (let press = 0; press < 14; press += 1) {
     await window.keyboard.press('Tab');
     const id = await window.evaluate(() => document.activeElement?.id);
     if (!id) continue;
     reached.add(`#${id}`);
     assert.deepEqual(await unseen(window, [`#${id}`]), [], `${where}: the focus is in sight`);
   }
-  for (const id of PREFS) assert.ok(reached.has(id), `${where}: Tab reaches ${id}: ${[...reached]}`);
-  const contrast = await measureContrast(app, window);
-  assert.deepEqual(contrast.failures, [], `${where}: meets WCAG AA`);
+  for (const id of ['#pref-language', '#prefs-tour', '#prefs-help', '#prefs-done']) assert.ok(reached.has(id), `${where}: Tab reaches ${id}: ${[...reached]}`);
   await window.keyboard.press('Escape');
   await gone(window, '#preferences');
 }
@@ -181,16 +198,16 @@ async function book(chapters, { failed }) {
     if (failed) {
       for (const size of SIZES) {
         await sized(window, size);
-        await preferences(window, size, { columns: 2 });
+        await preferences(window, size);
       }
       for (const size of SCALED) {
         await sized(window, size);
         await toolbar(window, `scaled, ${size}`);
-        await preferences(window, size, { columns: 2 });
+        await preferences(window, size);
       }
-      // Too narrow for two columns, as only a much enlarged window is: one column, and it may scroll.
+      // Too narrow for the list beside the section, as only a much enlarged window is: the list runs along the top.
       await sized(window, [560, 700]);
-      await preferences(window, [560, 700], { columns: 1, scrolls: true, alone: true });
+      await preferences(window, [560, 700], { alone: true });
       // The longest of the app's own words still leave the toolbar whole at the smallest size.
       await window.evaluate(() => window.rtPress.saveAppSettings({ language: 'de' }));
       await sized(window, SMALLEST);
