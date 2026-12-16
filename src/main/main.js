@@ -8,6 +8,7 @@ const { readGuides } = require('./help');
 const { launchPathFor, sharedFolder } = require('./installed');
 const { Linking, linkAllFrom } = require('./linking');
 const { SentError, bookFileFrom, checkSentFile, cleanTitle } = require('./sent-book');
+const bookFile = require('./core/book-file/book-file');
 const { buildMenu, commandList, runCommand } = require('./menu');
 const { SharedThemes } = require('./press/shared-themes');
 const { hardenWindow } = require('./security');
@@ -189,7 +190,7 @@ async function askToOpen({ title, from }) {
 
 const REPLACING = {
   corrections: ['Replace your corrections?', 'You have corrected this book here. Bringing it in again takes the words as the file has them. The pages you added stay.'],
-  another: ['Replace this book?', 'This is a different book. The pages you wrote and the words you corrected in the book that is here will be gone. Your files are not changed.'],
+  another: ['Replace this book?', 'This is a different book. It takes the place of the book that is open: that book’s pages, pictures, cover and choices in RT Press will be gone. Your files are not changed.'],
 };
 async function askToReplace(kind) {
   const [message, detail] = REPLACING[kind];
@@ -225,9 +226,52 @@ async function receiveSentBook(given, from = null, sent = { late: false }) {
   }
 }
 
+// The book file that is waiting for its password. Once the password is right, its decrypted bytes wait here too, in memory only,
+// while the person is asked whether to replace the book that is open.
+let lockedBook = null;
+const isLockedFile = (file) => {
+  try {
+    return Boolean(checkSentFile(file, { allowLocked: true }).locked);
+  } catch {
+    return false;
+  }
+};
+
+async function openLocked(password, confirmed) {
+  if (!lockedBook) return { cancelled: true };
+  if (ownBook) return { error: 'Finish the tutorial first, then open the book again.' };
+  if (!lockedBook.bytes) {
+    try {
+      lockedBook.bytes = await bookFile.open(String(password ?? ''), fs.readFileSync(lockedBook.file));
+    } catch (error) {
+      if (error instanceof bookFile.BookFileError) return { wrong: `${error.message}.` };
+      return { error: 'That book file couldn’t be read.' };
+    }
+  }
+  if (!lockedBook) return { cancelled: true };
+  const result = session.openFile(lockedBook.file, { confirmed: confirmed === true, bytes: lockedBook.bytes });
+  if (result.confirm) return { confirm: result.confirm };
+  forgetLocked();
+  if (result.error) return { error: result.error, state: session.state() };
+  const { refreshed, removed, removeError, ...state } = result;
+  return { state, refreshed };
+}
+
+function forgetLocked() {
+  lockedBook?.bytes?.fill(0);
+  lockedBook = null;
+}
+
 // A book that did not come over App Link has nobody to be told, so the person is. Not now is not an error.
 async function receiveFromOutside(given) {
   try {
+    if (isLockedFile(given)) {
+      forgetLocked();
+      lockedBook = { file: checkSentFile(given, { allowLocked: true }).file, bytes: null };
+      showWindow();
+      tellWindow({ locked: path.basename(lockedBook.file) });
+      return;
+    }
     await receiveSentBook(given);
   } catch (error) {
     if (!(error instanceof SentError)) {
@@ -373,14 +417,19 @@ const pickDrawing = async () => {
 
 // A book that is brought in. When Press asks first, what was chosen waits here for the answer: the window never names a file.
 let waiting = null;
-async function bringIn(kind, confirmed) {
-  const chosen = confirmed && waiting?.kind === kind ? waiting.chosen : await (kind === 'folder' ? pickFolder() : pickFile());
+async function bringIn(kind, confirmed, chapterLevel = null) {
+  const chosen = (confirmed || chapterLevel) && waiting?.kind === kind ? waiting.chosen : await (kind === 'folder' ? pickFolder() : pickFile());
   waiting = null;
   if (!chosen) return { cancelled: true, state: session.state() };
-  const result = kind === 'folder' ? session.importFolder(chosen, { confirmed }) : session.openFile(chosen, { confirmed });
+  if (kind === 'file' && isLockedFile(chosen)) {
+    forgetLocked();
+    lockedBook = { file: checkSentFile(chosen, { allowLocked: true }).file, bytes: null };
+    return { locked: path.basename(chosen) };
+  }
+  const result = kind === 'folder' ? session.importFolder(chosen, { confirmed }) : session.openFile(chosen, { confirmed, chapterLevel });
   if (result.confirm) waiting = { kind, chosen };
   if (result.error) return { error: result.error, state: session.state() };
-  if (result.confirm) return { confirm: result.confirm };
+  if (result.confirm) return { confirm: result.confirm, ...(result.levels ? { levels: result.levels } : {}) };
   const { refreshed, removed, removeError, ...state } = result;
   return { state, refreshed, removed, removeError };
 }
@@ -410,7 +459,9 @@ const bookFileName = () => (session.state().details.title || 'book').replace(/[^
 function registerBook() {
   handleBook('press:state', () => session.state());
   handleBook('press:import', (confirmed) => bringIn('folder', confirmed === true));
-  handleBook('press:open-file', (confirmed) => bringIn('file', confirmed === true));
+  handleBook('press:open-file', (confirmed, level) => bringIn('file', confirmed === true, Number.isInteger(level) && level > 0 && level < 10 ? level : null));
+  handleBook('press:open-locked', (password, confirmed) => openLocked(password, confirmed));
+  handle('press:forget-locked', () => forgetLocked());
   handleBook('press:details', (details) => session.setDetails(details ?? {}));
   handleBook('press:settings', (settings) => session.setSettings(settings ?? {}));
   handle('press:fonts', () => session?.fontChoices() ?? { bundled: [], computer: [] });
@@ -470,6 +521,11 @@ function registerBook() {
     const file = await pickSaveCover(path.join(app.getPath('documents'), `${bookFileName()} - cover template.pdf`), 'Save the cover template', ['pdf', 'png']);
     if (!file) return { cancelled: true };
     return session.exportTemplateTo(file);
+  });
+  handleBook('press:export-ebook', async () => {
+    const file = await pickSaveCover(path.join(app.getPath('documents'), `${bookFileName()}.epub`), 'Save the ebook', ['epub']);
+    if (!file) return { cancelled: true };
+    return session.exportEbookTo(file);
   });
   handleBook('press:export', async () => {
     const title = (session.state().details.title || 'interior').replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'interior';
@@ -597,6 +653,20 @@ function createWindow() {
     },
   });
   hardenWindow(window, { openExternal: (url) => shell.openExternal(url) });
+  // The window says when something typed isn't saved yet. Closing or quitting then asks; letting go of the event is what closes.
+  window.webContents.on('will-prevent-unload', (event) => {
+    const test = testing() ? process.env.RTPRESS_TEST_QUIT_ANSWER : '';
+    const leave = test ? test === 'leave' : dialog.showMessageBoxSync(window, {
+      type: 'warning',
+      message: words('Quit without saving the page you are editing?'),
+      detail: words('It has changes that aren’t saved yet. Everything else is saved already.'),
+      buttons: [words('Keep editing'), words('Quit without saving')],
+      defaultId: 0,
+      cancelId: 0,
+      noLink: true,
+    }) === 1;
+    if (leave) event.preventDefault();
+  });
   // Only a copy that matched its theme.lock gets here, and it is put into the window by the app, never fetched by the page.
   window.webContents.on('did-start-loading', () => { listening = false; });
   window.webContents.on('did-finish-load', () => {

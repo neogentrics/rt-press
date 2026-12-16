@@ -48,6 +48,29 @@ files, and a note saying where the complete work is.
 The fonts on a person's own computer are never shipped. Press puts one in a person's own PDF only if the font's embedding flag
 allows it.
 
+## In the Linux AppImage
+
+The `.AppImage` also holds six system libraries, which electron-builder puts in its `usr/lib`. The `.deb`, the Mac and the
+Windows files don't. RT Press has no tray icon and doesn't use the first two itself.
+
+**The restrictions in RT Press's own LICENSE do not apply to these libraries. Each is yours to use, change and share under its
+own licence.**
+
+- **libindicator** (`libindicator.so.7`), Ubuntu `libindicator7` 12.10.2+14.04.20140402-0ubuntu1, unmodified. GPL 3, as its
+  copyright file says (text in `licenses/GPL-3.0.txt`).
+  [Source for this version](https://launchpad.net/ubuntu/+source/libindicator/12.10.2+14.04.20140402-0ubuntu1).
+- **libappindicator** (`libappindicator.so.1`), Ubuntu `libappindicator1` 12.10.1+13.10.20130920-0ubuntu4, unmodified. As its
+  copyright file says: LGPL 2.1 for `app-indicator.c`, `app-indicator.h`, the enum-type files and the Python bindings, and GPL 3
+  for its other files (`licenses/LGPL-2.1.txt` and `licenses/GPL-3.0.txt`).
+  [Source for this version](https://launchpad.net/ubuntu/+source/libappindicator/12.10.1+13.10.20130920-0ubuntu4).
+- **libnotify** (`libnotify.so.4`), LGPL 2.1 or later. [Source](https://launchpad.net/ubuntu/+source/libnotify).
+- **GConf** (`libgconf-2.so.4`), LGPL 2 or later. [Source](https://launchpad.net/ubuntu/+source/gconf).
+- **libXss** (`libXss.so.1`), MIT/X11. [Source and copyright notices](https://launchpad.net/ubuntu/+source/libxss).
+- **libXtst** (`libXtst.so.6`), MIT/X11. [Source and copyright notices](https://launchpad.net/ubuntu/+source/libxtst).
+
+The versions of the first two were established on 16 December 2026: the files in our AppImage are byte for byte the ones in
+those Ubuntu packages.
+
 ## Also included
 
 The components above depend on other packages, which also ship inside the application, each under its own licence. Each

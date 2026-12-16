@@ -473,6 +473,8 @@ function showBook() {
   $('empty-chapters').hidden = !empty.length;
   if (empty.length) set('empty-chapters-text', `Chapters with no words: ${empty.length}. The notes from the import name them.`);
   $('empty').hidden = state.hasBook;
+  $('file-author').hidden = !state.report?.fileAuthor || Boolean(state.details.author);
+  set('file-author-name', state.report?.fileAuthor ?? '');
   syncControls();
 }
 
@@ -639,7 +641,7 @@ function refresh(next) {
 // Bringing a book in, from a folder of chapters or from one file. Where it would undo work done here, Press asks first.
 const ASKING = {
   corrections: ['Replace your corrections?', 'You have corrected this book here. Bringing it in again takes the words as the file has them. The pages you added stay.', 'Replace'],
-  another: ['Replace this book?', 'This is a different book. The pages you wrote and the words you corrected in the book that is here will be gone. Your files are not changed.', 'Replace'],
+  another: ['Replace this book?', 'This is a different book. It takes the place of the book that is open: that book’s pages, pictures, cover and choices in RT Press will be gone. Your files are not changed.', 'Replace'],
 };
 
 function confirmReplace(kind) {
@@ -661,11 +663,82 @@ function confirmReplace(kind) {
   });
 }
 
+// A book file locked with a password: asks for it until it is right or the person gives up, then brings the book in like any other.
+function openLockedBook(name) {
+  $('tour-welcome')?.close();
+  const input = h('input', { type: 'password', id: 'locked-password', autocomplete: 'off', 'aria-describedby': 'locked-problem' });
+  const problem = h('p', { id: 'locked-problem', role: 'alert' });
+  const cancel = h('button', { type: 'button' }, 'Cancel');
+  const open = h('button', { type: 'submit', class: 'primary', id: 'locked-open' }, 'Open');
+  const form = h('form', null,
+    h('h2', { id: 'locked-title' }, 'This book is locked with a password'),
+    h('p', null, name),
+    h('label', { for: 'locked-password' }, 'Password'), input, problem,
+    h('p', { class: 'dialog-buttons' }, cancel, open));
+  let done = false;
+  const dialog = openDialog({ id: 'locked-book', labelledby: 'locked-title', children: form, onClose: () => { if (!done) window.rtPress.forgetLockedBook(); } });
+  cancel.addEventListener('click', () => dialog.close());
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    open.disabled = true;
+    problem.textContent = '';
+    const result = await window.rtPress.openLockedBook(input.value, false);
+    open.disabled = false;
+    if (result.wrong) {
+      problem.textContent = result.wrong;
+      input.select();
+      return;
+    }
+    input.value = '';
+    done = true;
+    dialog.close();
+    if (result.confirm) {
+      if (!(await confirmReplace(result.confirm))) return window.rtPress.forgetLockedBook();
+      return finishBringIn(await window.rtPress.openLockedBook('', true));
+    }
+    return finishBringIn(result);
+  });
+  input.focus();
+}
+
+function finishBringIn(result) {
+  if (result.error) {
+    set('step', result.error);
+    return;
+  }
+  if (result.cancelled) return;
+  showBrought(result);
+}
+
+// A file whose chapters could be either of two heading levels: the person says which. Answers the level, or null.
+function chooseHeadings(levels) {
+  return new Promise((resolve) => {
+    let answer = null;
+    const choices = levels.map(({ level, count, first }) => h('button', { type: 'button', class: 'choice', 'data-level': String(level), onclick: () => {
+      answer = level;
+      dialog.close();
+    } }, h('strong', null, `Heading ${level}`), ' ', h('span', null, `Headings: ${count}. The first:`), ' ', h('span', { translate: 'no' }, first)));
+    const no = h('button', { type: 'button', id: 'headings-no' }, 'Cancel');
+    const dialog = openDialog({
+      id: 'headings', labelledby: 'headings-title', className: 'small', onClose: () => resolve(answer),
+      children: [h('h2', { id: 'headings-title' }, 'Which headings are your chapters?'), h('p', null, 'This file has two sizes of heading that could be the chapters. Headings above the ones you choose become Parts.'), h('div', { class: 'actions stack' }, choices, no)],
+    });
+    no.addEventListener('click', () => dialog.close());
+  });
+}
+
 async function bringIn(ask) {
   let result = await ask(false);
+  if (result.locked) return openLockedBook(result.locked);
+  let level = null;
+  if (result.confirm === 'headings') {
+    level = await chooseHeadings(result.levels);
+    if (!level) return;
+    result = await ask(false, level);
+  }
   if (result.confirm) {
     if (!(await confirmReplace(result.confirm))) return;
-    result = await ask(true);
+    result = await ask(true, level);
   }
   if (result.error) {
     set('step', result.error);
@@ -698,7 +771,7 @@ async function leaveOutEmpty() {
 }
 
 const importChapters = () => bringIn((confirmed) => window.rtPress.importChapters(confirmed));
-const openBook = () => bringIn((confirmed) => window.rtPress.openBookFile(confirmed));
+const openBook = () => bringIn((confirmed, level) => window.rtPress.openBookFile(confirmed, level));
 
 // After the book came in again: what changed on the pages since the build before.
 function showRefresh(change) {
@@ -742,6 +815,7 @@ async function saveDetails() {
   state = await window.rtPress.setDetails({ title: $('title').value, subtitle: $('subtitle').value, author: $('author').value });
   state.build = previous ? { ...previous, stale: true } : null;
   set('header-title', state.details.title);
+  $('file-author').hidden = !state.report?.fileAuthor || Boolean(state.details.author);
   syncControls();
   schedulePreview();
 }
@@ -774,6 +848,17 @@ async function exportPdf() {
   if ($('export').disabled) return;
   try {
     const result = await window.rtPress.exportPdf();
+    if (result.cancelled) return;
+    set('step', result.error ? result.error : `Saved ${(result.bytes / 1024 / 1024).toFixed(1)} MB to ${result.file}`);
+  } catch (error) {
+    set('step', error.message);
+  }
+}
+
+async function exportEbook() {
+  if (!state?.hasBook) return;
+  try {
+    const result = await window.rtPress.exportEbook();
     if (result.cancelled) return;
     set('step', result.error ? result.error : `Saved ${(result.bytes / 1024 / 1024).toFixed(1)} MB to ${result.file}`);
   } catch (error) {
@@ -838,6 +923,7 @@ const COMMANDS = {
   'open-book': openBook,
   build,
   'save-pdf': exportPdf,
+  'save-ebook': exportEbook,
   preferences: () => openPreferences({ run, setLanguage: (code) => translator.setLanguage(code), appearance }),
   'book-pages': () => { if (state?.hasBook) openPages({ state: () => state, changed: takeState }); },
   'go-to': () => openPalette(''),
@@ -877,6 +963,14 @@ function wire() {
     $(place.button).addEventListener('click', () => chooseDrawing(place.slot));
   }
   $('leave-out-empty').addEventListener('click', leaveOutEmpty);
+  $('file-author-use').addEventListener('click', () => {
+    $('author').value = state.report?.fileAuthor ?? '';
+    saveDetails();
+  });
+  window.addEventListener('beforeunload', (event) => {
+    const editor = $('page-editor');
+    if (editor?.open && editor.dataset.dirty) event.preventDefault();
+  });
   $('book-theme').addEventListener('change', () => chooseBookTheme($('book-theme').value));
   $('theme-save').addEventListener('click', saveTheme);
   $('theme-delete').addEventListener('click', deleteTheme);
@@ -919,9 +1013,9 @@ function wire() {
   window.rtPress.onUpdate(showUpdate);
   // App Link was turned on from outside the window (the person said yes to Link all's question): the icon and the panel catch up.
   window.rtPress.onLinkChanged(() => window.rtPress.linkStatus().then(announce).catch(() => {}));
-  window.rtPress.onBookSent((result) => showBrought(result));
+  window.rtPress.onBookSent((result) => (result.locked ? openLockedBook(result.locked) : showBrought(result)));
   // A book sent before this page was listening is told now.
-  window.rtPress.sentListening().then((result) => { if (result) showBrought(result); }).catch(() => {});
+  window.rtPress.sentListening().then((result) => { if (result?.locked) openLockedBook(result.locked); else if (result) showBrought(result); }).catch(() => {});
 }
 
 async function start() {
@@ -947,7 +1041,8 @@ async function start() {
     if (!status.typst.ok) toast(`The typesetter was not found: ${status.typst.error}`);
     document.body.dataset.state = 'ready';
     // The tutorial is offered until it has been finished or refused; people who update from an older version are offered it too.
-    if ((await window.rtPress.appSettings()).tutorial.state === 'new') tour.offer();
+    // Not over a book that is waiting for its password: the tour is offered next time.
+    if ((await window.rtPress.appSettings()).tutorial.state === 'new' && !dialogOpen()) tour.offer();
   } catch (error) {
     set('step', `Could not start: ${error.message}`);
     document.body.dataset.state = 'error';

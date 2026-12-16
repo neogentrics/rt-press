@@ -701,10 +701,21 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   }
 
   // --- the end: a blank even page, or the page count that is pinned ---
-  out.push(`#context [#metadata(here().page()) <content-end>]`);
-  out.push(`#context [#metadata(counter(page).final().first()) <total-pages>]`);
+  // Where the last section is a page made whole (a picture, a page with no number, a Part with margins of its own), the two
+  // marks go inside it: anything after such a page opens another one, which would be counted as the book's last page of words.
+  const counts = ['#context [#metadata(here().page()) <content-end>]', '#context [#metadata(counter(page).final().first()) <total-pages>]'];
+  const last = book.sections.at(-1);
+  const pageAt = out.at(-1)?.indexOf('#page(') ?? -1;
+  const ownPage = Boolean(last) && pageAt >= 0 && (last.type === 'art' || last.type === 'part' || (last.type === 'matter' && last.folio === false && !AS_CHAPTERS.has(last.kind)));
+  if (ownPage) {
+    const text = out.pop();
+    // At the head of a page that is filled to the bottom, so the marks can't be what runs over; at the end of one that is words.
+    const at = last.type === 'matter' ? text.lastIndexOf('\n]') : text.indexOf('[\n', pageAt) + 1;
+    out.push(`${text.slice(0, at)}\n${counts.join('\n')}${text.slice(at)}`);
+  } else out.push(...counts);
   if (trace) out.push('#context [#metadata(query(par).map(p => (page: p.location().page(), y: p.location().position().y.pt(), text: plain(p.body)))) <paras>]');
-  out.push(`#context {
+  // After a page made whole, even an empty instruction opens a page, so none is written where no blank page is wanted.
+  if (!ownPage || theme.endOnBlankEven || (targetPages && targetPages > 0)) out.push(`#context {
   let n = query(<content-end>).first().value
   ${targetPages ? `let blanks = ${targetPages} - n` : theme.endOnBlankEven ? 'let blanks = if calc.odd(n) { 1 } else { 2 }' : 'let blanks = 0'}
   ${targetPages ? `if blanks < ${theme.endOnBlankEven ? 1 : 0} { panic("the book runs " + str(n) + " pages and cannot be pinned to ${targetPages}") }` : ''}

@@ -177,12 +177,19 @@ async function preferences(window, size, { alone = false } = {}) {
 }
 
 let app;
-async function book(chapters, { failed }) {
+async function book(chapters, { failed, another = false }) {
   app = await launch({ RTPRESS_TEST_PICK_FOLDER: chapters });
   try {
     const { window, errors } = await opened(app);
     if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
     await window.click('#import');
+    // Both books use one profile, so the second finds the first still open and is asked about before it replaces it.
+    if (another) {
+      await visible(window, '#replace-book');
+      await window.click('#replace-yes');
+      await gone(window, '#replace-book');
+      await window.waitForFunction(() => document.querySelectorAll('#chapters li').length === 10);
+    }
     await window.waitForSelector('#chapters li');
     await window.click('#build');
     await window.waitForSelector(`#results-title:has-text("${failed ? 'Not ready to save' : 'Ready to save'}")`, { timeout: 120000 });
@@ -262,7 +269,7 @@ async function remembered() {
   const chapters = madeUpChapters();
   try {
     await book(story, { failed: true });
-    await book(chapters, { failed: false });
+    await book(chapters, { failed: false, another: true });
     await remembered();
   } finally {
     for (const folder of [base, story, chapters]) fs.rmSync(folder, { recursive: true, force: true, maxRetries: 5 });

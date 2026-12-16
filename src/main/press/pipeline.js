@@ -1,4 +1,6 @@
 'use strict';
+const { matterKind } = require('../import/outline');
+const { textOfNode } = require('../../shared/book-model');
 // From a book and the author's choices to a file a printer takes: set the pages, finish the PDF, check it, and make the page
 // pictures for the preview. Each step says what it is doing, so the window can show it.
 const fs = require('node:fs');
@@ -99,7 +101,16 @@ function houseChecks({ book, units, splitWords }) {
     const issues = quoteBalanceIssues(paragraphs.map((p) => smartQuotes((p.content ?? []).map((n) => n.text ?? ' ').join('')).text));
     return issues.length ? [{ page: startOf.get(section.id), message: section.title }] : [];
   });
+  // Pages that look like several run together: a heading inside one that names another page of the book, or far more words
+  // than a copyright page or a dedication has. It usually means the file's headings weren't read as they were meant.
+  const wordsIn = (section) => textOfNode(section.document).split(/\s+/u).filter(Boolean).length;
+  const together = book.sections.filter((section) => section.document && !section.generated && section.kind !== 'contents' && startOf.has(section.id)).flatMap((section) => {
+    const named = section.document.content.some((b) => b.type === 'paragraph' && b.attrs?.role === 'Subheading' && matterKind(textOfNode(b)));
+    const long = (section.kind === 'copyright' && wordsIn(section) > 450) || (section.kind === 'dedication' && wordsIn(section) > 250);
+    return named || long ? [{ page: startOf.get(section.id), message: section.title || section.kind }] : [];
+  });
   return [
+    house('pages-apart', 'Front and back matter are on pages of their own', together, 'no page looks like several run together', 'look under Pages and their order: more than one page of the book seems to be run together'),
     house('split-words', 'No word is split across a page turn', splitWords.map((page) => ({ page, message: 'ends inside a word' })), 'no word is split across a page turn', 'a word is split across a page turn'),
     house('quotes-paired', 'Every quotation mark has its partner', unpaired, 'every quotation mark pairs', 'quotation marks that don’t pair, in what begins here'),
   ];

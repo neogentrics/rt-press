@@ -9,6 +9,9 @@ const { DEFAULT_DOCUMENT_INDENT, inlinesOf, rawParagraphs } = require('./docx');
 
 const CHAPTER_LINE = /^(?:(?:chapter|capítulo|chapitre|kapitel)\s+[\p{L}\p{N}-]+|prologue|epilogue|prólogo|epílogo|prolog|epilog|épilogue)(?:\s*[:.\-–—].{0,80})?$/iu;
 const PART_LINE = /^(?:part|parte|partie|teil)\s+[\p{L}\p{N}-]+(?:\s*[:.\-–—].{0,80})?$/iu;
+// "Chapter One" typed on a line of its own above a chapter's heading. RT Press prints its own, so it isn't kept.
+const LABEL_LINE = /^(?:chapter|capítulo|chapitre|kapitel)\s+[\p{L}\p{N}-]+(?:\s+[\p{L}-]+)?[.:]?$/iu;
+const LABEL_STYLE = /^chapter\s*(?:label|number|num)$/i;
 const SCENE_LINE = /^(?:\*\s*\*\s*\*|\*{1,5}|#{1,3}|⁂|~+|•\s*•\s*•|◆\s*◇\s*◆|[-–—]\s*[-–—]\s*[-–—])$/u;
 
 const value = (node, name) => attributesOf(node)[`w:${name}`] ?? attributesOf(node)[name];
@@ -30,6 +33,7 @@ function styleRoles(xml) {
     if (heading) return { heading: Number(heading[1]) };
     if (style.name === 'title') return 'title';
     if (style.name === 'subtitle') return 'subtitle';
+    if (LABEL_STYLE.test(style.name)) return 'label';
     if (style.level && style.level <= 6) return { heading: style.level };
     return roleOf(style.base, depth + 1);
   };
@@ -53,7 +57,8 @@ function readWordBook(file) {
     return node ? childrenOf(node).map((c) => c['#text'] ?? '').join('').trim() : '';
   };
   const paragraphs = rawParagraphs(document.toString('utf8'), warn);
-  const details = { title: said('title'), subtitle: '', author: said('creator'), language: said('language') };
+  // Who a file's properties name may not be who the book is by: it is offered to the person, and never used unasked.
+  const details = { title: said('title'), subtitle: '', author: '', fileAuthor: said('creator'), language: said('language') };
   const headingOf = (p) => {
     const role = roles.get(p.style) ?? (/^heading\s?([1-9])$/i.test(p.style) ? { heading: Number(p.style.slice(-1)) } : p.style === 'Title' ? 'title' : null);
     return role?.heading ?? (p.outline !== null && p.outline <= 5 ? p.outline + 1 : null);
@@ -62,9 +67,11 @@ function readWordBook(file) {
   const parts = !styled && paragraphs.some((p) => PART_LINE.test(p.text.trim()));
 
   const pieces = [{ level: 0, title: '', blocks: [] }];
-  for (const p of paragraphs) {
+  const worded = paragraphs.filter((p) => p.text.trim());
+  for (const [place, p] of worded.entries()) {
     const text = p.text.trim();
-    if (!text) continue;
+    const next = worded[place + 1];
+    if (styled && !headingOf(p) && next && headingOf(next) && (roles.get(p.style) === 'label' || LABEL_LINE.test(text))) continue;
     const role = roles.get(p.style) ?? (p.style === 'Title' ? 'title' : p.style === 'Subtitle' ? 'subtitle' : null);
     if (role === 'title') {
       details.title = text;

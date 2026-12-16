@@ -9,12 +9,13 @@ const MAX_ENTRY = 64 * 1024 * 1024;
 const MAX_TOTAL = 400 * 1024 * 1024;
 const MAX_ENTRIES = 20000;
 
-// Returns a function: want(names or a test) -> Map(name -> Buffer). `what` names the file in the complaint.
+// Returns a function: want(names or a test) -> Map(name -> Buffer). `what` names the file in the complaint. `file` is a path, or the
+// zip's bytes themselves, for one that was decrypted in memory and must not touch the disk.
 function openZip(file, what) {
   let bytes;
   try {
-    if (fs.statSync(file).size > MAX_FILE) throw new Error('too large');
-    bytes = new Uint8Array(fs.readFileSync(file));
+    if ((Buffer.isBuffer(file) ? file.length : fs.statSync(file).size) > MAX_FILE) throw new Error('too large');
+    bytes = new Uint8Array(Buffer.isBuffer(file) ? file : fs.readFileSync(file));
   } catch (error) {
     throw new Error(error.message === 'too large' ? `That ${what} is too large to read.` : `That ${what} is not there.`);
   }

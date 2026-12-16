@@ -24,9 +24,9 @@ Windows, Mac and Linux, with no account, no ads and nothing else to install.
 RT Press is part of the **Recon Towers** suite, built by its Dev Department. It was inspired by the owner writing his own
 books.
 
-> **RT Press 1.2.0** does a book's whole interior for KDP, paperback and hardcover. **KDP's own previewer hasn't seen a file
-> it made, and no printed copy has been seen**, so check your file there and order a proof before you publish. It draws page
-> frames and ornaments; pictures inside the book aren't in it yet, and the paperback cover wrap is built but not released. See [what hasn't been checked](#what-hasnt-been-checked).
+> **RT Press 1.3.0** does a book's interior for KDP, paperback and hardcover, the paperback cover wrap, and an EPUB for Kindle.
+> **KDP's own previewer hasn't seen a file it made, and no printed copy has been seen**, so check your files there and order a
+> proof before you publish. See [what hasn't been checked](#what-hasnt-been-checked).
 
 <table>
 <tr>
@@ -77,9 +77,9 @@ books.
 
 | Windows | macOS | Linux |
 |---|---|---|
-| [`.exe` installer, or `Portable.exe` to run without installing](https://github.com/neogentrics/rt-press/releases/tag/v1.2.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v1.2.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v1.2.0) |
+| [`.exe` installer, or `Portable.exe` to run without installing](https://github.com/neogentrics/rt-press/releases/tag/v1.3.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v1.3.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v1.3.0) |
 
-[Version 1.2.0](https://github.com/neogentrics/rt-press/releases/tag/v1.2.0) is on the
+[Version 1.3.0](https://github.com/neogentrics/rt-press/releases/tag/v1.3.0) is on the
 [Releases](https://github.com/neogentrics/rt-press/releases) page. Every build is made and tested on all three systems by
 [the Release workflow](https://github.com/neogentrics/rt-press/actions/workflows/release.yml), which opens each built app,
 imports a book, sets it, checks it and saves it before anything is published.
@@ -89,11 +89,11 @@ anyway*), and macOS will ask you to open the app from *System Settings → Priva
 
 ### If you have a test build
 
-- **1.0.0-beta.2 on Windows or the Linux AppImage:** *Help → Check for Updates…* should find 1.2.0 and offer *Restart to
-  update*. The Linux AppImage has done this in one trial. Windows hasn't been tried, so if it doesn't work, install 1.2.0 by
+- **1.0.0-beta.2 on Windows or the Linux AppImage:** *Help → Check for Updates…* should find 1.3.0 and offer *Restart to
+  update*. The Linux AppImage has done this in one trial. Windows hasn't been tried, so if it doesn't work, install 1.3.0 by
   hand.
 - **On a Mac or with the `.deb`:** install it by hand. Press never installs an update itself there.
-- **1.0.0-beta.1 or 0.1.0-alpha.0:** install 1.2.0 by hand. Beta.1 can't find updates on Windows or the Linux AppImage.
+- **1.0.0-beta.1 or 0.1.0-alpha.0:** install 1.3.0 by hand. Beta.1 can't find updates on Windows or the Linux AppImage.
 
 ### What hasn't been checked
 
@@ -103,7 +103,7 @@ date, and Preferences showed in two columns. What that and the tests don't cover
 
 - **KDP's own previewer has seen no file** Press made.
 - **No printed copy** of a book Press set has been seen, so no framed page has been seen in print.
-- **The paperback cover wrap isn't in a release yet.** KDP's previewer hasn't seen a cover Press made; Press sets the cover in RGB and doesn't convert pictures to CMYK; and the Cover tab hasn't been looked at by hand on Windows or a Mac.
+- **The paperback cover wrap:** KDP's previewer hasn't seen a cover Press made; Press sets the cover in RGB and doesn't convert pictures to CMYK; and the Cover tab hasn't been looked at by hand on Windows or a Mac.
 - **Updating from a real release has been tried once, on Linux:** the beta.2 AppImage installed 1.0.0 as it quit, and kept a
   made-up book. Nothing has been updated on Windows, and *Restart to update* hasn't been pressed.
 - **Real Windows hasn't been checked at small window sizes or on more than one monitor**, nor across its display scaling.
@@ -130,6 +130,7 @@ npm run dist:linux
 
 | | |
 |---|---|
+| **Save an ebook** | An EPUB 3 file for Kindle, from the same book: File, Save Ebook (EPUB) |
 | **Bring in your book** | A folder of Word (.docx) chapters, or the whole book in one Word, Markdown or EPUB file, or an .rtbook from RT Story Tracker (which doesn't send them yet). Curly quotes are set for the book's language, quotation marks that don't pair are listed so you can check them, and chapters that are only a heading can be left out. Bring a newer copy in and your design and your own pages stay, and Press says which pages changed |
 | **Every KDP trim** | All 16 paperback sizes, custom paperback sizes and the 5 hardcover sizes, with only the papers KDP offers for each. KDP publishes no page limits for a custom size, so those are Press's own, and it says so |
 | **Your fonts, or ten that come with it** | Body, title and subtitle fonts from those that ship with Press or those on your computer that allow being put in a PDF. Open stand-ins for Book Antiqua, Felix Titling and Segoe UI Symbol. A missing character stops the build: nothing is borrowed from another font |

@@ -99,7 +99,8 @@ test('a Word book in one file: heading styles by their own names, in any languag
     para('It rained.'),
   ], { 'word/styles.xml': strToU8(styles), 'docProps/core.xml': strToU8('<cp:coreProperties xmlns:cp="c" xmlns:dc="d"><dc:creator>A. Walker</dc:creator><dc:language>de-DE</dc:language></cp:coreProperties>') }));
   const made = openBookFile(file);
-  assert.deepEqual([made.details.title, made.details.author, made.language, made.book.source.from], ['The Salt Road', 'A. Walker', 'de', 'word']);
+  assert.deepEqual([made.details.title, made.details.author, made.language, made.book.source.from], ['The Salt Road', '', 'de', 'word']);
+  assert.equal(made.fileAuthor, 'A. Walker', 'the name in the file’s properties is offered, never filled in');
   assert.deepEqual(short(made.book), [
     ['part', 'Part One'],
     ['chapter', 'Setting Out', ['The road was long.', 'document(A SIGN: TURN BACK)', '***', 'She [i:did not] turn back.']],
@@ -140,7 +141,8 @@ test('an EPUB: its pages in reading order, italics by tag or class, the cover an
     'ch2.xhtml': '<p class="opening">A chapter named only in the contents.</p>',
   }, { nav: '<li><a href="text/ch2.xhtml">The Open Sea</a></li>' });
   const made = openBookFile(file);
-  assert.deepEqual([made.details.title, made.details.author, made.language], ['The Paper Boat', 'A. Sailor', 'fr']);
+  assert.deepEqual([made.details.title, made.details.author, made.language], ['The Paper Boat', '', 'fr']);
+  assert.equal(made.fileAuthor, 'A. Sailor', 'the name in the file’s properties is offered, never filled in');
   assert.deepEqual(short(made.book), [
     ['dedication', '', ['Pour toi.']],
     ['chapter', 'The Harbour', ['The [i:little] boat [i:sailed][b: on]. ', '***', 'document(A log entry.)', 'One⏎Two', '***', '{Listed}• oars', 'Still the first chapter.']],

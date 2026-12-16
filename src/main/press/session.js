@@ -11,12 +11,13 @@ const { countWords, textOfNode } = require('../../shared/book-model');
 const { changeKeepList } = require('../../shared/keep-list');
 const { DRAWINGS, designOf, sameDesign } = require('../../shared/book-themes');
 const { DrawingError, MAX_BYTES, readDrawing } = require('../artwork/svg');
-const { BOOK_LANGUAGES } = require('../../shared/languages');
+const { BOOK_LANGUAGES, bookLanguage } = require('../../shared/languages');
 const { BUNDLED } = require('../../shared/font-catalog');
 const computerFonts = require('../typeset/computer-fonts');
 const { refusal } = require('../typeset/resolve-fonts');
 const bookPages = require('./book-pages');
-const { buildBook } = require('./pipeline');
+const { buildBook, withFrontMatter } = require('./pipeline');
+const { buildEpub } = require('../epub/write');
 const coverWrap = require('./cover');
 const { imageInfo } = require('../artwork/image-size');
 const { wrapFor } = require('../../shared/cover-wrap');
@@ -183,16 +184,19 @@ class Session {
 
   // Opens a book from one file: an .rtbook, or a Word, Markdown or EPUB file. Answers as importFolder does. An .rtbook holds
   // the book unencrypted, so once the book is safe in the project the file is deleted, and the answer says whether it was.
-  openFile(file, { confirmed = false } = {}) {
-    const got = this.readFile(file);
-    return got.error ? got : this.takeRead(file, got.read, { confirmed });
+  openFile(file, { confirmed = false, bytes = null, chapterLevel = null } = {}) {
+    const got = this.readFile(file, { bytes, chapterLevel });
+    if (got.error) return got;
+    // Where it isn't clear which headings are the chapters, the person says before anything is taken in.
+    if (got.read.levels) return { confirm: 'headings', levels: got.read.levels };
+    return this.takeRead(file, got.read, { confirmed });
   }
 
   // Reads a book file without taking it in, so the person can be told what it is before it is. Answers { read } or { error }.
-  readFile(file) {
+  readFile(file, { bytes = null, chapterLevel = null } = {}) {
     if (this.building) return { error: 'Wait for the build to finish.' };
     try {
-      return { read: openBookFile(file, { year: this.now().getFullYear() }) };
+      return { read: openBookFile(file, { year: this.now().getFullYear(), bytes, chapterLevel }) };
     } catch (error) {
       return { error: error.message };
     }
@@ -208,17 +212,20 @@ class Session {
       details: read.details,
       language: read.language,
       cover: read.cover,
+      layout: read.layout,
       confirmed,
       report: {
         folder: name,
         files: 1,
+        ...(read.fileAuthor ? { fileAuthor: read.fileAuthor } : {}),
         warnings: read.warnings.slice(0, SHOWN_ISSUES),
         warningCount: read.warnings.length,
         quoteIssues: read.quoteIssues.reduce((n, q) => n + q.count, 0),
         quoteIssueFiles: read.quoteIssues.slice(0, SHOWN_ISSUES),
       },
     });
-    if (answer.confirm || answer.error || read.kind !== 'story-tracker') return answer;
+    // A file locked with a password holds nothing readable, and is the person's to keep.
+    if (answer.confirm || answer.error || read.kind !== 'story-tracker' || read.sealed) return answer;
     try {
       fs.rmSync(file);
       return { ...answer, removed: true };
@@ -229,13 +236,22 @@ class Session {
 
   // Puts a book that was just read in the project. The same book again is a refresh: the design, the keep list and the pages
   // added here stay. Another book takes the place of the one that is here.
-  takeBook({ book, details, language = null, cover = null, report, confirmed }) {
+  takeBook({ book, details, language = null, cover = null, layout = null, report, confirmed }) {
     const same = sameBook(this.book, book);
     if (!confirmed && this.hasBook) {
       if (same && this.book.edited) return { confirm: 'corrections' };
-      if (!same && (this.book.edited || this.book.sections.some((s) => s.own && !s.generated && (s.type === 'part' || s.document?.content.length)))) return { confirm: 'another' };
+      // Pages, pictures, a cover, a design: whatever was set or added here would go with the book, so it is never replaced unasked.
+      if (!same) return { confirm: 'another' };
     }
-    const settings = { ...this.settings, ...(language ? { language } : {}) };
+    let settings = { ...this.settings, ...(language ? { language } : {}) };
+    // The layout a book arrives with is for a book that is new here. The same book again keeps what was chosen in Press.
+    if (layout && !same) {
+      const theme = layout.book_theme ? this.themes.get(layout.book_theme) : null;
+      const { book_theme: asked, ...choices } = layout;
+      const wanted = withDefaultSettings({ ...settings, ...(theme ? { ...theme.design, book_theme: asked } : {}), ...choices });
+      if ((asked && !theme) || validateSettings(wanted).length) report = { ...report, warnings: [...(report?.warnings ?? []), 'Some of the layout choices in the file aren’t ones RT Press can use, so the choices that were here are kept. Set them on the Interior tab.'], warningCount: (report?.warningCount ?? 0) + 1 };
+      else settings = wanted;
+    }
     let next;
     if (same) {
       next = bookPages.keepOwnPages(this.book, book);
@@ -579,6 +595,24 @@ class Session {
     if (/\p{Extended_Pictographic}/u.test(path.basename(file))) return { error: 'KDP refuses a file with emoji in its name. Save it under another name.' };
     fs.writeFileSync(file, this.last.pdf);
     return { ok: true, file, bytes: this.last.pdf.length };
+  }
+
+  // The book as an ebook (EPUB 3, what KDP takes for Kindle), written where the author chose. It needs no build first: an ebook
+  // has no pages to set. Its cover is the front picture chosen on the Cover tab, or the book's own from RT Story Tracker.
+  exportEbookTo(file) {
+    if (!this.hasBook) return { error: 'There is no book to save yet. Import some chapters first.' };
+    if (/\p{Extended_Pictographic}/u.test(path.basename(file))) return { error: 'KDP refuses a file with emoji in its name. Save it under another name.' };
+    const set = withFrontMatter(this.book, this.settings, this.details);
+    const own = this.store.get('cover');
+    const cover = this.coverArt.front ?? (own?.data ? own : null);
+    let bytes;
+    try {
+      bytes = buildEpub({ book: set, details: this.details, images: this.images(), cover, sceneBreak: this.settings.scene_break, contentsTitle: bookLanguage(set.language).contents, now: this.now() });
+    } catch (error) {
+      return { error: error.message };
+    }
+    fs.writeFileSync(file, bytes);
+    return { ok: true, file, bytes: bytes.length, cover: Boolean(cover) };
   }
 
   // ---- The cover wrap ----

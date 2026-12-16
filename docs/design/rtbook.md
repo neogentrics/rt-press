@@ -78,6 +78,9 @@ The editor's saved document (TipTap).
 reads `kind` and nothing else about a blockquote, and any other value is treated as a plain quotation, with no notice. Until
 Story Tracker writes the style, every quotation arrives as a quotation.
 
+The optional `bundle` object, which carries the page order and the layout choices, is described in
+[the Story Tracker bundle](story-bundle.md).
+
 ## After reading
 
 Press keeps the book in its own encrypted project and **then deletes the `.rtbook` file**, because it holds the book
