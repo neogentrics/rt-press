@@ -149,11 +149,12 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', design, fonts, fon
     out.push(line(wrap.spine, `(paint: black, thickness: 0.5pt)`));
     out.push(line(wrap.barcode, `(paint: rgb("#888888"), thickness: 0.5pt)`));
     if (wrap.spineText) out.push(line(wrap.spineText, `(paint: rgb("#2255cc"), thickness: 0.5pt, dash: "dotted")`));
+    for (const hinge of wrap.hinges ?? []) out.push(line(hinge, `(paint: rgb("#888888"), thickness: 0.5pt, dash: "dotted")`));
     if (template) {
       out.push(note({ ...wrap.back, height_in: 0.8, y_in: wrap.back.y_in + 1.2 }, `BACK COVER — ${round(wrap.back.width_in)} × ${round(wrap.back.height_in)} in`, 12));
       out.push(note({ ...wrap.front, height_in: 0.8, y_in: wrap.front.y_in + 1.2 }, `FRONT COVER — ${round(wrap.front.width_in)} × ${round(wrap.front.height_in)} in`, 12));
       out.push(note({ ...wrap.barcode, y_in: wrap.barcode.y_in }, 'Barcode space: keep clear', 8));
-      out.push(note({ x_in: 0.2, y_in: H - 0.115, width_in: W - 0.4, height_in: 0.1 }, `Whole page ${W} × ${H} in = ${Math.round(W * 300)} × ${Math.round(H * 300)} px at 300 ppi (red, bleed 0.125 in), trim black, safe area blue, ${wrap.pages} pages, spine ${wrap.spine_in} in`, 6));
+      out.push(note({ x_in: 0.2, y_in: H - 0.115, width_in: W - 0.4, height_in: 0.1 }, `Whole page ${W} × ${H} in = ${Math.round(W * 300)} × ${Math.round(H * 300)} px at 300 ppi (red, ${wrap.format === 'hardcover' ? `${round(wrap.bleed_in)} in folds over the boards), cover edges black, hinges grey` : 'bleed 0.125 in), trim black'}, safe area blue, ${wrap.pages} pages, spine ${wrap.spine_in} in`, 6));
       out.push(note(wrap.spine, wrap.spineText ? `SPINE ${wrap.spine_in} in` : `SPINE ${wrap.spine_in} in: no text`, 7));
     }
   }

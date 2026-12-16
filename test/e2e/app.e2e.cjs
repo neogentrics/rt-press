@@ -789,12 +789,20 @@ async function coverTab() {
     assert.match(await window.textContent('#cover-spine-moved'), /The book is now \d+ pages, not 300/);
     assert.equal(await window.isVisible('#cover-pages-row'), false);
 
-    // A hardcover has no case wrap yet, and the tab says so.
+    // A hardcover gets a case wrap where KDP makes one of that many pages, and is told why not where it doesn't.
     await interiorTab(window);
     await window.selectOption('#format', 'hardcover');
+    await window.waitForFunction(async () => (await window.rtPress.getState()).settings.format === 'hardcover');
     await window.click('#tab-cover');
-    await visible(window, '#cover-unsupported');
-    assert.equal(await window.isDisabled('#cover-make'), true);
+    const { pages } = await window.evaluate(async () => (await window.rtPress.getState()).cover);
+    if (pages >= 75 && pages <= 550) {
+      await window.click('#cover-make');
+      await textIs(window, '#cover-checks', /fold over the boards/);
+    } else {
+      await visible(window, '#cover-unsupported');
+      assert.match(await window.textContent('#cover-unsupported'), /75 to 550 pages/);
+      assert.equal(await window.isDisabled('#cover-make'), true);
+    }
     assert.deepEqual(await unnamed(window), []);
     assert.deepEqual(errors, []);
   } finally {

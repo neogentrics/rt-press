@@ -1,5 +1,5 @@
 'use strict';
-// The paperback cover wrap, as numbers: how wide the spine is, where the back, the spine and the front sit on the one page KDP takes,
+// The cover wrap, paperback and hardcover, as numbers: how wide the spine is, where the back, the spine and the front sit on the one page KDP takes,
 // where the type may go and where the barcode goes. KDP's figures are in docs/design/print-rules.md (read from its pages on
 // 11 December 2026) and are data here, in inches, measured from the top left of the file's page. Nothing here draws anything.
 const { BLEED_IN } = require('./print-rules');
@@ -26,6 +26,26 @@ const COVER = {
   max_bytes: 40 * 1024 * 1024,
 };
 
+// A hardcover's case wrap. KDP's help page doesn't give the spine or the size of the boards, so these are read off KDP's cover
+// calculator (16 December 2026; the readings are in test/cover-wrap.test.cjs). They are millimetres underneath. The help page gives the
+// wrap as "0.51 in (15 mm)"; 15 mm is 0.591 in, which is what the calculator makes.
+const MM = 1 / 25.4;
+const CASE = {
+  wrap_in: 15 * MM,
+  // Each cover as it is seen is this much larger than the trim. The width runs from the spine, so it has the hinge in it.
+  wider_in: 5 * MM,
+  taller_in: 6 * MM,
+  // Added to what the same pages measure in a paperback.
+  spine_extra_in: 4.8 * MM,
+  // No type between the spine and this far from it. The calculator draws 10 mm and the help page says 0.4 in: the wider is taken.
+  hinge_in: 0.4,
+  margin_in: 0.125,
+  papers: ['black-white', 'black-cream', 'premium-colour'],
+  least_pages: 75,
+  most_pages: 550,
+  barcode: { from_hinge_in: 0.25, from_edge_in: 0.375 },
+};
+
 const round4 = (n) => Math.round(n * 10000) / 10000;
 const rect = (x, y, w, h) => ({ x_in: round4(x), y_in: round4(y), width_in: round4(w), height_in: round4(h) });
 
@@ -37,7 +57,8 @@ function spineWidth(pages, paper) {
 
 // The wrap for a book: the page, the three panels (each with its bleed counted in the page and not in the panel), the safe areas, the
 // space for spine text (null when the book is too short for it) and the barcode's box.
-function wrapFor({ trim, pages, paper }) {
+function wrapFor({ trim, pages, paper, format = 'paperback' }) {
+  if (format === 'hardcover') return caseWrapFor({ trim, pages, paper });
   const spine = spineWidth(pages, paper);
   if (spine === null) return null;
   const { width_in: w, height_in: h } = trim;
@@ -68,7 +89,38 @@ function wrapFor({ trim, pages, paper }) {
   };
 }
 
+// The same for a hardcover. `bleed_in` is the part that folds over the boards, and `hinges` are the two strips the covers bend at.
+function caseWrapFor({ trim, pages, paper }) {
+  const paperback = CASE.papers.includes(paper) && Number.isFinite(pages) && pages > 0 ? pages * SPINE_PER_PAGE_IN[paper] : null;
+  if (paperback === null) return null;
+  const spine = round4(paperback + CASE.spine_extra_in);
+  const b = CASE.wrap_in;
+  const w = trim.width_in + CASE.wider_in;
+  const h = trim.height_in + CASE.taller_in;
+  const m = CASE.margin_in;
+  const hinge = CASE.hinge_in;
+  const frontX = b + w + spine;
+  const edge = COVER.spine_text_edge_in;
+  const code = COVER.barcode;
+  return {
+    format: 'hardcover',
+    width_in: round4(b + w + spine + w + b),
+    height_in: round4(b + h + b),
+    bleed_in: round4(b),
+    spine_in: spine,
+    pages,
+    back: rect(b, b, w, h),
+    spine: rect(b + w, b, spine, h),
+    front: rect(frontX, b, w, h),
+    hinges: [rect(b + w - hinge, b, hinge, h), rect(frontX, b, hinge, h)],
+    backSafe: rect(b + m, b + m, w - m - hinge, h - 2 * m),
+    frontSafe: rect(frontX + hinge, b + m, w - m - hinge, h - 2 * m),
+    spineText: pages >= COVER.spine_text_from_pages ? rect(b + w + edge, b + m, spine - 2 * edge, h - 2 * m) : null,
+    barcode: rect(b + w - hinge - CASE.barcode.from_hinge_in - code.width_in, b + h - CASE.barcode.from_edge_in - code.height_in, code.width_in, code.height_in),
+  };
+}
+
 const overlaps = (a, c) => a.x_in < c.x_in + c.width_in && c.x_in < a.x_in + a.width_in && a.y_in < c.y_in + c.height_in && c.y_in < a.y_in + a.height_in;
 const inside = (inner, outer) => inner.x_in >= outer.x_in - 1e-6 && inner.y_in >= outer.y_in - 1e-6 && inner.x_in + inner.width_in <= outer.x_in + outer.width_in + 1e-6 && inner.y_in + inner.height_in <= outer.y_in + outer.height_in + 1e-6;
 
-module.exports = { COVER, SPINE_PER_PAGE_IN, inside, overlaps, spineWidth, wrapFor };
+module.exports = { CASE, COVER, SPINE_PER_PAGE_IN, inside, overlaps, spineWidth, wrapFor };

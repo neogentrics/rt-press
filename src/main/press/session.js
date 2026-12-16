@@ -21,7 +21,7 @@ const { buildBook, withFrontMatter } = require('./pipeline');
 const { buildEpub } = require('../epub/write');
 const coverWrap = require('./cover');
 const { imageInfo } = require('../artwork/image-size');
-const { wrapFor } = require('../../shared/cover-wrap');
+const { CASE, wrapFor } = require('../../shared/cover-wrap');
 const { ThemeShelf } = require('./theme-shelf');
 const { PAPER_NAMES, choices, limitsFor, validateSettings, withDefaultSettings } = require('./settings');
 
@@ -695,15 +695,22 @@ class Session {
   coverKey() {
     const art = Object.fromEntries(Object.entries(this.coverArt).map(([slot, one]) => [slot, [one.name, one.data.length, one.width, one.height]]));
     const own = this.store.get('cover');
-    const { trim, paper, body_font: body, title_font: title, subtitle_font: subtitle } = this.settings;
-    return JSON.stringify({ cover: this.cover, art, own: own?.data ? own.data.length : 0, title: this.details.title, subtitle: this.details.subtitle, author: this.details.author, trim, paper, body, title_font: title, subtitle_font: subtitle, pages: this.coverPages().pages });
+    const { format, trim, paper, body_font: body, title_font: title, subtitle_font: subtitle } = this.settings;
+    return JSON.stringify({ format, cover: this.cover, art, own: own?.data ? own.data.length : 0, title: this.details.title, subtitle: this.details.subtitle, author: this.details.author, trim, paper, body, title_font: title, subtitle_font: subtitle, pages: this.coverPages().pages });
+  }
+
+  // Why no cover can be made for the edition and page count as they stand, or null where one can.
+  coverRefusal() {
+    const { pages } = this.coverPages();
+    if (this.settings.format !== 'hardcover' || !pages || (pages >= CASE.least_pages && pages <= CASE.most_pages)) return null;
+    return `KDP makes a hardcover from 75 to 550 pages, and this book has ${pages}.`;
   }
 
   // What the Cover tab shows: the choices, the pictures (named, never their bytes), the spine, and the last cover build.
   coverState() {
     const settings = this.settings;
     const { pages, from } = this.coverPages();
-    const wrap = pages ? wrapFor({ trim: settings.trim, pages, paper: settings.paper }) : null;
+    const wrap = pages ? wrapFor({ trim: settings.trim, pages, paper: settings.paper, format: settings.format }) : null;
     const built = this.lastCover;
     const art = Object.fromEntries(coverWrap.ART_SLOTS.map((slot) => {
       const one = this.coverArt[slot];
@@ -711,7 +718,7 @@ class Session {
     }));
     const kept = this.store.get('cover');
     return {
-      supported: settings.format === 'paperback',
+      supported: this.coverRefusal() === null,
       cover: this.cover,
       art,
       // The book's own cover, from RT Story Tracker, stands in for the front where none is chosen.
@@ -766,7 +773,8 @@ class Session {
   // Builds the cover as it stands, with a picture of it for the window. `options` says: the template alone, or the guides over it.
   async buildCover(options = {}) {
     if (this.coverBuilding) return { ok: false, messages: 'A cover is already being made.' };
-    if (this.settings.format !== 'paperback') return { ok: false, messages: 'A hardcover’s case wrap comes in a later release of RT Press.' };
+    const refusal = this.coverRefusal();
+    if (refusal) return { ok: false, messages: refusal };
     const { pages } = this.coverPages();
     if (!pages) return { ok: false, messages: 'The spine needs the book’s page count. Build the book first, or give the number of pages in the Cover tab.' };
     this.coverBuilding = true;

@@ -1,6 +1,6 @@
 # The cover wrap
 
-The **Cover** tab sets a paperback's whole cover as the one PDF KDP takes: the back, the spine and the front side by side, with the bleed round them. A hardcover's case wrap comes in a later release, so with the Edition set to hardcover the tab says so and sets nothing.
+The **Cover** tab sets the whole cover as the one PDF KDP takes: the back, the spine and the front side by side. With the Edition on the Interior tab set to **Paperback** it has the bleed round it. Set to **Hardcover** it is a case wrap: larger, with 0.591 in all round to fold over the boards, a wider spine, and a hinge beside the spine that the type and the barcode keep off. KDP makes a hardcover from 75 to 550 pages.
 
 ## What it needs
 

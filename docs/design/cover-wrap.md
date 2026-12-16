@@ -1,6 +1,7 @@
 # The paperback cover wrap
 
-How Press sets the cover for a paperback, and what was and wasn't checked. KDP's figures are in
+How Press sets the cover for a paperback or a hardcover, and what was and wasn't checked. A hardcover's case wrap is the same code
+with its own geometry (`wrapFor` with `format: 'hardcover'`). KDP's figures are in
 [print-rules.md](print-rules.md#kdp-covers); the plan is [v1.3 in the roadmap](../../ROADMAP.md#v13--the-paperback-cover-wrap).
 **Built on the `cover-wrap` branch, not released.** A hardcover's case wrap is v1.4.
 
