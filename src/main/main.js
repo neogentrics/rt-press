@@ -293,13 +293,13 @@ function describeForLink() {
 const updater = new Updater((status) => {
   send('press:update', status);
   rebuildMenu();
-}, { autoCheck: () => appSettings?.values.autoUpdate !== false });
+}, { autoCheck: () => appSettings?.values.autoUpdate !== false, channel: () => appSettings?.values.channel });
 
 // The author's book lives in the app's own folder, in an encrypted project; the fonts and the typesetter come with the app.
 function openBook(folder, workDir, themes = new ThemeShelf(app.getPath('userData'))) {
   // A test may add a folder of made-up fonts to the computer's own, in an app run from the source only.
   const extra = !app.isPackaged && process.env.RTPRESS_EXTRA_FONT_FOLDER;
-  return new Session({ store: openStore(folder), workDir, fontFolder: bundledFolder({ resourcesPath: resourcesPath() }), computerFontFolders: extra ? [...fontFolders(), extra] : null, resourcesPath: resourcesPath(), themes });
+  return new Session({ store: openStore(folder), workDir, fontFolder: bundledFolder({ resourcesPath: resourcesPath() }), computerFontFolders: extra ? [...fontFolders(), extra] : null, resourcesPath: resourcesPath(), themes, prefs: () => appSettings?.values ?? {} });
 }
 
 function startSession() {
@@ -454,7 +454,24 @@ const pickSaveCover = async (suggested, title, extensions) => {
   const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, { title: words(title), defaultPath: suggested, filters: extensions.map((e) => ({ name: e.toUpperCase(), extensions: [e] })) });
   return canceled ? null : filePath;
 };
-const bookFileName = () => (session.state().details.title || 'book').replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'book';
+const bookFileName = () => {
+  const clean = (text) => String(text ?? '').replace(/[^\p{L}\p{N} _-]+/gu, '').trim();
+  const { title, author } = session.state().details;
+  const [name, by] = [clean(title) || 'book', clean(author)];
+  const naming = appSettings.values.exporting.naming;
+  if (!by || naming === 'title') return name;
+  return naming === 'author-title' ? `${by} - ${name}` : `${name} - ${by}`;
+};
+// Where a Save window opens: the folder chosen in Preferences while it is still there, otherwise Documents.
+const saveFolder = () => {
+  const chosen = appSettings.values.exporting.folder;
+  try {
+    if (chosen && fs.statSync(chosen).isDirectory()) return chosen;
+  } catch {
+    // It has gone.
+  }
+  return app.getPath('documents');
+};
 
 function registerBook() {
   handleBook('press:state', () => session.state());
@@ -513,23 +530,22 @@ function registerBook() {
   handleBook('press:cover-build', () => session.buildCover());
   handleBook('press:cover-picture', () => session.coverPicture());
   handleBook('press:cover-export', async () => {
-    const file = await pickSaveCover(path.join(app.getPath('documents'), `${bookFileName()} - cover.pdf`), 'Save the cover', ['pdf']);
+    const file = await pickSaveCover(path.join(saveFolder(), `${bookFileName()} - cover.pdf`), 'Save the cover', ['pdf']);
     if (!file) return { cancelled: true };
     return session.exportCoverTo(file);
   });
   handleBook('press:cover-template', async () => {
-    const file = await pickSaveCover(path.join(app.getPath('documents'), `${bookFileName()} - cover template.pdf`), 'Save the cover template', ['pdf', 'png']);
+    const file = await pickSaveCover(path.join(saveFolder(), `${bookFileName()} - cover template.pdf`), 'Save the cover template', ['pdf', 'png']);
     if (!file) return { cancelled: true };
     return session.exportTemplateTo(file);
   });
   handleBook('press:export-ebook', async () => {
-    const file = await pickSaveCover(path.join(app.getPath('documents'), `${bookFileName()}.epub`), 'Save the ebook', ['epub']);
+    const file = await pickSaveCover(path.join(saveFolder(), `${bookFileName()}.epub`), 'Save the ebook', ['epub']);
     if (!file) return { cancelled: true };
-    return session.exportEbookTo(file);
+    return session.exportEbookTo(file, { withCover: appSettings.values.exporting.ebookCover });
   });
   handleBook('press:export', async () => {
-    const title = (session.state().details.title || 'interior').replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'interior';
-    const file = await pickSave(path.join(app.getPath('documents'), `${title} - interior.pdf`));
+    const file = await pickSave(path.join(saveFolder(), `${bookFileName()} - interior.pdf`));
     if (!file) return { cancelled: true };
     return session.exportTo(file);
   });
@@ -573,10 +589,18 @@ function registerFrame() {
   handle('press:help', () => readGuides());
   handle('press:appearance', () => appearance());
   handle('press:app-settings', () => settingsForWindow(appSettings.values));
+  // The folder is chosen in the system's own window; the page can clear it but never name one.
+  handle('press:choose-save-folder', async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, { title: words('Choose a folder'), properties: ['openDirectory', 'createDirectory'] });
+    if (!canceled && filePaths[0]) appSettings.save({ exporting: { folder: filePaths[0] } });
+    return settingsForWindow(appSettings.values);
+  });
   handle('press:save-app-settings', (changes) => {
     // App Link's switch is changed only through press:link-set, which starts or stops listening with it.
     const { appLink: _switch, ...rest } = changes && typeof changes === 'object' ? changes : {};
+    if (rest.exporting?.folder) delete rest.exporting.folder; // a folder is named only by the system's window
     const values = settingsForWindow(appSettings.save(rest));
+    mainWindow?.webContents.session.setSpellCheckerEnabled(appSettings.values.proofing.spellcheck);
     applySystemColours();
     rebuildMenu(); // the menus are in the chosen language
     return values;

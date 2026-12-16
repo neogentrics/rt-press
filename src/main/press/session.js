@@ -25,6 +25,7 @@ const { ThemeShelf } = require('./theme-shelf');
 const { PAPER_NAMES, choices, limitsFor, validateSettings, withDefaultSettings } = require('./settings');
 
 const SHOWN_ISSUES = 25;
+const noted = (report, message) => ({ ...report, warnings: [...(report?.warnings ?? []), message], warningCount: (report?.warningCount ?? 0) + 1 });
 
 // Where a drawing can go: the setting that takes it, its name's, and the setting that puts it to use.
 const ART_SLOTS = Object.freeze({
@@ -68,7 +69,8 @@ function sameBook(before, after) {
 }
 
 class Session {
-  constructor({ store, workDir, fontFolder, computerFontFolders = null, resourcesPath = null, themes = new ThemeShelf(), now = () => new Date() }) {
+  constructor({ store, workDir, fontFolder, computerFontFolders = null, resourcesPath = null, themes = new ThemeShelf(), now = () => new Date(), prefs = () => ({}) }) {
+    this.prefs = prefs; // the app's Preferences, asked each time they matter
     this.themes = themes;
     this.computerFontFolders = computerFontFolders; // null: the system's own
     this.store = store;
@@ -232,13 +234,54 @@ class Session {
 
   // Puts a book that was just read in the project. The same book again is a refresh: the design, the keep list and the pages
   // added here stay. Another book takes the place of the one that is here.
+  // The settings with these choices put on them, or null where they don't go together.
+  withChoices(settings, changes) {
+    const made = withDefaultSettings({ ...settings, ...changes });
+    return validateSettings(made).length ? null : made;
+  }
+
+  // A book from files, with what Preferences says to leave out of it left out. It is always said in the notes from the import.
+  asPreferred(book, report, importing = {}) {
+    if (book.source?.type !== 'files') return { book, report };
+    let next = book;
+    let notes = report;
+    if (importing.emptyChapters === 'leave-out') {
+      const bare = bookPages.emptyChapters(next);
+      if (bare.length) {
+        next = bookPages.leaveOut(next, bare);
+        notes = noted(notes, `Left out, as Preferences says, because they have no words: ${bare.map((s) => s.title || '(untitled)').join(', ')}`);
+      }
+    }
+    if (importing.matter === 'drop') {
+      const matter = next.sections.filter((s) => s.type === 'matter' && !s.own && !s.generated);
+      if (matter.length) {
+        next = bookPages.leaveOut(next, matter);
+        notes = noted(notes, `Left out, as Preferences says, because they are front or back matter: ${matter.map((s) => s.title || s.kind).join(', ')}`);
+      }
+    }
+    return { book: next, report: notes };
+  }
+
   takeBook({ book, details, language = null, cover = null, layout = null, report, confirmed }) {
     const same = sameBook(this.book, book);
     if (!confirmed && this.hasBook) {
       if (same && this.book.edited) return { confirm: 'corrections' };
       if (!same && (this.book.edited || this.book.sections.some((s) => s.own && !s.generated && (s.type === 'part' || s.document?.content.length)))) return { confirm: 'another' };
     }
+    const prefs = this.prefs();
+    ({ book, report } = this.asPreferred(book, report, prefs.importing));
     let settings = { ...this.settings, ...(language ? { language } : {}) };
+    // What Preferences says a new book starts with. A layout the book arrives with comes after, and wins.
+    if (!same) {
+      if (!language && prefs.proofing?.language) settings = this.withChoices(settings, { language: prefs.proofing.language }) ?? settings;
+      if (prefs.newBooks?.on) {
+        const { on, book_theme: asked, ...wanted } = prefs.newBooks;
+        const theme = this.themes.get(asked);
+        const made = theme && this.withChoices(settings, { ...theme.design, book_theme: asked, ...wanted });
+        if (made) settings = made;
+        else report = noted(report, 'The choices for new books in Preferences aren’t ones RT Press can use together, so they were not applied. Look at Preferences, then New books.');
+      }
+    }
     // The layout a book arrives with is for a book that is new here. The same book again keeps what was chosen in Press.
     if (layout && !same) {
       const theme = layout.book_theme ? this.themes.get(layout.book_theme) : null;
@@ -594,12 +637,12 @@ class Session {
 
   // The book as an ebook (EPUB 3, what KDP takes for Kindle), written where the author chose. It needs no build first: an ebook
   // has no pages to set. Its cover is the front picture chosen on the Cover tab, or the book's own from RT Story Tracker.
-  exportEbookTo(file) {
+  exportEbookTo(file, { withCover = true } = {}) {
     if (!this.hasBook) return { error: 'There is no book to save yet. Import some chapters first.' };
     if (/\p{Extended_Pictographic}/u.test(path.basename(file))) return { error: 'KDP refuses a file with emoji in its name. Save it under another name.' };
     const set = withFrontMatter(this.book, this.settings, this.details);
     const own = this.store.get('cover');
-    const cover = this.coverArt.front ?? (own?.data ? own : null);
+    const cover = withCover ? this.coverArt.front ?? (own?.data ? own : null) : null;
     let bytes;
     try {
       bytes = buildEpub({ book: set, details: this.details, images: this.images(), cover, sceneBreak: this.settings.scene_break, contentsTitle: bookLanguage(set.language).contents, now: this.now() });

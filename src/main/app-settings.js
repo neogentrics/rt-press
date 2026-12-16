@@ -15,7 +15,36 @@ const TUTORIAL_STATES = ['new', 'later', 'never', 'done'];
 const THEME_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 // The pattern alone isn't enough: test() would turn a missing value into the word "undefined" and accept it.
 const isThemeName = (value) => typeof value === 'string' && THEME_NAME.test(value);
-const DEFAULTS = Object.freeze({ language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', colorSafe: false, brand: EMPTY, appLink: false, tutorial: Object.freeze({ state: 'new', step: 0 }) });
+// What a new book starts with, how books are brought in and saved, and whether words are spell-checked. The interior's own rules
+// (which sizes go with which paper) are checked when the choices are put on a book, so here only the shape is.
+const NEW_BOOKS = Object.freeze({ on: false, trim: Object.freeze({ width_in: 6, height_in: 9 }), paper: 'black-white', bleed: true, book_theme: 'classic', titles_on_right: true, inside_in: null });
+const IMPORTING = Object.freeze({ emptyChapters: 'ask', matter: 'keep' });
+const EXPORTING = Object.freeze({ folder: '', naming: 'title', ebookCover: true });
+const PROOFING = Object.freeze({ spellcheck: true, language: '' });
+const CHANNELS = ['stable', 'test'];
+const NAMINGS = ['title', 'title-author', 'author-title'];
+
+function cleanNewBooks(value = {}) {
+  const size = (n) => typeof n === 'number' && n > 0 && n < 100;
+  return {
+    on: value.on === true,
+    trim: size(value.trim?.width_in) && size(value.trim?.height_in) ? { width_in: value.trim.width_in, height_in: value.trim.height_in } : { ...NEW_BOOKS.trim },
+    paper: typeof value.paper === 'string' && /^[a-z-]{1,40}$/.test(value.paper) ? value.paper : NEW_BOOKS.paper,
+    bleed: value.bleed !== false,
+    book_theme: typeof value.book_theme === 'string' && value.book_theme.length > 0 && value.book_theme.length <= 100 ? value.book_theme : NEW_BOOKS.book_theme,
+    titles_on_right: value.titles_on_right !== false,
+    inside_in: typeof value.inside_in === 'number' && value.inside_in >= 0.375 && value.inside_in <= 2 ? value.inside_in : null,
+  };
+}
+const cleanImporting = (value = {}) => ({ emptyChapters: value.emptyChapters === 'leave-out' ? 'leave-out' : 'ask', matter: value.matter === 'drop' ? 'drop' : 'keep' });
+const cleanExporting = (value = {}) => ({
+  folder: typeof value.folder === 'string' && path.isAbsolute(value.folder) ? value.folder : '',
+  naming: NAMINGS.includes(value.naming) ? value.naming : 'title',
+  ebookCover: value.ebookCover !== false,
+});
+const cleanProofing = (value = {}) => ({ spellcheck: value.spellcheck !== false, language: typeof value.language === 'string' && /^[a-zA-Z-]{2,15}$/.test(value.language) ? value.language : '' });
+
+const DEFAULTS = Object.freeze({ newBooks: NEW_BOOKS, importing: IMPORTING, exporting: EXPORTING, proofing: PROOFING, channel: 'stable', language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', colorSafe: false, brand: EMPTY, appLink: false, tutorial: Object.freeze({ state: 'new', step: 0 }) });
 
 function cleanTutorial(value) {
   const state = TUTORIAL_STATES.includes(value?.state) ? value.state : DEFAULTS.tutorial.state;
@@ -33,6 +62,11 @@ function cleanSettings(source = {}) {
     brand: cleanBrand(source.brand),
     appLink: source.appLink === true, // off until the person turns it on
     tutorial: cleanTutorial(source.tutorial),
+    newBooks: cleanNewBooks(source.newBooks ?? {}),
+    importing: cleanImporting(source.importing ?? {}),
+    exporting: cleanExporting(source.exporting ?? {}),
+    proofing: cleanProofing(source.proofing ?? {}),
+    channel: CHANNELS.includes(source.channel) ? source.channel : DEFAULTS.channel,
   };
 }
 
@@ -63,6 +97,9 @@ class AppSettings {
       if (key === 'brand' && raw && typeof raw === 'object') next.brand = cleanBrand(raw);
       if (key === 'appLink' && typeof raw === 'boolean') next.appLink = raw;
       if (key === 'tutorial' && TUTORIAL_STATES.includes(raw?.state)) next.tutorial = cleanTutorial(raw);
+      // These come in part by part: what isn't named keeps what it had.
+      if (['newBooks', 'importing', 'exporting', 'proofing'].includes(key) && raw && typeof raw === 'object') next[key] = { ...next[key], ...raw };
+      if (key === 'channel' && CHANNELS.includes(raw)) next.channel = raw;
     }
     this.values = cleanSettings(next);
     fs.mkdirSync(path.dirname(this.file), { recursive: true });

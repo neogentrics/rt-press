@@ -57,6 +57,7 @@ contextBridge.exposeInMainWorld('rtPress', {
   appearance: () => call('press:appearance'),
   appSettings: () => call('press:app-settings'),
   saveAppSettings: (changes) => call('press:save-app-settings', changes),
+  chooseSaveFolder: () => call('press:choose-save-folder'),
   savedThemes: () => call('press:saved-themes'),
   saveCustomTheme: (name) => call('press:saved-theme-save', name),
   useCustomTheme: (id) => call('press:saved-theme-use', id),
