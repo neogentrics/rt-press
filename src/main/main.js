@@ -14,7 +14,7 @@ const { storageSelfCheck } = require('./self-check');
 const { keepWindowState, readWindowState, startBounds } = require('./window-state');
 const typesetter = require('./typesetter');
 const { FOLDER: THEME_FOLDER, readSharedTheme } = require('./theme/loader');
-const { RELEASES_URL, Updater } = require('./updater');
+const { RELEASES_URL, Updater, isPortable } = require('./updater');
 const { Session } = require('./press/session');
 const { ThemeShelf } = require('./press/theme-shelf');
 const { openStore } = require('./press/store');
@@ -346,7 +346,7 @@ async function aboutDetails() {
   const typst = await typstStatus();
   return {
     version: app.getVersion(),
-    portable: false,
+    portable: isPortable(),
     electron: process.versions.electron,
     chrome: process.versions.chrome,
     node: process.versions.node,
@@ -487,7 +487,7 @@ if (!app.requestSingleInstanceLock()) {
     registerBook();
     rebuildMenu();
     // Only an installed copy says it is installed. A test names a pretend place to start it from.
-    const launch = (testing() && process.env.RTPRESS_INSTALLED_LAUNCH) || (app.isPackaged ? launchPathFor({ execPath: process.execPath, appImage: process.env.APPIMAGE }) : null);
+    const launch = (testing() && process.env.RTPRESS_INSTALLED_LAUNCH) || (app.isPackaged ? launchPathFor({ execPath: process.execPath, appImage: process.env.APPIMAGE, env: process.env }) : null);
     linking = new Linking({
       settings: appSettings,
       vault: testing() && process.env.RTPRESS_TEST_VAULT === 'memory' ? testVault : systemVault,

@@ -5,7 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 [Semantic Versioning](https://semver.org/). The test builds before 1.0.0 were
 an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
+
 ## [Unreleased]
+
+## 1.2.0 (15 December 2026)
+
+- **A portable Windows copy**, `RTPress-1.2.0-Portable.exe`: run it from any folder, nothing is installed. It doesn't update
+  itself; it says when a new version is out and opens the download page. A `.sha256` checksum is published beside it.
+- **Nine looks**: Neon Glow, Matte, Retro CRT, Holographic and Carbon join Solid, Metallic, Glass and Crystal (recon-theme v0.6.0),
+  and buttons stand apart in every theme.
+- **App Link**, off until you turn it on in Preferences, and the Apps panel for the other Recon Towers apps.
+- **Preferences is a proper window**, with its sections on the left.
+- Not verified: the portable copy hasn't been run by hand on Windows.
+
+### Before these notes were gathered, in detail
+
 
 ### Added
 - **Crystal, a fourth look** (*View → Look*, and in Preferences): cut and bright, where Glass is frosted. From the suite's
