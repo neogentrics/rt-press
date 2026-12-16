@@ -25,6 +25,8 @@ const launch = (extra = {}, argv = []) => electron.launch({
     ...environment,
     RTPRESS_USER_DATA: profile,
     RTPRESS_DISABLE_UPDATES: '1',
+    // Press opens on its start screen. Tests of anything else begin in the book.
+    RTPRESS_TEST_START: 'workspace',
     NMR_LINK_DIR: shared,
     ...(process.platform === 'linux' ? { XDG_CONFIG_HOME: configHome } : {}),
     ...(packaged ? {} : { RTPRESS_INSTALLED_LAUNCH: path.join(root, 'package.json') }),

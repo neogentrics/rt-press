@@ -15,15 +15,15 @@ test('the menus are File, Edit, View and Help, each short', () => {
 });
 
 test('Help is in the suite\'s order, with the version on About', () => {
-  assert.deepEqual(labels(named(make(), 'Help')), ['Help Center', 'Tutorial', 'Check for Updates…', 'About RT Press 1.2.3']);
+  assert.deepEqual(labels(named(make(), 'Help')), ['Help Center', 'Tutorial', 'Keyboard Shortcuts', 'Check for Updates…', 'Recent Changes', 'Report a Problem', 'About RT Press 1.2.3']);
   assert.equal(named(make(), 'Help').submenu[0].accelerator, 'F1');
 });
 
 test('an update that is ready turns Check for Updates into Restart to Update', () => {
   let installed = 0;
   const template = make({ state: { update: { state: 'ready', version: '1.3.0' } }, actions: { installUpdate: () => { installed += 1; } } });
-  assert.deepEqual(labels(named(template, 'Help'))[2], 'Restart to Update (1.3.0)');
-  named(template, 'Help').submenu[2].click();
+  assert.deepEqual(labels(named(template, 'Help'))[3], 'Restart to Update (1.3.0)');
+  named(template, 'Help').submenu[3].click();
   assert.equal(installed, 1);
 });
 
@@ -45,7 +45,7 @@ test('Preferences is Ctrl+, and Go to is Ctrl+K; nothing reloads the window', ()
 test('every command in the menus can be run by name, and what can\'t be used now does nothing', () => {
   sent.length = 0;
   const empty = collectCommands(make({ state: {} }));
-  assert.deepEqual([...empty.keys()], ['import-chapters', 'open-book', 'book-pages', 'build', 'save-pdf', 'save-ebook', 'preferences', 'go-to', 'command-palette', 'first-spread', 'previous-spread', 'next-spread', 'last-spread', 'help-center', 'tutorial', 'check-updates', 'about']);
+  assert.deepEqual([...empty.keys()], ['new-book', 'open-book', 'import-story-tracker', 'import-chapters', 'book-details', 'book-pages', 'build', 'save-pdf', 'export-cover', 'export-template', 'save-ebook', 'close-book', 'preferences', 'go-to', 'command-palette', 'first-spread', 'previous-spread', 'next-spread', 'last-spread', 'help-center', 'tutorial', 'keyboard-shortcuts', 'check-updates', 'recent-changes', 'report-problem', 'about']);
   assert.equal(empty.get('next-spread').path, 'View › Pages');
   assert.equal(runCommand(empty, 'build'), false, 'there is no book');
   assert.equal(runCommand(empty, 'import-chapters'), true);
@@ -56,4 +56,18 @@ test('every command in the menus can be run by name, and what can\'t be used now
   assert.equal(runCommand(ready, 'save-pdf'), true);
   assert.deepEqual(sent, ['import-chapters', 'build', 'save-pdf']);
   assert.equal(commandList(ready).some((c) => 'click' in c), false, 'the window is not handed the actions');
+});
+
+test('File lists the books opened before, and Close Book is off on the start screen', () => {
+  sent.length = 0;
+  const file = named(make({ state: { atStart: true, recents: [{ id: 'main', title: 'Salt & Stone' }] } }), 'File');
+  const recent = file.submenu.find((i) => i.label === 'Open Recent');
+  assert.deepEqual(recent.submenu.map((i) => i.label), ['Salt && Stone']);
+  recent.submenu[0].click();
+  assert.deepEqual(sent, ['open-recent:main']);
+  assert.equal(file.submenu.find((i) => i.id === 'close-book').enabled, false);
+  const open = collectCommands(make({ state: { hasBook: true } }));
+  assert.equal(open.get('close-book').accelerator, 'CmdOrCtrl+W');
+  assert.equal(open.get('close-book').enabled, true);
+  assert.deepEqual(named(make(), 'File').submenu.find((i) => i.label === 'Open Recent').submenu, [{ label: 'No books yet', enabled: false }]);
 });

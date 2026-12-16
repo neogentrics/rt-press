@@ -172,6 +172,101 @@ async function bookFiles() {
   }
 }
 
+// The start screen and Close book: each book keeps a project of its own, and a question answered no changes nothing.
+async function startScreen() {
+  const folder = path.join(base, 'start-screen');
+  fs.mkdirSync(folder, { recursive: true });
+  const choice = path.join(folder, 'choice.txt');
+  const choose = (file) => fs.writeFileSync(choice, file);
+  const made = (title, words) => {
+    const file = path.join(folder, `${title}.md`);
+    fs.writeFileSync(file, `---\ntitle: ${title}\n---\n\n# One\n\n${Array.from({ length: 8 }, (_, i) => `The ${words} reached paragraph ${i} of the made-up story and waited there.`).join('\n\n')}\n`);
+    return file;
+  };
+  const first = made('First Made Up', 'ferryman');
+  const second = made('Second Made Up', 'lighthouse keeper');
+  const app = await launch({ RTPRESS_TEST_START: '', RTPRESS_TEST_PICK_FILE: choice, RTPRESS_USER_DATA: path.join(folder, 'profile') });
+  try {
+    const { window, errors } = await opened(app);
+    await visible(window, '#start');
+    if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+    const isOpen = (title) => window.waitForFunction((t) => document.getElementById('start').hidden && document.getElementById('title').value === t, title);
+    const heldTitle = () => window.evaluate(async () => (await window.rtPress.getState()).details.title);
+    const closeBook = async () => {
+      await command(window, 'close-book');
+      await visible(window, '#start');
+    };
+    assert.equal(await window.isVisible('#start-none'), true);
+    assert.deepEqual((await measureContrast(app, window)).failures, [], 'the start screen meets WCAG AA');
+    assert.deepEqual(await unnamed(window), []);
+    await window.click('#start-tracker');
+    await visible(window, '#tracker');
+    await window.click('#tracker-cancel');
+    await gone(window, '#tracker');
+
+    choose(first);
+    await window.click('#start-open');
+    await isOpen('First Made Up');
+    await visible(window, '#tb-close');
+    // A correction, so that bringing this file in again has a question to ask later.
+    const editFirstPage = async () => {
+      await command(window, 'book-pages');
+      await window.click('#pages-list li[data-kind="chapter"] .page-edit');
+      await visible(window, '#page-editor');
+    };
+    await editFirstPage();
+    // A small correction, as a person's is: most of the words stay, so the file is still known as this book.
+    await window.fill('#edit-text', `Corrected here.\n\n${await window.inputValue('#edit-text')}`);
+    await window.click('#edit-save');
+    await gone(window, '#page-editor');
+    await window.click('#pages-done');
+    await gone(window, '#pages');
+
+    await closeBook();
+    assert.equal(await window.locator('#start-recents li').count(), 1);
+    assert.equal(await window.isVisible('#tb-close'), false);
+    // Another book, from the start screen: a project of its own, so there is nothing to replace and nothing to ask.
+    choose(second);
+    await window.click('#start-open');
+    await isOpen('Second Made Up');
+
+    // The first book's file again, from inside the second: it has corrections, so Press asks. No leaves the second book open.
+    choose(first);
+    await command(window, 'open-book');
+    await visible(window, '#replace-book');
+    assert.match(await window.textContent('#replace-book'), /Replace your corrections\?/);
+    await window.click('#replace-no');
+    await gone(window, '#replace-book');
+    assert.equal(await heldTitle(), 'Second Made Up', 'answering no leaves the open book as the open book');
+
+    await closeBook();
+    assert.equal(await window.locator('#start-recents li').count(), 2);
+    await window.locator('#start-recents .start-book', { hasText: 'First Made Up' }).click();
+    await isOpen('First Made Up');
+    await editFirstPage();
+    assert.match(await window.inputValue('#edit-text'), /^Corrected here\.\n\nThe ferryman/, 'the correction was kept while another book was open');
+
+    // Closing the book over a page with unsaved words asks first.
+    await window.fill('#edit-text', 'Not saved yet.');
+    await command(window, 'close-book');
+    await visible(window, '#unsaved');
+    await window.click('#unsaved-stay');
+    await gone(window, '#unsaved');
+    assert.equal(await window.inputValue('#edit-text'), 'Not saved yet.');
+    await command(window, 'close-book');
+    await window.click('#unsaved-save');
+    await visible(window, '#start');
+    await window.locator('#start-recents .start-book', { hasText: 'First Made Up' }).click();
+    await isOpen('First Made Up');
+    await editFirstPage();
+    assert.equal(await window.inputValue('#edit-text'), 'Not saved yet.', 'Save and close saved it');
+    await window.click('#edit-cancel');
+    assert.deepEqual(errors, []);
+  } finally {
+    await app.close();
+  }
+}
+
 // Made-up fonts added to the computer's own: one that may go in a PDF, and one for every reason a font may not. A machine's
 // real fonts don't have them all, and some have none. [family, embedding flag, style, why it is refused]
 const PRETEND = [
@@ -839,7 +934,7 @@ async function appLink() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,importChapters,openBookFile,openLockedBook,forgetLockedBook,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,exportEbook,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
+      'status,getState,startInfo,closeBook,openRecent,newBook,storyTrackerHere,importChapters,openBookFile,openLockedBook,forgetLockedBook,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,exportEbook,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');
@@ -848,7 +943,7 @@ async function appLink() {
     const menus = await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.map((i) => ({ label: i.label.replace('&', ''), items: (i.submenu?.items ?? []).filter((x) => x.type !== 'separator').map((x) => x.label) })));
     const named = menus.map((m) => m.label).filter((l) => !['RT Press', 'Window'].includes(l));
     assert.deepEqual(named, ['File', 'Edit', 'View', 'Help']);
-    assert.deepEqual(menus.find((m) => m.label === 'Help').items, ['Help Center', 'Tutorial', 'Check for Updates…', `About RT Press ${pkg.version}`]);
+    assert.deepEqual(menus.find((m) => m.label === 'Help').items, ['Help Center', 'Tutorial', 'Keyboard Shortcuts', 'Check for Updates…', 'Recent Changes', 'Report a Problem', `About RT Press ${pkg.version}`]);
 
     // The installed list says RT Press is here.
     const listFolder = packaged ? path.join(configHome, 'Recon Towers', 'app-link') : shared;
@@ -1655,6 +1750,7 @@ async function appLink() {
 
   try {
     await bookFiles();
+    await startScreen();
     await settingsWindow();
     await updateCard();
     await appLink();

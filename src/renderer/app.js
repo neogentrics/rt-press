@@ -1,5 +1,7 @@
 // The window: the book beside, its interior settings, the build, its checks and its pages, inside the suite's frame (toolbar, Go
 // to, Help Center, tutorial, About, Preferences and updates). The menus live in the main process and send their commands here.
+import { prettyShortcut } from '../shared/palette.js';
+import { drawStart, openShortcuts, openStoryTracker, settleEditor } from './start-ui.js';
 import { openAbout } from './about.js';
 import { createAppearance } from './appearance.js';
 import { createCover } from './cover-ui.js';
@@ -43,6 +45,7 @@ let state = null;
 let info = { version: '', platform: 'linux' };
 let storageProblem = '';
 let practising = false;
+let atStart = false;
 let building = false;
 let spread = 0;
 let pageCount = 0;
@@ -629,9 +632,74 @@ function go(to) {
 }
 
 // ---- actions ----
+// Whether a book is open in the window, or the start screen is showing, is the main process's to say.
+async function syncStart() {
+  const info = await window.rtPress.startInfo();
+  atStart = info.atStart;
+  drawStart(info, run);
+}
+
+// Leaving the book that is open, for the start screen or for another book. What was typed and not yet kept is kept first.
+async function leaveBook() {
+  if (building) {
+    toast('Wait for the build to finish.');
+    return false;
+  }
+  if (practising) {
+    toast('Leave the practice book first.');
+    return false;
+  }
+  if (!(await settleEditor())) return false;
+  for (const open of document.querySelectorAll('dialog[open]')) open.close();
+  if (!atStart && state) {
+    await saveDetails();
+    const result = await window.rtPress.setSettings(readSettings());
+    if (result.error) {
+      showSettingsError(result);
+      reveal($('settings-error'));
+      toast('A setting on the Interior tab can’t be kept as it is typed. Put it right, then close the book.');
+      return false;
+    }
+  }
+  return true;
+}
+
+async function closeBook() {
+  if (atStart || !(await leaveBook())) return;
+  const result = await window.rtPress.closeBook();
+  if (result.error) return toast(result.error);
+  set('step', '');
+  set('header-title', '');
+  await syncStart();
+  $('start-open').focus();
+}
+
+async function switchBook(asking) {
+  if (!(await leaveBook())) return;
+  const result = await asking();
+  if (result.error) return toast(result.error);
+  set('step', '');
+  refresh(result.state);
+}
+
+function bookDetails() {
+  if (atStart || !state?.hasBook) return;
+  reveal($('title'));
+  $('title').focus();
+}
+
+function exportFromCover(id) {
+  if (atStart || !state?.hasBook) return;
+  const button = $(id);
+  reveal(button);
+  if (button.disabled) $('cover-make').focus();
+  else button.click();
+}
+
 function refresh(next) {
   dropPreview();
   state = next;
+  syncStart().catch((error) => toast(error.message));
   showBook();
   showSettings();
   cover.show();
@@ -921,6 +989,13 @@ const openPalette = createPalette({
 const COMMANDS = {
   'import-chapters': importChapters,
   'open-book': openBook,
+  'new-book': () => switchBook(() => window.rtPress.newBook()),
+  'close-book': closeBook,
+  'import-story-tracker': () => openStoryTracker(run),
+  'book-details': bookDetails,
+  'export-cover': () => exportFromCover('cover-export'),
+  'export-template': () => exportFromCover('cover-template'),
+  'keyboard-shortcuts': async () => openShortcuts(await window.rtPress.commands(), (keys) => prettyShortcut(keys, info.platform)),
   build,
   'save-pdf': exportPdf,
   'save-ebook': exportEbook,
@@ -939,16 +1014,21 @@ const COMMANDS = {
   'customize-theme': () => openCustomize(appearance),
 };
 // These open a window of their own, so they work while another is open; the rest wait until it is closed.
-const OVER_A_DIALOG = new Set(['preferences', 'go-to', 'command-palette', 'help-center', 'about', 'check-updates', 'tutorial', 'customize-theme']);
+const OVER_A_DIALOG = new Set(['close-book', 'keyboard-shortcuts', 'preferences', 'go-to', 'command-palette', 'help-center', 'about', 'check-updates', 'tutorial', 'customize-theme']);
 
 function run(command) {
   if (dialogOpen() && !OVER_A_DIALOG.has(command)) return;
+  if (command.startsWith('open-recent:')) return void switchBook(() => window.rtPress.openRecent(command.slice('open-recent:'.length)));
   COMMANDS[command]?.();
 }
 
 function wire() {
   $('import-empty').addEventListener('click', () => run('import-chapters'));
   $('open-empty').addEventListener('click', () => run('open-book'));
+  $('start-open').addEventListener('click', () => run('open-book'));
+  $('start-new').addEventListener('click', () => run('new-book'));
+  $('start-import').addEventListener('click', () => run('import-chapters'));
+  $('start-tracker').addEventListener('click', () => run('import-story-tracker'));
   wireSide();
   cover.wire();
   // The pages are sized to the space they have, which needs their shape.
@@ -1005,7 +1085,7 @@ function wire() {
   $('last').addEventListener('click', () => go(spreadCount() - 1));
   $('goto').addEventListener('change', () => go(Math.floor(Number($('goto').value) / 2)));
   document.addEventListener('keydown', (event) => {
-    if (event.target.matches('input, select, textarea') || $('preview').hidden || dialogOpen()) return;
+    if (event.target.matches('input, select, textarea') || atStart || $('preview').hidden || dialogOpen()) return;
     if (event.key === 'ArrowLeft') go(spread - 1);
     if (event.key === 'ArrowRight') go(spread + 1);
   });
@@ -1032,6 +1112,7 @@ async function start() {
     appearance.update(await window.rtPress.appearance());
     practising = await window.rtPress.inPractice();
     refresh(await window.rtPress.getState());
+    await syncStart();
     drawBars();
     // Looking over the computer's fonts can take a moment, so the window doesn't wait for it.
     window.rtPress.fontChoices().then((choices) => {

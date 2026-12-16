@@ -145,6 +145,12 @@ class Session {
   // Reads the Word files in a folder as a book. Returns the state, { error }, or { confirm } when words corrected here, or
   // pages written here, would be lost: asking again with `confirmed` goes ahead.
   importFolder(folder, { confirmed = false } = {}) {
+    const got = this.readFolder(folder);
+    return got.error ? got : this.takeBook({ ...got.read, confirmed });
+  }
+
+  // Reads the folder without taking it in, so it can be known which book it is first. Answers { read } or { error }.
+  readFolder(folder) {
     if (this.building) return { error: 'Wait for the build to finish.' };
     let files;
     try {
@@ -167,10 +173,9 @@ class Session {
     const key = `word-folder:${name.toLowerCase()}`;
     const book = assembleBook({ title: name, chapters: imported.chapters, language: this.settings.language });
     book.source = { type: 'files', from: 'word-folder', key, name, path: path.resolve(folder) };
-    return this.takeBook({
+    return { read: {
       book,
       details: { title: name },
-      confirmed,
       report: {
         folder: name,
         files: files.length,
@@ -179,7 +184,7 @@ class Session {
         quoteIssues: imported.reports.reduce((n, r) => n + r.quoteIssues.length, 0),
         quoteIssueFiles: imported.reports.filter((r) => r.quoteIssues.length).map((r) => ({ file: r.file, count: r.quoteIssues.length })).slice(0, SHOWN_ISSUES),
       },
-    });
+    } };
   }
 
   // Opens a book from one file: an .rtbook, or a Word, Markdown or EPUB file. Answers as importFolder does. An .rtbook holds
@@ -755,4 +760,4 @@ class Session {
   }
 }
 
-module.exports = { Session, chapterFiles };
+module.exports = { sameBook, Session, chapterFiles };

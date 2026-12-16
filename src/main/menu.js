@@ -1,4 +1,5 @@
 'use strict';
+const { REPO } = require('../shared/about');
 // The menu bar, written as plain data so it can be tested without a window, and the list of commands taken from it. Every command in
 // a menu can also be run by name from Go to (Ctrl+K, then >), so the menus can stay short. The shape is RT Author Desk's (cc3c19e),
 // which follows RT Markdown Reader: File, Edit, View and Help, rarely used things in submenus, and Help in the suite's order.
@@ -55,14 +56,35 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
     {
       label: '&File',
       submenu: [
-        tell('import-chapters', 'Import Chapters…', 'CmdOrCtrl+O'),
+        tell('new-book', 'Start a New Book', 'CmdOrCtrl+N'),
+        {
+          label: 'Open Recent',
+          submenu: state.recents?.length
+            // An & in a title would be read as the letter to underline.
+            ? state.recents.map((book) => tell(`open-recent:${book.id}`, (book.title || book.id).replace(/&/g, '&&'), null))
+            : [{ label: 'No books yet', enabled: false }],
+        },
         tell('open-book', 'Open a Book File…', 'CmdOrCtrl+Shift+O'),
+        tell('import-story-tracker', 'Import from RT Story Tracker…', null),
+        tell('import-chapters', 'Import Chapters…', 'CmdOrCtrl+O'),
+        separator,
+        tell('book-details', 'Book Details', null, { enabled: Boolean(state.hasBook) }),
         tell('book-pages', 'Pages and Their Order…', null, { enabled: Boolean(state.hasBook) && !state.building }),
         separator,
         tell('build', 'Build the Interior', 'CmdOrCtrl+Return', { enabled: Boolean(state.hasBook) && !state.building }),
         tell('save-pdf', 'Save PDF…', 'CmdOrCtrl+S', { enabled: Boolean(state.canSave) }),
-        tell('save-ebook', 'Save Ebook (EPUB)…', 'CmdOrCtrl+Shift+E', { enabled: Boolean(state.hasBook) && !state.building }),
-        ...(isMac ? [] : [separator, preferences('Ctrl+,'), separator, role('quit', 'Quit')]),
+        {
+          label: 'Export',
+          submenu: [
+            tell('export-cover', 'Cover PDF…', null, { enabled: Boolean(state.hasBook) && !state.building }),
+            tell('export-template', 'Template for a Cover Artist…', null, { enabled: Boolean(state.hasBook) && !state.building }),
+            tell('save-ebook', 'Ebook (EPUB)…', 'CmdOrCtrl+Shift+E', { enabled: Boolean(state.hasBook) && !state.building }),
+          ],
+        },
+        separator,
+        separator,
+        tell('close-book', 'Close Book', 'CmdOrCtrl+W', { enabled: !state.atStart && !state.building }),
+        ...(isMac ? [] : [separator, preferences('Ctrl+,'), role('quit', 'Quit')]),
       ],
     },
     {
@@ -92,7 +114,16 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
     {
       label: '&Help',
       // The suite's order: Help Center, Tutorial, Check for Updates…, then About.
-      submenu: [tell('help-center', 'Help Center', 'F1'), tell('tutorial', 'Tutorial', null), update, separator, about],
+      submenu: [
+        tell('help-center', 'Help Center', 'F1'),
+        tell('tutorial', 'Tutorial', null),
+        tell('keyboard-shortcuts', 'Keyboard Shortcuts', null),
+        update,
+        act('recent-changes', 'Recent Changes', null, () => actions.openLink?.(`${REPO}/releases/tag/v${version}`)),
+        act('report-problem', 'Report a Problem', null, () => actions.openLink?.(`${REPO}/issues/new`)),
+        separator,
+        about,
+      ],
     },
   ];
 }

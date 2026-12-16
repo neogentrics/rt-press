@@ -7,6 +7,8 @@ const { AppSettings } = require('./app-settings');
 const { readGuides } = require('./help');
 const { launchPathFor, sharedFolder } = require('./installed');
 const { Linking, linkAllFrom } = require('./linking');
+const { readInstalled } = require('./installed');
+const { REPO } = require('../shared/about');
 const { SentError, bookFileFrom, checkSentFile, cleanTitle } = require('./sent-book');
 const bookFile = require('./core/book-file/book-file');
 const { buildMenu, commandList, runCommand } = require('./menu');
@@ -17,7 +19,8 @@ const { keepWindowState, readWindowState, startBounds } = require('./window-stat
 const typesetter = require('./typesetter');
 const { FOLDER: THEME_FOLDER, readSharedTheme } = require('./theme/loader');
 const { RELEASES_URL, Updater, isPortable } = require('./updater');
-const { Session } = require('./press/session');
+const { Session, sameBook } = require('./press/session');
+const { Library } = require('./press/library');
 const { ThemeShelf } = require('./press/theme-shelf');
 const { openStore } = require('./press/store');
 const practice = require('./press/practice');
@@ -33,6 +36,11 @@ if (process.env.RTPRESS_USER_DATA) app.setPath('userData', process.env.RTPRESS_U
 let mainWindow = null;
 let appSettings = null;
 let session = null;
+let library = null; // the books kept on this computer
+let current = 'main'; // the one `session` holds
+let atStart = false; // no book is open in the window: the start screen is showing
+let startBeforePractice = false;
+let recents = []; // [{ id, title, author }], the last opened first, as the start screen and the File menu list them
 let ownBook = null; // the person's own session, set aside while the tutorial's practice book is open
 let sessionError = null;
 let commands = new Map();
@@ -212,10 +220,10 @@ async function receiveSentBook(given, from = null, sent = { late: false }) {
     if (got.error) throw new SentError('failed', got.error);
     const title = cleanTitle(got.read.details.title || got.read.book.title);
     if (!(await askToOpen({ title, from })) || sent.late) return false;
-    let result = session.takeRead(file, got.read);
+    let result = await takeIn(got.read.book, () => session.takeRead(file, got.read));
     if (result.confirm) {
       if (!(await askToReplace(result.confirm)) || sent.late) return false;
-      result = session.takeRead(file, got.read, { confirmed: true });
+      result = await takeIn(got.read.book, () => session.takeRead(file, got.read, { confirmed: true }));
     }
     if (result.error) throw new SentError(result.error.startsWith('Wait') ? 'busy' : 'failed', result.error);
     const { refreshed, removed, removeError, ...state } = result;
@@ -249,7 +257,13 @@ async function openLocked(password, confirmed) {
     }
   }
   if (!lockedBook) return { cancelled: true };
-  const result = session.openFile(lockedBook.file, { confirmed: confirmed === true, bytes: lockedBook.bytes });
+  const got = session.readFile(lockedBook.file, { bytes: lockedBook.bytes });
+  if (got.error) {
+    forgetLocked();
+    return { error: got.error, state: session.state() };
+  }
+  const { file } = lockedBook;
+  const result = await takeIn(got.read.book, () => session.takeRead(file, got.read, { confirmed: confirmed === true }));
   if (result.confirm) return { confirm: result.confirm };
   forgetLocked();
   if (result.error) return { error: result.error, state: session.state() };
@@ -286,7 +300,7 @@ async function receiveFromOutside(given) {
 function describeForLink() {
   if (!session) return { state: 'idle' };
   if (session.building) return { state: 'busy', line: 'Building the interior' };
-  return session.hasBook ? { state: 'open', line: 'A book is open' } : { state: 'idle' };
+  return !atStart && session.hasBook ? { state: 'open', line: 'A book is open' } : { state: 'idle' };
 }
 
 // Looks for newer versions in the installed app only, and by itself only while the setting says so.
@@ -305,10 +319,70 @@ function openBook(folder, workDir, themes = new ThemeShelf(app.getPath('userData
 function startSession() {
   try {
     const userData = app.getPath('userData');
-    session = openBook(path.join(userData, 'projects', 'main'), path.join(userData, 'work'));
+    library = new Library(path.join(userData, 'projects'));
+    current = library.last();
+    session = openBook(library.dir(current), path.join(userData, 'work'));
+    // Press opens on the start screen. A test of something else asks for the book straight away.
+    atStart = process.env.RTPRESS_TEST_START !== 'workspace';
+    listRecents();
   } catch (error) {
     sessionError = error;
   }
+}
+
+function listRecents() {
+  const times = library.times();
+  const ids = new Set([...library.ids(), current]);
+  recents = [...ids].sort((a, b) => (times[b] ?? 0) - (times[a] ?? 0)).flatMap((id) => {
+    const held = id === current ? { book: session.book, details: session.details } : library.read(id);
+    if (!held?.book?.sections?.some((s) => s.type === 'chapter')) return [];
+    return [{ id, title: String(held.details?.title || held.book.title || ''), author: String(held.details?.author ?? '') }];
+  });
+  return recents;
+}
+
+// Puts another book's project in the window's hands. Everything in Press is saved as it is made, so the one being left loses
+// nothing. A project that was made and never given anything is taken away again.
+async function switchTo(id) {
+  if (session.building) throw new Error('Wait for the build to finish.');
+  if (ownBook) throw new Error('Finish the tutorial first.');
+  if (id !== current) {
+    const next = openBook(library.dir(id), path.join(app.getPath('userData'), 'work'));
+    const [left, empty] = [current, !session.book && !session.details.title];
+    await session.leave();
+    session.close();
+    session = next;
+    current = id;
+    if (empty) library.discard(left);
+  }
+  library.opened(current);
+}
+
+// Where a book that was just read belongs: with the same book where Press already has it, in the open project where that is
+// empty, and otherwise in a project of its own. With a book open in the window, another book is offered that book's place, as before.
+async function goToProjectFor(book) {
+  const same = [current, ...library.ids().filter((id) => id !== current)].find((id) => {
+    const held = id === current ? session.book : library.read(id)?.book;
+    return held?.sections?.some((s) => s.type === 'chapter') && sameBook(held, book);
+  });
+  if (same) return switchTo(same);
+  if (atStart && session.book) return switchTo(library.fresh());
+  return switchTo(current);
+}
+
+// Takes a book that was read into the project it belongs in. The start screen stays until the book is really in.
+async function takeIn(book, take) {
+  const before = current;
+  await goToProjectFor(book);
+  const result = take();
+  if (result.error || result.confirm) {
+    // Nothing was taken in, or a question comes first: the project that was open stays the open one, so that "no" changes nothing.
+    if (current !== before) await switchTo(before);
+    return result;
+  }
+  atStart = false;
+  listRecents();
+  return result;
 }
 
 // The practice book is a project of its own, made fresh and thrown away, so the tutorial can't touch the person's book.
@@ -324,6 +398,8 @@ function startPractice() {
   sample.loadBook(practice.practiceBook(), practice.DETAILS);
   ownBook = session;
   session = sample;
+  startBeforePractice = atStart;
+  atStart = false;
   return session.state();
 }
 
@@ -336,19 +412,20 @@ async function leavePractice() {
   session.close();
   session = ownBook;
   ownBook = null;
+  atStart = startBeforePractice;
   clearPractice();
   return session.state();
 }
 
 // What the menus need to know about the book: whether there is one, and whether there is a file to save.
-const menuState = () => ({ hasBook: Boolean(session?.hasBook), building: Boolean(session?.building), canSave: Boolean(session?.canSave), update: updater.status });
+const menuState = () => ({ atStart, recents, hasBook: Boolean(!atStart && session?.hasBook), building: Boolean(session?.building), canSave: Boolean(!atStart && session?.canSave), update: updater.status });
 
 function rebuildMenu() {
   if (!app.isReady()) return;
   commands = buildMenu({
     translate: (template) => translateMenu(template, createTranslator(language())),
     send: (id) => send('press:command', id),
-    actions: { installUpdate: () => updater.installNow(), changeAppearance },
+    actions: { installUpdate: () => updater.installNow(), changeAppearance, openLink: (url) => shell.openExternal(url) },
     state: { ...menuState(), appearance: appearance() },
     version: app.getVersion(),
   });
@@ -426,7 +503,12 @@ async function bringIn(kind, confirmed, chapterLevel = null) {
     lockedBook = { file: checkSentFile(chosen, { allowLocked: true }).file, bytes: null };
     return { locked: path.basename(chosen) };
   }
-  const result = kind === 'folder' ? session.importFolder(chosen, { confirmed }) : session.openFile(chosen, { confirmed, chapterLevel });
+  const got = kind === 'folder' ? session.readFolder(chosen) : session.readFile(chosen, { chapterLevel });
+  if (got.error) return { error: got.error, state: session.state() };
+  // Where it isn't clear which headings are the chapters, the person says before anything is taken in or any project changes.
+  const result = got.read.levels
+    ? { confirm: 'headings', levels: got.read.levels }
+    : await takeIn(got.read.book, () => (kind === 'folder' ? session.takeBook({ ...got.read, confirmed }) : session.takeRead(chosen, got.read, { confirmed })));
   if (result.confirm) waiting = { kind, chosen };
   if (result.error) return { error: result.error, state: session.state() };
   if (result.confirm) return { confirm: result.confirm, ...(result.levels ? { levels: result.levels } : {}) };
@@ -458,6 +540,31 @@ const bookFileName = () => (session.state().details.title || 'book').replace(/[^
 
 function registerBook() {
   handleBook('press:state', () => session.state());
+  handleBook('press:start-info', () => ({ atStart, recents: atStart ? listRecents() : recents }));
+  handleBook('press:close-book', () => {
+    if (session.building) return { error: 'Wait for the build to finish.' };
+    if (ownBook) return { error: 'Finish the tutorial first.' };
+    atStart = true;
+    return { atStart, recents: listRecents() };
+  });
+  handleBook('press:open-recent', async (id) => {
+    if (!library.ids().includes(String(id))) return { error: 'That book isn’t in the list.' };
+    if (session.building) return { error: 'Wait for the build to finish.' };
+    if (ownBook) return { error: 'Finish the tutorial first.' };
+    await switchTo(String(id));
+    atStart = false;
+    listRecents();
+    return { state: session.state() };
+  });
+  handleBook('press:new-book', async () => {
+    if (session.building) return { error: 'Wait for the build to finish.' };
+    if (ownBook) return { error: 'Finish the tutorial first.' };
+    await switchTo(session.book ? library.fresh() : current);
+    atStart = false;
+    listRecents();
+    return { state: session.state() };
+  });
+  handle('press:story-tracker-here', () => ({ installed: readInstalled(linking.sharedFolder()).some((entry) => entry.id === 'rt-story-tracker') }));
   handleBook('press:import', (confirmed) => bringIn('folder', confirmed === true));
   handleBook('press:open-file', (confirmed, level) => bringIn('file', confirmed === true, Number.isInteger(level) && level > 0 && level < 10 ? level : null));
   handleBook('press:open-locked', (password, confirmed) => openLocked(password, confirmed));

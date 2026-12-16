@@ -161,10 +161,11 @@ export function openEditor(page, save, replacePicture = null) {
       h('div', { class: 'actions' }, h('span', { class: 'spacer' }), no, yes),
     ],
   });
-  // Closing Press asks about a page that was typed in and not saved.
+  // Closing Press, or the book, asks about a page that was typed in and not saved.
   dialog.addEventListener('input', () => { dialog.dataset.dirty = 'true'; });
   no.addEventListener('click', () => dialog.close());
-  yes.addEventListener('click', async () => {
+  yes.addEventListener('click', () => { dialog.saved = keep(); });
+  async function keep() {
     const changes = {
       ...(page.kind === 'title-page' && page.generated ? {} : { title: title.value }),
       ...(subtitle ? { subtitle: subtitle.value } : {}),
@@ -172,6 +173,8 @@ export function openEditor(page, save, replacePicture = null) {
       ...(folio ? { folio: folio.checked } : {}),
       ...(fit ? { fit: fit.value, side: side.value } : {}),
     };
-    if (await save(changes)) dialog.close();
-  });
+    if (!(await save(changes))) return false;
+    dialog.close();
+    return true;
+  }
 }
