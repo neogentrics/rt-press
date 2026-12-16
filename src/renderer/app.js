@@ -15,6 +15,7 @@ import { createUiTranslator } from './i18n-ui.js';
 import { openPages } from './pages-ui.js';
 import { createPalette } from './palette.js';
 import { openPreferences } from './prefs.js';
+import { openFind } from './find-ui.js';
 import { createTour } from './tour.js';
 import { reveal, wireSide } from './side.js';
 import { drawToolbar } from './toolbar.js';
@@ -47,7 +48,9 @@ let storageProblem = '';
 let practising = false;
 let atStart = false;
 let building = false;
-let spread = 0;
+let spread = 0; // which spread is shown, or with one page at a time, which page, counted from 0
+let onePage = false;
+let previewZoom = 1;
 let pageCount = 0;
 // What the checks found, by page, to be marked on the pages of the preview: Map(page → [check titles]).
 let flags = new Map();
@@ -597,7 +600,7 @@ async function changeKept(sentence, keep) {
 }
 
 // ---- the preview: page 1 stands alone on the right, then facing pages ----
-const spreadCount = () => Math.floor(pageCount / 2) + 1;
+const spreadCount = () => (onePage ? Math.max(1, pageCount) : Math.floor(pageCount / 2) + 1);
 
 async function picture(number) {
   if (number < 1 || number > pageCount) return null;
@@ -606,8 +609,8 @@ async function picture(number) {
 }
 
 async function showSpread() {
-  const left = spread === 0 ? null : spread * 2;
-  const right = spread * 2 + 1 <= pageCount ? spread * 2 + 1 : null;
+  const left = onePage || spread === 0 ? null : spread * 2;
+  const right = onePage ? Math.min(spread + 1, pageCount) || null : spread * 2 + 1 <= pageCount ? spread * 2 + 1 : null;
   const [a, b] = await Promise.all([left ? picture(left) : null, right ? picture(right) : null]);
   for (const [side, number, src] of [['left', left, a], ['right', right, b]]) {
     const img = $(`page-${side}`);
@@ -624,6 +627,22 @@ async function showSpread() {
   $('prev').disabled = $('first').disabled = spread === 0;
   $('next').disabled = $('last').disabled = spread >= spreadCount() - 1;
   $('goto').max = String(pageCount);
+}
+
+// The preview's size and whether it shows one page or two. They are how the window is looked at, so they last until it is closed.
+function zoomPreview(to) {
+  previewZoom = Math.max(0.5, Math.min(3, to));
+  const box = document.querySelector('.spread');
+  box.style.setProperty('--preview-zoom', String(previewZoom));
+  box.classList.toggle('zoomed', previewZoom > 1);
+}
+
+function showPagesAs(one) {
+  if (one === onePage) return;
+  const page = onePage ? spread + 1 : Math.max(1, spread * 2);
+  onePage = one;
+  document.querySelector('.spread').classList.toggle('one', one);
+  go(one ? page - 1 : Math.floor(page / 2));
 }
 
 function go(to) {
@@ -999,7 +1018,23 @@ const COMMANDS = {
   build,
   'save-pdf': exportPdf,
   'save-ebook': exportEbook,
-  preferences: () => openPreferences({ run, setLanguage: (code) => translator.setLanguage(code), appearance }),
+  preferences: () => openPreferences({ run, setLanguage: (code) => translator.setLanguage(code), appearance, version: info.version, restored: (result) => { refresh(result.state); syncStart(); } }),
+  'backup-now': async () => {
+    try {
+      await window.rtPress.backupNow();
+      toast('A backup copy was saved. You’ll find it in Preferences, under Files.');
+    } catch (error) {
+      toast(error.message);
+    }
+  },
+  'find-text': () => { if (state?.hasBook && !atStart) openFind({ changed: takeState }); },
+  'find-next': () => { if (state?.hasBook && !atStart) openFind({ next: true, changed: takeState }); },
+  'replace-text': () => { if (state?.hasBook && !atStart) openFind({ replace: true, changed: takeState }); },
+  'preview-zoom-in': () => zoomPreview(previewZoom + 0.25),
+  'preview-zoom-out': () => zoomPreview(previewZoom - 0.25),
+  'preview-fit': () => zoomPreview(1),
+  'preview-one': () => showPagesAs(true),
+  'preview-two': () => showPagesAs(false),
   'book-pages': () => { if (state?.hasBook) openPages({ state: () => state, changed: takeState }); },
   'go-to': () => openPalette(''),
   'command-palette': () => openPalette('>'),

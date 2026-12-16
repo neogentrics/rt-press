@@ -24,6 +24,11 @@ class Store {
     this.project.setMeta(key, JSON.stringify(value));
   }
 
+  // Puts everything written so far into the database file itself, so that a copy of the folder holds all of it.
+  checkpoint() {
+    this.project.db.pragma('wal_checkpoint(TRUNCATE)');
+  }
+
   close() {
     this.project.close();
   }

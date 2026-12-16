@@ -21,6 +21,7 @@ const { FOLDER: THEME_FOLDER, readSharedTheme } = require('./theme/loader');
 const { RELEASES_URL, Updater, isPortable } = require('./updater');
 const { Session, sameBook } = require('./press/session');
 const { Library } = require('./press/library');
+const { Backups } = require('./press/backups');
 const { ThemeShelf } = require('./press/theme-shelf');
 const { openStore } = require('./press/store');
 const practice = require('./press/practice');
@@ -307,13 +308,13 @@ function describeForLink() {
 const updater = new Updater((status) => {
   send('press:update', status);
   rebuildMenu();
-}, { autoCheck: () => appSettings?.values.autoUpdate !== false });
+}, { autoCheck: () => appSettings?.values.autoUpdate !== false, channel: () => appSettings?.values.channel });
 
 // The author's book lives in the app's own folder, in an encrypted project; the fonts and the typesetter come with the app.
 function openBook(folder, workDir, themes = new ThemeShelf(app.getPath('userData'))) {
   // A test may add a folder of made-up fonts to the computer's own, in an app run from the source only.
   const extra = !app.isPackaged && process.env.RTPRESS_EXTRA_FONT_FOLDER;
-  return new Session({ store: openStore(folder), workDir, fontFolder: bundledFolder({ resourcesPath: resourcesPath() }), computerFontFolders: extra ? [...fontFolders(), extra] : null, resourcesPath: resourcesPath(), themes });
+  return new Session({ store: openStore(folder), workDir, fontFolder: bundledFolder({ resourcesPath: resourcesPath() }), computerFontFolders: extra ? [...fontFolders(), extra] : null, resourcesPath: resourcesPath(), themes, prefs: () => appSettings?.values ?? {} });
 }
 
 function startSession() {
@@ -343,10 +344,29 @@ function listRecents() {
 
 // Puts another book's project in the window's hands. Everything in Press is saved as it is made, so the one being left loses
 // nothing. A project that was made and never given anything is taken away again.
+// A copy of the open book, in Preferences under Files. `always` is for when the person asks; otherwise one is made only when
+// Preferences says so and the book has changed since the last, and a copy that can't be made doesn't stop what was going on.
+function backUp({ always = false } = {}) {
+  if (ownBook || !session?.book) {
+    if (always) throw new Error(ownBook ? 'Finish the tutorial first.' : 'There is no book to back up yet.');
+    return;
+  }
+  try {
+    const backups = backupShelf();
+    if (!always && (!appSettings.values.autoBackup || !backups.stale(current, library.dir(current)))) return;
+    session.store.checkpoint();
+    backups.make(current, library.dir(current));
+  } catch (error) {
+    if (always) throw new Error(`The backup copy could not be made: ${error.message}`);
+  }
+}
+const backupShelf = () => new Backups(path.join(app.getPath('userData'), 'backups'));
+
 async function switchTo(id) {
   if (session.building) throw new Error('Wait for the build to finish.');
   if (ownBook) throw new Error('Finish the tutorial first.');
   if (id !== current) {
+    backUp();
     const next = openBook(library.dir(id), path.join(app.getPath('userData'), 'work'));
     const [left, empty] = [current, !session.book && !session.details.title];
     await session.leave();
@@ -418,7 +438,7 @@ async function leavePractice() {
 }
 
 // What the menus need to know about the book: whether there is one, and whether there is a file to save.
-const menuState = () => ({ atStart, recents, hasBook: Boolean(!atStart && session?.hasBook), building: Boolean(session?.building), canSave: Boolean(!atStart && session?.canSave), update: updater.status });
+const menuState = () => ({ atStart, recents, canCorrect: Boolean(session?.book?.sections?.some((s) => s.type === 'chapter') && session.book.source?.type !== 'story-tracker'), hasBook: Boolean(!atStart && session?.hasBook), building: Boolean(session?.building), canSave: Boolean(!atStart && session?.canSave), update: updater.status });
 
 function rebuildMenu() {
   if (!app.isReady()) return;
@@ -536,14 +556,54 @@ const pickSaveCover = async (suggested, title, extensions) => {
   const { canceled, filePath } = await dialog.showSaveDialog(mainWindow, { title: words(title), defaultPath: suggested, filters: extensions.map((e) => ({ name: e.toUpperCase(), extensions: [e] })) });
   return canceled ? null : filePath;
 };
-const bookFileName = () => (session.state().details.title || 'book').replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'book';
+const bookFileName = () => {
+  const clean = (text) => String(text ?? '').replace(/[^\p{L}\p{N} _-]+/gu, '').trim();
+  const { title, author } = session.state().details;
+  const [name, by] = [clean(title) || 'book', clean(author)];
+  const naming = appSettings.values.exporting.naming;
+  if (!by || naming === 'title') return name;
+  return naming === 'author-title' ? `${by} - ${name}` : `${name} - ${by}`;
+};
+// Where a Save window opens: the folder chosen in Preferences while it is still there, otherwise Documents.
+const saveFolder = () => {
+  const chosen = appSettings.values.exporting.folder;
+  try {
+    if (chosen && fs.statSync(chosen).isDirectory()) return chosen;
+  } catch {
+    // It has gone.
+  }
+  return app.getPath('documents');
+};
 
 function registerBook() {
   handleBook('press:state', () => session.state());
+  handleBook('press:files-info', () => ({ books: listRecents(), backups: backupShelf().list() }));
+  handleBook('press:backup-now', () => {
+    backUp({ always: true });
+    return { backups: backupShelf().list() };
+  });
+  // A copy is opened as a book of its own, so restoring one changes no book that is here.
+  handleBook('press:backup-restore', async (id, stamp) => {
+    if (session.building) return { error: 'Wait for the build to finish.' };
+    if (ownBook) return { error: 'Finish the tutorial first.' };
+    const fresh = library.fresh();
+    backupShelf().restoreTo(String(id), String(stamp), library.dir(fresh));
+    await switchTo(fresh);
+    atStart = false;
+    listRecents();
+    return { state: session.state() };
+  });
+  handleBook('press:find', (query, options) => session.find(query, options ?? {}));
+  handleBook('press:replace', (query, replacement, options) => {
+    // What the book said before is kept as a backup copy first: a replacement through a whole book has no Undo.
+    backUp({ always: true });
+    return session.replaceAll(query, replacement, options ?? {});
+  });
   handleBook('press:start-info', () => ({ atStart, recents: atStart ? listRecents() : recents }));
   handleBook('press:close-book', () => {
     if (session.building) return { error: 'Wait for the build to finish.' };
     if (ownBook) return { error: 'Finish the tutorial first.' };
+    backUp();
     atStart = true;
     return { atStart, recents: listRecents() };
   });
@@ -620,23 +680,22 @@ function registerBook() {
   handleBook('press:cover-build', () => session.buildCover());
   handleBook('press:cover-picture', () => session.coverPicture());
   handleBook('press:cover-export', async () => {
-    const file = await pickSaveCover(path.join(app.getPath('documents'), `${bookFileName()} - cover.pdf`), 'Save the cover', ['pdf']);
+    const file = await pickSaveCover(path.join(saveFolder(), `${bookFileName()} - cover.pdf`), 'Save the cover', ['pdf']);
     if (!file) return { cancelled: true };
     return session.exportCoverTo(file);
   });
   handleBook('press:cover-template', async () => {
-    const file = await pickSaveCover(path.join(app.getPath('documents'), `${bookFileName()} - cover template.pdf`), 'Save the cover template', ['pdf', 'png']);
+    const file = await pickSaveCover(path.join(saveFolder(), `${bookFileName()} - cover template.pdf`), 'Save the cover template', ['pdf', 'png']);
     if (!file) return { cancelled: true };
     return session.exportTemplateTo(file);
   });
   handleBook('press:export-ebook', async () => {
-    const file = await pickSaveCover(path.join(app.getPath('documents'), `${bookFileName()}.epub`), 'Save the ebook', ['epub']);
+    const file = await pickSaveCover(path.join(saveFolder(), `${bookFileName()}.epub`), 'Save the ebook', ['epub']);
     if (!file) return { cancelled: true };
-    return session.exportEbookTo(file);
+    return session.exportEbookTo(file, { withCover: appSettings.values.exporting.ebookCover });
   });
   handleBook('press:export', async () => {
-    const title = (session.state().details.title || 'interior').replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'interior';
-    const file = await pickSave(path.join(app.getPath('documents'), `${title} - interior.pdf`));
+    const file = await pickSave(path.join(saveFolder(), `${bookFileName()} - interior.pdf`));
     if (!file) return { cancelled: true };
     return session.exportTo(file);
   });
@@ -680,10 +739,18 @@ function registerFrame() {
   handle('press:help', () => readGuides());
   handle('press:appearance', () => appearance());
   handle('press:app-settings', () => settingsForWindow(appSettings.values));
+  // The folder is chosen in the system's own window; the page can clear it but never name one.
+  handle('press:choose-save-folder', async () => {
+    const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, { title: words('Choose a folder'), properties: ['openDirectory', 'createDirectory'] });
+    if (!canceled && filePaths[0]) appSettings.save({ exporting: { folder: filePaths[0] } });
+    return settingsForWindow(appSettings.values);
+  });
   handle('press:save-app-settings', (changes) => {
     // App Link's switch is changed only through press:link-set, which starts or stops listening with it.
     const { appLink: _switch, ...rest } = changes && typeof changes === 'object' ? changes : {};
+    if (rest.exporting?.folder) delete rest.exporting.folder; // a folder is named only by the system's window
     const values = settingsForWindow(appSettings.save(rest));
+    mainWindow?.webContents.session.setSpellCheckerEnabled(appSettings.values.proofing.spellcheck);
     applySystemColours();
     rebuildMenu(); // the menus are in the chosen language
     return values;
@@ -757,6 +824,7 @@ function createWindow() {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      spellcheck: appSettings.values.proofing.spellcheck,
     },
   });
   hardenWindow(window, { openExternal: (url) => shell.openExternal(url) });

@@ -45,7 +45,7 @@ test('Preferences is Ctrl+, and Go to is Ctrl+K; nothing reloads the window', ()
 test('every command in the menus can be run by name, and what can\'t be used now does nothing', () => {
   sent.length = 0;
   const empty = collectCommands(make({ state: {} }));
-  assert.deepEqual([...empty.keys()], ['new-book', 'open-book', 'import-story-tracker', 'import-chapters', 'book-details', 'book-pages', 'build', 'save-pdf', 'export-cover', 'export-template', 'save-ebook', 'close-book', 'preferences', 'go-to', 'command-palette', 'first-spread', 'previous-spread', 'next-spread', 'last-spread', 'help-center', 'tutorial', 'keyboard-shortcuts', 'check-updates', 'recent-changes', 'report-problem', 'about']);
+  assert.deepEqual([...empty.keys()], ['new-book', 'open-book', 'import-story-tracker', 'import-chapters', 'book-details', 'book-pages', 'build', 'save-pdf', 'export-cover', 'export-template', 'save-ebook', 'backup-now', 'close-book', 'preferences', 'find-text', 'find-next', 'replace-text', 'go-to', 'command-palette', 'first-spread', 'previous-spread', 'next-spread', 'last-spread', 'preview-zoom-in', 'preview-zoom-out', 'preview-fit', 'preview-one', 'preview-two', 'help-center', 'tutorial', 'keyboard-shortcuts', 'check-updates', 'recent-changes', 'report-problem', 'about']);
   assert.equal(empty.get('next-spread').path, 'View › Pages');
   assert.equal(runCommand(empty, 'build'), false, 'there is no book');
   assert.equal(runCommand(empty, 'import-chapters'), true);
