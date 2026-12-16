@@ -61,6 +61,7 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
         separator,
         tell('build', 'Build the Interior', 'CmdOrCtrl+Return', { enabled: Boolean(state.hasBook) && !state.building }),
         tell('save-pdf', 'Save PDF…', 'CmdOrCtrl+S', { enabled: Boolean(state.canSave) }),
+        tell('save-ebook', 'Save Ebook (EPUB)…', 'CmdOrCtrl+Shift+E', { enabled: Boolean(state.hasBook) && !state.building }),
         ...(isMac ? [] : [separator, preferences('Ctrl+,'), separator, role('quit', 'Quit')]),
       ],
     },

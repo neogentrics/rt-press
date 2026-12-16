@@ -829,6 +829,17 @@ async function exportPdf() {
   }
 }
 
+async function exportEbook() {
+  if (!state?.hasBook) return;
+  try {
+    const result = await window.rtPress.exportEbook();
+    if (result.cancelled) return;
+    set('step', result.error ? result.error : `Saved ${(result.bytes / 1024 / 1024).toFixed(1)} MB to ${result.file}`);
+  } catch (error) {
+    set('step', error.message);
+  }
+}
+
 // ---- Go to: the chapters, and from there their pages ----
 function places() {
   const starts = state?.build?.ok && !state.build.stale ? state.build.startPages ?? {} : {};
@@ -886,6 +897,7 @@ const COMMANDS = {
   'open-book': openBook,
   build,
   'save-pdf': exportPdf,
+  'save-ebook': exportEbook,
   preferences: () => openPreferences({ run, setLanguage: (code) => translator.setLanguage(code), appearance }),
   'book-pages': () => { if (state?.hasBook) openPages({ state: () => state, changed: takeState }); },
   'go-to': () => openPalette(''),

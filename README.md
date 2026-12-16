@@ -130,6 +130,7 @@ npm run dist:linux
 
 | | |
 |---|---|
+| **Save an ebook** | An EPUB 3 file for Kindle, from the same book: File, Save Ebook (EPUB) |
 | **Bring in your book** | A folder of Word (.docx) chapters, or the whole book in one Word, Markdown or EPUB file, or an .rtbook from RT Story Tracker (which doesn't send them yet). Curly quotes are set for the book's language, quotation marks that don't pair are listed so you can check them, and chapters that are only a heading can be left out. Bring a newer copy in and your design and your own pages stay, and Press says which pages changed |
 | **Every KDP trim** | All 16 paperback sizes, custom paperback sizes and the 5 hardcover sizes, with only the papers KDP offers for each. KDP publishes no page limits for a custom size, so those are Press's own, and it says so |
 | **Your fonts, or ten that come with it** | Body, title and subtitle fonts from those that ship with Press or those on your computer that allow being put in a PDF. Open stand-ins for Book Antiqua, Felix Titling and Segoe UI Symbol. A missing character stops the build: nothing is borrowed from another font |

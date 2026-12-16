@@ -522,6 +522,11 @@ function registerBook() {
     if (!file) return { cancelled: true };
     return session.exportTemplateTo(file);
   });
+  handleBook('press:export-ebook', async () => {
+    const file = await pickSaveCover(path.join(app.getPath('documents'), `${bookFileName()}.epub`), 'Save the ebook', ['epub']);
+    if (!file) return { cancelled: true };
+    return session.exportEbookTo(file);
+  });
   handleBook('press:export', async () => {
     const title = (session.state().details.title || 'interior').replace(/[^\p{L}\p{N} _-]+/gu, '').trim() || 'interior';
     const file = await pickSave(path.join(app.getPath('documents'), `${title} - interior.pdf`));

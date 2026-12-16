@@ -42,6 +42,7 @@ contextBridge.exposeInMainWorld('rtPress', {
   preview: () => call('press:preview'),
   getPage: (number) => call('press:page', number),
   exportPdf: () => call('press:export'),
+  exportEbook: () => call('press:export-ebook'),
   setCover: (changes) => call('press:cover-set', changes),
   chooseCoverArt: (slot) => call('press:cover-art', slot),
   removeCoverArt: (slot) => call('press:cover-art-remove', slot),
