@@ -51,26 +51,22 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 
 ## Where it stands
 
-**The next release, whatever its number, carries all three of these. It ships as 1.2.0 (the hub's decision, 11 December 2026; the owner can change it), together with the Settings window below. The sections below keep their names: a release's number is fixed when it ships, in the order the work is done (see the list that follows), not by where its section sits.**
+**Released:** 1.2.0 on 16 December 2026 (App Link, the nine looks, the Preferences window, *Send to RT Press* on Press's side,
+the paperback cover wrap, picture pages, epigraphs, the portable Windows copy), and 1.3.0 the same day (ebook export, locked book
+files, and Press's side of [the Story Tracker bundle](docs/design/story-bundle.md)). The sections below keep their names: a
+release's number is fixed when it ships, in the order the work is done, not by where its section sits.
 
-- **`recon-theme` v0.5.0** (the owner's rule, 8 December 2026): buttons that stand apart in every theme and look, and
-  Crystal, a fourth look. `theme/buttons.css` is linked after Press's own styles and the looks, and Press's own button
-  class names are checked against it. Details are in RT Markdown Reader's `docs/app-suite.md`, *Theme v0.5.0*.
-- **The suite's shared update card**, from `recon-core` v0.2.0 (`update-notice/README.md`).
-- **App Link, so Press can be linked** (the owner said yes on 11 December 2026): a listener that is off until a Preferences
-  switch turns it on, *hello*, *pair*, *status* and *unlink* as in RT Markdown Reader's `docs/app-link.md`, the person's click on
-  *Link* in Press, the key kept only in the system's safe store, and the Apps panel as in RT Story Tracker. Press already writes
-  its installed file. Taking in a book (`open_document` with an `.rtbook` path, *Send to RT Press*) was brought forward; see item 2 below.
-  **Built on the `app-link` branch, not released:** see [App Link in Press](docs/design/app-link.md) for what is in and what
-  isn't, and what was checked.
+**Next, each its own release as soon as it is ready:**
 
-**The owner's priority (11 December 2026): RT Press is the most-needed app after RT Story Tracker, ahead of RT Author Desk, and is to catch up with this roadmap as fast as it can be built, stopping at green pull requests.** In this order:
+1. **1.4.0: a start screen and *Close book*.** On opening, and after closing a book: *Open recent*, *Open a book*, *Start a new
+   book*, with the recent list. *Close book* in the File menu, as a button and on Ctrl+W, which never loses work.
+2. **1.5.0: Preferences, every page at once**, including Files (recent books, autosave and backup).
+3. **The empty main area** of a book that hasn't been built yet: its first pages, or how to get them.
+4. **The rest of the list, in its own order:** art on the page's remaining rows, the hardcover case, editions and rule sets, every
+   other format, the suite's remaining links, then the platforms after KDP: Lulu (2.x), IngramSpark (3.x), Barnes & Noble Press
+   (4.x), Google Play Books (5.x).
 
-1. **The next release**, the three things above, plus the Settings window below. Pull request 18 has the theme and App Link, and is green.
-2. **Taking a book from RT Story Tracker** (*Send to RT Press*), so a finished book opens in Press ready to format. Brought forward from v1.7. How it works is in [working with the suite](docs/design/working-with-the-suite.md#how-a-book-arrives): RT Story Tracker writes the `.rtbook` file, and Press takes it in through App Link's `open_document` with a path when linked, or by being started with that path when it isn't. No shared folder. Press lists `rtbook` in what it accepts, and asks the person before it opens a book that was sent. **Built on the `send-to-press` branch, not released** (the Press side only: Story Tracker's *Send to RT Press* button and its *In-story document* style are its own work; `scripts/play-story-tracker.cjs` plays its side).
-3. **The paperback cover wrap** (v1.3's section), because a book can't be published to KDP without a cover. The hub agreed this goes before art on the page on 11 December 2026. **Built on the `cover-wrap` branch, not released:** the Cover tab, the template, the barcode, the spine that follows the book and the checks. What is left, and what wasn't checked, is in [the cover wrap](docs/design/cover-wrap.md).
-4. **Art on the page** (v1.2's section, which the hub numbers 1.3 for the release). **Picture pages are built on the `art-pages` branch, not released**; the rest of the section is not started. See [art on the page](docs/design/art-pages.md).
-5. **The rest of the list, in its own order:** the hardcover case, editions and rule sets, every other format, the suite's remaining links, then the platforms after KDP: Lulu (2.x), IngramSpark (3.x), Barnes & Noble Press (4.x), Google Play Books (5.x). The platforms are already below, each with its interior, covers and what only that printer has.
+RT Press is the most-needed app after RT Story Tracker, ahead of RT Author Desk (the owner's priority, 11 December 2026).
 
 **Link all starting Press (the hub's decision, 11 December 2026).** RT Story Tracker will start an app with `--link-all=<its app id>` (the exact form is being confirmed with it). When Press is started with that flag and App Link's switch is off, it shows one dialog, "Turn on App Link and link with *app*?", with *Turn on and link* and *Not now*; the listener starts only after the person's click. No flag means no dialog and no listener. The handling is copied from RT Audio Studio's, already merged. When someone links from the other side with the switch off, the message stays "turn it on in Press first".
 

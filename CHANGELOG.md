@@ -8,7 +8,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
-## 1.3.0 (15 December 2026)
+## 1.3.0 (16 December 2026)
 
 - **Save the book as an ebook** (File, Save Ebook (EPUB)): an EPUB 3 file for KDP's Kindle upload, with a linked contents list,
   the picture pages, and the front cover if the project has one. Press doesn't run EPUBCheck on it yet, so look at it in KDP's
@@ -18,6 +18,8 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **The Story Tracker bundle**: a book file can say its page order, whether parts get title pages, which chapters are a prologue
   or an epilogue, and the size, paper and design to start from. See `docs/design/story-bundle.md`. Story Tracker doesn't write
   these choices yet.
+- **The third-party notices list the libraries the Linux AppImage carries**, with their licences (libindicator is GPL 3), the
+  exact versions of libindicator and libappindicator, and where their source is.
 
 ## 1.2.0 (15 December 2026)
 
