@@ -54,26 +54,27 @@ const isTestBuild = (version) => String(version).split('+')[0].includes('-');
 // The channel is left alone. Naming one ('latest') made electron-updater look only for versions called after it, such as
 // 1.0.0-latest.1, so no release matched. The file that describes a release is still latest.yml (the publish settings in
 // package.json): for a beta it asks for beta.yml first, then falls back to latest.yml.
-function configure(autoUpdater, version) {
+function configure(autoUpdater, version, channel = 'stable') {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
-  autoUpdater.allowPrerelease = isTestBuild(version);
+  autoUpdater.allowPrerelease = isTestBuild(version) || channel === 'test';
   autoUpdater.allowDowngrade = false;
 }
 
 // The same rule for the builds that only say a new version exists: the newest release in GitHub's list that this build may be told of.
-function newestRelease(releases, current) {
+function newestRelease(releases, current, channel = 'stable') {
   return releases
-    .filter((r) => !r.draft && /^v?\d+\.\d+\.\d+/.test(r.tag_name) && (isTestBuild(current) || (!r.prerelease && !isTestBuild(r.tag_name))))
+    .filter((r) => !r.draft && /^v?\d+\.\d+\.\d+/.test(r.tag_name) && (isTestBuild(current) || channel === 'test' || (!r.prerelease && !isTestBuild(r.tag_name))))
     .sort((a, b) => compareVersions(b.tag_name, a.tag_name))[0];
 }
 
 class Updater {
   // `autoCheck()` is asked before each check that happens by itself (never before one the person asks for), so turning the setting off
   // takes effect at once and the app then contacts no one.
-  constructor(onStatus, { autoCheck = () => true, version = () => electron().app.getVersion() } = {}) {
+  constructor(onStatus, { autoCheck = () => true, channel = () => 'stable', version = () => electron().app.getVersion() } = {}) {
     this.onStatus = onStatus;
     this.autoCheck = autoCheck;
+    this.channel = channel; // 'stable', or 'test' for someone who asked in Preferences to be offered test versions too
     this.version = version;
     this.status = { state: 'idle' };
     this.autoUpdater = null;
@@ -118,6 +119,8 @@ class Updater {
     if (!this.running) return { state: 'off' };
     try {
       if (this.autoUpdater) {
+        // Asked each time, so a change of channel in Preferences counts at the next check.
+        this.autoUpdater.allowPrerelease = this.channel() === 'test' || isTestBuild(this.version());
         const result = await this.autoUpdater.checkForUpdates();
         const latest = result?.updateInfo?.version;
         if (latest && isNewer(latest, this.version())) {
@@ -131,7 +134,7 @@ class Updater {
       });
       if (response.status === 404) return { state: 'current' };
       if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
-      const newest = newestRelease(await response.json(), electron().app.getVersion());
+      const newest = newestRelease(await response.json(), electron().app.getVersion(), this.channel());
       if (!newest || !isNewer(newest.tag_name, electron().app.getVersion())) return { state: 'current' };
       const status = { state: 'available', version: String(newest.tag_name).replace(/^v/, ''), url: newest.html_url ?? RELEASES_URL };
       this.emit(status);

@@ -17,7 +17,7 @@ const THEME_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const isThemeName = (value) => typeof value === 'string' && THEME_NAME.test(value);
 // What a new book starts with, how books are brought in and saved, and whether words are spell-checked. The interior's own rules
 // (which sizes go with which paper) are checked when the choices are put on a book, so here only the shape is.
-const NEW_BOOKS = Object.freeze({ on: false, trim: Object.freeze({ width_in: 6, height_in: 9 }), paper: 'black-white', bleed: true, book_theme: 'classic', titles_on_right: true, inside_in: null });
+const NEW_BOOKS = Object.freeze({ on: false, author: '', trim: Object.freeze({ width_in: 6, height_in: 9 }), paper: 'black-white', bleed: true, book_theme: 'classic', titles_on_right: true, inside_in: null, body_pt: null });
 const IMPORTING = Object.freeze({ emptyChapters: 'ask', matter: 'keep' });
 const EXPORTING = Object.freeze({ folder: '', naming: 'title', ebookCover: true });
 const PROOFING = Object.freeze({ spellcheck: true, language: '' });
@@ -28,6 +28,8 @@ function cleanNewBooks(value = {}) {
   const size = (n) => typeof n === 'number' && n > 0 && n < 100;
   return {
     on: value.on === true,
+    author: typeof value.author === 'string' ? value.author.replace(/\s+/gu, ' ').trim().slice(0, 200) : '',
+    body_pt: typeof value.body_pt === 'number' && value.body_pt >= 8 && value.body_pt <= 16 ? value.body_pt : null,
     trim: size(value.trim?.width_in) && size(value.trim?.height_in) ? { width_in: value.trim.width_in, height_in: value.trim.height_in } : { ...NEW_BOOKS.trim },
     paper: typeof value.paper === 'string' && /^[a-z-]{1,40}$/.test(value.paper) ? value.paper : NEW_BOOKS.paper,
     bleed: value.bleed !== false,
@@ -44,7 +46,7 @@ const cleanExporting = (value = {}) => ({
 });
 const cleanProofing = (value = {}) => ({ spellcheck: value.spellcheck !== false, language: typeof value.language === 'string' && /^[a-zA-Z-]{2,15}$/.test(value.language) ? value.language : '' });
 
-const DEFAULTS = Object.freeze({ newBooks: NEW_BOOKS, importing: IMPORTING, exporting: EXPORTING, proofing: PROOFING, channel: 'stable', language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', colorSafe: false, brand: EMPTY, appLink: false, tutorial: Object.freeze({ state: 'new', step: 0 }) });
+const DEFAULTS = Object.freeze({ newBooks: NEW_BOOKS, importing: IMPORTING, exporting: EXPORTING, proofing: PROOFING, channel: 'stable', autoBackup: true, language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', colorSafe: false, brand: EMPTY, appLink: false, tutorial: Object.freeze({ state: 'new', step: 0 }) });
 
 function cleanTutorial(value) {
   const state = TUTORIAL_STATES.includes(value?.state) ? value.state : DEFAULTS.tutorial.state;
@@ -67,6 +69,7 @@ function cleanSettings(source = {}) {
     exporting: cleanExporting(source.exporting ?? {}),
     proofing: cleanProofing(source.proofing ?? {}),
     channel: CHANNELS.includes(source.channel) ? source.channel : DEFAULTS.channel,
+    autoBackup: source.autoBackup !== false,
   };
 }
 
@@ -100,6 +103,7 @@ class AppSettings {
       // These come in part by part: what isn't named keeps what it had.
       if (['newBooks', 'importing', 'exporting', 'proofing'].includes(key) && raw && typeof raw === 'object') next[key] = { ...next[key], ...raw };
       if (key === 'channel' && CHANNELS.includes(raw)) next.channel = raw;
+      if (key === 'autoBackup' && typeof raw === 'boolean') next.autoBackup = raw;
     }
     this.values = cleanSettings(next);
     fs.mkdirSync(path.dirname(this.file), { recursive: true });

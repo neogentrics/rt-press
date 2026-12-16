@@ -16,6 +16,7 @@ const { BUNDLED } = require('../../shared/font-catalog');
 const computerFonts = require('../typeset/computer-fonts');
 const { refusal } = require('../typeset/resolve-fonts');
 const bookPages = require('./book-pages');
+const { findIn, replaceIn } = require('./find-text');
 const { buildBook, withFrontMatter } = require('./pipeline');
 const { buildEpub } = require('../epub/write');
 const coverWrap = require('./cover');
@@ -285,7 +286,8 @@ class Session {
     if (!same) {
       if (!language && prefs.proofing?.language) settings = this.withChoices(settings, { language: prefs.proofing.language }) ?? settings;
       if (prefs.newBooks?.on) {
-        const { on, book_theme: asked, ...wanted } = prefs.newBooks;
+        const { on, author, body_pt: size, book_theme: asked, ...wanted } = prefs.newBooks;
+        if (size) wanted.body_pt = size;
         const theme = this.themes.get(asked);
         const made = theme && this.withChoices(settings, { ...theme.design, book_theme: asked, ...wanted });
         if (made) settings = made;
@@ -327,6 +329,8 @@ class Session {
     const another = this.hasBook && !same;
     const typed = another ? { title: '', subtitle: '', author: '' } : this.details;
     this.details = { title: typed.title || details.title || '', subtitle: typed.subtitle || details.subtitle || '', author: typed.author || details.author || (another ? this.details.author : '') };
+    // The name Preferences gives for new books, where the book and the person have given none.
+    if (!same && !this.details.author && prefs.newBooks?.author) this.details.author = prefs.newBooks.author;
     // A book that came with its own title page switches keeps them as they are set.
     this.book = bookPages.followSwitches(next, settings);
     this.settings = settings;
@@ -473,6 +477,20 @@ class Session {
     const theirs = (b) => b.sections.filter((s) => !s.own);
     const changed = JSON.stringify(theirs(book)) !== JSON.stringify(theirs(next));
     return changed ? { ...next, edited: true } : next;
+  }
+
+  find(query, options = {}) {
+    return { matches: findIn(this.book, query, { matchCase: options.matchCase === true }) };
+  }
+
+  replaceAll(query, replacement, options = {}) {
+    if (this.building) return { error: 'Wait for the build to finish.' };
+    let done = null;
+    const answer = this.changePages((book) => {
+      done = replaceIn(book, query, replacement, { matchCase: options.matchCase === true });
+      return done.replaced ? { ...done.book, edited: true } : book;
+    });
+    return answer.error ? answer : { state: answer, replaced: done.replaced, pages: done.pages };
   }
 
   editPage(id, changes) {
