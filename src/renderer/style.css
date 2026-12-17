@@ -1544,6 +1544,6 @@ dialog.find {
 }
 
 /* The Book tab's list: parts as headings, their chapters set in under them. */
-#book > .chapters li.is-part { list-style: none; font-weight: 600; margin-top: 0.6em; }
-#book > .chapters li.is-prologue, #book > .chapters li.is-epilogue { list-style: none; font-style: italic; }
+#book > .chapters li.is-part { list-style: none; counter-increment: list-item 0; font-weight: 600; margin-top: 0.6em; }
+#book > .chapters li.is-prologue, #book > .chapters li.is-epilogue { list-style: none; counter-increment: list-item 0; font-style: italic; }
 #book > .chapters li.in-part { margin-left: 0.9em; }

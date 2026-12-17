@@ -1,6 +1,6 @@
 # RT Press: test list
 
-For testing RT Press with a real manuscript, on the author's own computer. **Written against RT Press 1.7.0** (16 December 2026).
+For testing RT Press with a real manuscript, on the author's own computer. **Written against RT Press 1.7.1** (16 December 2026).
 
 ## Before you start
 
@@ -9,7 +9,7 @@ For testing RT Press with a real manuscript, on the author's own computer. **Wri
   happened in your own words ("a chapter title was cut off on a left-hand page"). A screenshot of a page of the book counts as text.
 - Work on a **copy** of the manuscript, and save Press's files into a new folder.
 - Write down: app version (Help, About), Windows version, the file type imported, the trim size, roughly how many pages.
-- Mark each row **Pass**, **Fail** or **Missing**. Rows already marked **Missing** are not built yet in 1.7.0: skip them until a
+- Mark each row **Pass**, **Fail** or **Missing**. Rows already marked **Missing** are not built yet in 1.7.1: skip them until a
   release says they are in.
 
 ## 1. Install and open
@@ -48,6 +48,9 @@ For testing RT Press with a real manuscript, on the author's own computer. **Wri
 | 3.6 | Add a prologue and an epilogue | They sit before the first and after the last chapter | |
 | 3.7 | Add an epigraph under a chapter title | It is under the title, with its source | |
 | 3.8 | Add Acknowledgements, Also By, and A Preview of the Next Book | Each is at the back, with the text you typed and nothing filled in from another book | |
+| 3.13 | Import a Word file whose Author property is set, with the Author name in Preferences empty | The Author box is empty, and no name is on the title page or in the file name offered for the PDF | |
+| 3.14 | Import a Word file with "Epilogue" in a chapter-label style above a Heading 3 title | The Epilogue is a page of its own with that title under it, and is in the Book tab’s list | |
+| 3.15 | Import a Word file with a caption and an Epigraph-style paragraph under a Part’s heading, and an Epigraph-style paragraph under a chapter’s | Both are on the Part’s page; the chapter’s epigraph is in italic and the large first letter is on the text after it | |
 | 3.9 | Add a "Now Available" or "Coming Soon" page as its own kind of page | It is offered by name | Missing |
 | 3.10 | Add a picture page, to the edge and then inside the margins | The picture is whole, on the side of the spread you chose | |
 | 3.11 | Give each Part its own full-page picture from the Part itself | The picture belongs to the Part and moves with it | Missing |
