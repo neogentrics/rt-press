@@ -51,7 +51,9 @@ export function createCover({ getState, taken, say }) {
       ]);
     const moved = $('cover-spine-moved');
     moved.hidden = !c.spineMoved;
-    said(moved, c.spineMoved ? [`The book is now ${c.spineMoved.now} pages, not ${c.spineMoved.was}: the spine is ${fixed(c.spineMoved.now_in)} in, not ${fixed(c.spineMoved.was_in)} in. Make the cover again.`] : []);
+    said(moved, !c.spineMoved ? [] : c.spineMoved.now === c.spineMoved.was
+      ? [`With the edition and paper as they are now, the spine is ${fixed(c.spineMoved.now_in)} in, not ${fixed(c.spineMoved.was_in)} in. Make the cover again.`]
+      : [`The book is now ${c.spineMoved.now} pages, not ${c.spineMoved.was}: the spine is ${fixed(c.spineMoved.now_in)} in, not ${fixed(c.spineMoved.was_in)} in. Make the cover again.`]);
     // Where the book has been built the spine follows it, and the number to give is not needed.
     $('cover-pages-row').hidden = c.pagesFrom === 'book';
   }
@@ -78,7 +80,7 @@ export function createCover({ getState, taken, say }) {
     $('cover-template').disabled = busy || !c.supported || c.spine_in === null;
     const list = $('cover-checks');
     if (!build) {
-      said($('cover-summary'), [c.supported ? 'Make the cover to see it, and its checks.' : 'The cover wrap is for a paperback.']);
+      said($('cover-summary'), [c.supported ? 'Make the cover to see it, and its checks.' : 'KDP makes a hardcover from 75 to 550 pages.']);
       list.replaceChildren();
       $('cover-picture').hidden = true;
       said($('cover-caption'), []);

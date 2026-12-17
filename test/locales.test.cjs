@@ -173,8 +173,9 @@ test('everything the cover can say is translated', () => {
     { pages: 300, paper: 'premium-colour', mode: 'split', isbn: '', blurb: 'Words.', design: { spine_text: true }, pixels: null },
     { pages: 300, paper: 'black-groundwood', mode: 'full', isbn: '', blurb: 'Words.', design: { spine_text: true }, pixels: { width: 1800, height: 2700 } },
   ];
+  cases.push({ pages: 300, paper: 'black-white', format: 'hardcover', mode: 'none', isbn: '978-3-16-148410-0', blurb: 'Words.', design: { spine_text: true } });
   for (const one of cases) {
-    const wrap = wrapFor({ trim, pages: one.pages, paper: one.paper });
+    const wrap = wrapFor({ trim, pages: one.pages, paper: one.paper, format: one.format });
     const results = coverChecks({ wrap, paper: one.paper, design: one.design, art: { mode: one.mode, regions: one.mode === 'none' ? [] : regions(one.pixels) }, fits, isbn: one.isbn, blurb: one.blurb, bytes: 50 * 1024 * 1024 });
     for (const result of results) {
       said.add(result.title);

@@ -8,6 +8,13 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 1.7.0 (16 December 2026)
+
+- **The cover for a hardcover.** Set the Edition to Hardcover and the Cover tab makes KDP's case wrap: the wider spine, the part
+  that folds over the boards, and the hinges that type and the barcode keep off. The artist's template is made for it too. For books
+  of 75 to 550 pages, which is what KDP binds.
+- **Fixed: after a change of paper, the Cover tab said the book was "now 300 pages, not 300".** It says what changed: the spine.
+
 ## 1.6.0 (16 December 2026)
 
 - **A new PDF doesn't write over the last one.** When a file of that name is already there, the Save window offers the next

@@ -112,10 +112,21 @@ Source: [Create a paperback cover](https://kdp.amazon.com/en_US/help/topic/G2019
   If no barcode is supplied, KDP places one in the lower right of the back cover.
 - One PDF: back, spine and front together. Images CMYK, no spot colours. 40 MB or less is recommended.
 
-**Hardcover**: the art reaches 0.51 in past the edge of the front cover for the wrap; text and images at least 0.635 in from
-the edge; a 0.4 in hinge between the spine and each cover's safe area, with no text or barcode in it; an own barcode at
-least 0.76 in from the bottom. KDP's hardcover page gives no spine width per page; it's read from KDP's cover calculator
-before v1.4 is built.
+**Hardcover** (case laminate). KDP's help page gives no spine width or board size; these are read off KDP's
+[cover calculator](https://kdp.amazon.com/cover-calculator) on 16 December 2026, and fit all five trims, white, cream and premium
+colour exactly. The readings are in `test/cover-wrap.test.cjs`.
+
+| Piece | Size |
+|---|---|
+| Each cover as seen, from the spine to its outer edge | trim width + 0.197 in (5 mm), trim height + 0.236 in (6 mm) |
+| Spine | pages × the paperback's figure for the paper + 0.189 in (4.8 mm) |
+| Wrap, all four sides | 0.591 in (15 mm) |
+| Hinge, each side of the spine, inside the cover's width | 0.394 in (10 mm) on the calculator, 0.4 in on the help page; Press takes 0.4 |
+| Type, inside each cover's edges | 0.125 in |
+| Barcode | 0.25 in from the hinge and 0.375 in from the cover's bottom edge (0.966 in from the file's; the help page asks 0.76 in or more) |
+
+The help page gives the wrap as "0.51 in (15 mm)" and the safe distance as 0.635 in from the edge. 15 mm is 0.591 in, and the
+calculator uses 0.591, so 0.51 reads as a misprint and 0.635 as worked out from it.
 
 **Still unsettled at the source:** the standard-colour spine figure, the 79 or 80 page spine-text line, and a barcode
 distance from the spine given as 6.3 mm on one page and 6 mm on another. Press takes the stricter figure each time.

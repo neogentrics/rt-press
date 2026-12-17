@@ -96,7 +96,7 @@ async function buildCover({ trim, pages, paper, cover: given, details = {}, art 
   const cover = withDefaultCover(given);
   const problems = validateCover(cover);
   if (problems.length) return { ok: false, messages: problems.map((p) => p.message).join('. ') };
-  const wrap = wrapFor({ trim, pages, paper });
+  const wrap = wrapFor({ trim, pages, paper, format: withDefaultSettings(settings).format });
   if (!wrap) return { ok: false, messages: 'The spine can’t be worked out: the page count or the paper is not known.' };
   fs.mkdirSync(workDir, { recursive: true });
   const theme = themeFromSettings(withDefaultSettings(settings), { details: { title: details.title, author: details.author } });

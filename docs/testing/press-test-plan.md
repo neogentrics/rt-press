@@ -1,6 +1,6 @@
 # RT Press: test list
 
-For testing RT Press with a real manuscript, on the author's own computer. **Written against RT Press 1.6.0** (16 December 2026).
+For testing RT Press with a real manuscript, on the author's own computer. **Written against RT Press 1.7.0** (16 December 2026).
 
 ## Before you start
 
@@ -9,7 +9,7 @@ For testing RT Press with a real manuscript, on the author's own computer. **Wri
   happened in your own words ("a chapter title was cut off on a left-hand page"). A screenshot of a page of the book counts as text.
 - Work on a **copy** of the manuscript, and save Press's files into a new folder.
 - Write down: app version (Help, About), Windows version, the file type imported, the trim size, roughly how many pages.
-- Mark each row **Pass**, **Fail** or **Missing**. Rows already marked **Missing** are not built yet in 1.6.0: skip them until a
+- Mark each row **Pass**, **Fail** or **Missing**. Rows already marked **Missing** are not built yet in 1.7.0: skip them until a
   release says they are in.
 
 ## 1. Install and open
@@ -113,6 +113,7 @@ Build with File, Build the Interior (Ctrl+Enter), then look at the pages.
 | 6.11 | Cover tab, Save a template for a cover artist | A template with the folds and safe areas marked | |
 | 6.12 | Upload the cover to KDP's previewer | It is accepted | |
 | 6.13 | Choose a cover preset | A starting look (place, light, lettering colour) you can change or ignore | Missing |
+| 6.14 | Set the Edition to Hardcover, build a book of 75 to 550 pages, then Make the cover and upload it to KDP as a hardcover | A case wrap the size KDP's cover calculator gives, with the spine text off the hinges, and KDP accepts it | |
 
 ## 7. Sent from RT Story Tracker
 

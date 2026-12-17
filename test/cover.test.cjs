@@ -52,17 +52,32 @@ test('a picture is read for its type and size, and anything else is refused', ()
   assert.match(readArt(path.join(dir, 'missing.png')).error, /can’t be read/);
 });
 
-test('the cover needs a page count, a paperback, and says so', { skip }, async () => {
+test('a hardcover gets its case wrap, at KDP’s size, and only from 75 to 550 pages', { skip }, async () => {
+  const one = session();
+  one.setSettings({ ...one.settings, format: 'hardcover', trim: { width_in: 6, height_in: 9 }, paper: 'black-cream' });
+  one.setDetails({ title: 'The Made-Up Fox', subtitle: 'A story', author: 'A. Writer' });
+  one.setCover({ pages: 200, blurb: 'A fox, a river and a hill.', isbn: '978-3-16-148410-0' });
+  const made = await one.buildCover();
+  assert.equal(made.ok && made.ready, true, JSON.stringify(made));
+  const file = path.join(scratch, 'case-wrap.pdf');
+  assert.equal(one.exportCoverTo(file).ok, true);
+  const pdf = readPdf(fs.readFileSync(file));
+  const box = pdf.pages()[0].MediaBox ?? pdf.pages()[0].dict?.MediaBox;
+  if (box) assert.deepEqual([Math.round(box[2] / 72 * 100) / 100, Math.round(box[3] / 72 * 100) / 100], [14.26, 10.42]);
+  assert.ok(made.checks.some((c) => /fold over the boards/.test(c.summary)));
+  one.setSettings({ ...one.settings, format: 'paperback' });
+  assert.equal(one.state().cover.build.stale, true, 'a case wrap is out of date as a paperback’s cover');
+  one.setSettings({ ...one.settings, format: 'hardcover' });
+  one.setCover({ pages: 60 });
+  assert.equal(one.state().cover.supported, false);
+  assert.match((await one.buildCover()).messages, /from 75 to 550 pages, and this book has 60/);
+});
+
+test('the cover needs a page count, and says so', { skip }, async () => {
   const one = session();
   assert.equal(one.state().cover.spine_in, null);
   assert.match((await one.buildCover()).messages, /page count/);
   assert.match(one.setCover({ pages: 5 }).error, /24 to 828/);
-  one.setSettings({ ...one.settings, format: 'hardcover', trim: { width_in: 6, height_in: 9 }, paper: 'black-white' });
-  one.setCover({ pages: 200 });
-  const answer = await one.buildCover();
-  assert.equal(answer.ok, false);
-  assert.match(answer.messages, /hardcover/);
-  assert.equal(one.state().cover.supported, false);
 });
 
 test('a cover is set at the spine the page count gives, and is a PDF the size of the wrap', { skip }, async () => {
