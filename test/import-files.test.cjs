@@ -46,7 +46,7 @@ test('a Markdown book: its headings are parts and chapters, its own title names 
   ].join('\n'));
   const made = openBookFile(file);
   assert.deepEqual(validateBook(made.book), []);
-  assert.deepEqual([made.details.title, made.details.author, made.language, made.book.source.type, made.book.source.from], ['The Glass Hill', 'A. Maker', 'en', 'files', 'markdown']);
+  assert.deepEqual([made.details.title, made.details.author, made.language, made.book.source.type, made.book.source.from], ['The Glass Hill', '', 'en', 'files', 'markdown']);
   assert.deepEqual(short(made.book), [
     ['dedication', '', ['For [i:nobody].']],
     ['prologue', 'Prologue', ['It was [b:very] dark⏎and [i:quite] cold.']],
@@ -191,15 +191,15 @@ const rtbook = (name, book = trackerBook, extra = { 'cover.png': new Uint8Array(
 test('an .rtbook: the book as RT Story Tracker has it, with its matter as pages, and what a page can’t show said', () => {
   const made = openBookFile(rtbook('orchard.rtbook'), { year: 2026 });
   assert.deepEqual(validateBook(made.book), []);
-  assert.deepEqual([made.details, made.language, made.book.source], [{ title: 'The Iron Orchard', subtitle: 'A Made-Up Tale', author: 'A. Grower' }, 'en', { type: 'story-tracker', key: 'story-tracker:b-7' }]);
+  assert.deepEqual([made.details, made.language, made.book.source], [{ title: 'The Iron Orchard', subtitle: 'A Made-Up Tale', author: '' }, 'en', { type: 'story-tracker', key: 'story-tracker:b-7' }]);
   assert.deepEqual(short(made.book), [
-    ['copyright', '', ['Copyright © 2025 A. Grower', 'All rights reserved.', 'Published by Made-Up Press']],
+    ['copyright', '', ['Published by Made-Up Press']],
     ['dedication', '', ['For the bees.', 'All of them.']],
     ['acknowledgements', 'Acknowledgements', ['Thanks.']],
     ['part', 'Spring'],
     ['chapter', 'Blossom', ['{Subheading}Morning', 'A plain line.', '{Centred}In the middle', '[i:Lean] and struck', '***', 'document(Dear grower, / Prune less.)', 'quote(As the old saying goes.)', 'quote(Some other kind.)', '{Listed}3. graft', '{Listed}4. wait']],
     ['other', 'About the Author', ['Grows things.']],
-    ['also-by', 'Also By A. Grower', ['Another One']],
+    ['also-by', 'Also By', ['Another One']],
     ['stay-connected', 'Stay Connected', ['example.invalid']],
   ]);
   assert.deepEqual([made.cover.type, made.cover.width, Buffer.from(made.cover.data, 'base64').length], ['image/png', 10, 4]);

@@ -111,9 +111,11 @@ function blocks(nodes, warn, into, depth = 0, quoted = false) {
 // read-only here like the chapters; a new copy of the book brings them as they are then.
 function matterFrom(details, year) {
   const lines = (text) => clean(text, 20000).split('\n').map((l) => l.trim()).filter(Boolean);
-  const page = (kind, id, title, words, extra = {}) => (words.length ? [{ type: 'matter', id, kind, placement: 'front', title, document: { type: 'doc', content: words.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })) }, ...extra }] : []);
+  const page = (kind, id, title, words, extra = {}) => (words.length || extra.byAuthor ? [{ type: 'matter', id, kind, placement: 'front', title, document: { type: 'doc', content: words.map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] })) }, ...extra }] : []);
   // The copyright page, by the lines RT Story Tracker puts on it.
-  const holder = details.copyrightHolder || details.author;
+  // Without a copyright holder of its own, the line is in the name in Press's Author box, put on when the book is set.
+  const holder = details.copyrightHolder;
+  const byAuthor = !holder && details.author ? { byAuthor: String(details.copyrightYear || year) } : {};
   const copyright = [
     ...(holder ? [`Copyright © ${details.copyrightYear || year} ${holder}`, 'All rights reserved.'] : []),
     ...lines(details.notice), ...lines(details.edition),
@@ -122,13 +124,13 @@ function matterFrom(details, year) {
   ];
   return {
     front: [
-      ...page('copyright', 'source-copyright', '', copyright, { folio: false }),
+      ...page('copyright', 'source-copyright', '', copyright, { folio: false, ...byAuthor }),
       ...page('dedication', 'source-dedication', '', lines(details.dedication), { folio: false }),
       ...page('acknowledgements', 'source-acknowledgements', 'Acknowledgements', lines(details.acknowledgements)),
     ],
     back: [
       ...page('other', 'source-about-author', 'About the Author', lines(details.aboutAuthor)),
-      ...page('also-by', 'source-also-by', details.author ? `Also By ${details.author}` : 'Also By', lines(details.alsoBy)),
+      ...page('also-by', 'source-also-by', 'Also By', lines(details.alsoBy), details.alsoBy ? { byAuthor: 'title' } : {}),
       ...page('stay-connected', 'source-stay-connected', 'Stay Connected', lines(details.connect)),
     ],
   };

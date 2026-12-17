@@ -226,6 +226,10 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
       // stands where the chapter titles do, a line clear above it, and stays with what it heads: two lines in all.
       Subheading: { align: s.title_align, size_pt: Math.round(s.body_pt * 1.15), font: 'title', space_before_pt: pitch, line_pt: pitch, first_line_indent_in: 0, keep_with_next: true },
       Centred: { align: 'center', first_line_indent_in: 0 },
+      // An epigraph, whose line it is, and what else a part's page says under its title.
+      Epigraph: { align: 'center', italic: true, first_line_indent_in: 0, space_after_pt: pitch, line_pt: pitch },
+      EpigraphSource: { align: 'right', first_line_indent_in: 0, space_after_pt: pitch, line_pt: pitch },
+      PartText: { align: 'center', first_line_indent_in: 0, space_after_pt: pitch, line_pt: pitch },
       Closing: { align: 'center', first_line_indent_in: 0, space_before_pt: pitch, line_pt: pitch },
       Listed: { align: 'left', first_line_indent_in: 0 },
     },

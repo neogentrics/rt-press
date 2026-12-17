@@ -452,11 +452,16 @@ function showBook() {
   set('source-note', 'This book came from RT Story Tracker. Change its words there, then open the new .rtbook file here to refresh it.');
   set('header-title', state.details.title);
   const list = $('chapters');
-  list.replaceChildren(...state.chapters.map((c) => {
+  let inPart = false;
+  list.replaceChildren(...state.contents.map((c) => {
     const li = document.createElement('li');
     li.id = `chapter-${c.id}`;
     li.tabIndex = -1;
+    if (c.type === 'part') inPart = true;
+    else if (c.type !== 'chapter') inPart = false;
+    li.className = `is-${c.type}${inPart && c.type === 'chapter' ? ' in-part' : ''}`;
     li.append(Object.assign(document.createElement('span'), { textContent: c.title || '(untitled)', translate: false }));
+    if (c.type === 'part') return li;
     const words = document.createElement('span');
     words.className = 'words';
     words.textContent = `${numbers(c.words)} words`;
@@ -483,8 +488,6 @@ function showBook() {
   $('empty-chapters').hidden = !empty.length;
   if (empty.length) set('empty-chapters-text', `Chapters with no words: ${empty.length}. The notes from the import name them.`);
   $('empty').hidden = state.hasBook;
-  $('file-author').hidden = !state.report?.fileAuthor || Boolean(state.details.author);
-  set('file-author-name', state.report?.fileAuthor ?? '');
   syncControls();
 }
 
@@ -906,7 +909,6 @@ async function saveDetails() {
   state = await window.rtPress.setDetails({ title: $('title').value, subtitle: $('subtitle').value, author: $('author').value });
   state.build = previous ? { ...previous, stale: true } : null;
   set('header-title', state.details.title);
-  $('file-author').hidden = !state.report?.fileAuthor || Boolean(state.details.author);
   syncControls();
   schedulePreview();
 }
@@ -1082,10 +1084,6 @@ function wire() {
     $(place.button).addEventListener('click', () => chooseDrawing(place.slot));
   }
   $('leave-out-empty').addEventListener('click', leaveOutEmpty);
-  $('file-author-use').addEventListener('click', () => {
-    $('author').value = state.report?.fileAuthor ?? '';
-    saveDetails();
-  });
   window.addEventListener('beforeunload', (event) => {
     const editor = $('page-editor');
     if (editor?.open && editor.dataset.dirty) event.preventDefault();

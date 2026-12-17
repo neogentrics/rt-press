@@ -52,7 +52,7 @@ async function bookFiles() {
     choose(markdown);
     await window.click('#open-empty');
     await window.waitForSelector('#chapters li');
-    assert.deepEqual([await window.locator('#chapters li').count(), await window.inputValue('#title'), await window.inputValue('#author')], [8, 'The Lantern Road', 'A. Practice']);
+    assert.deepEqual([await window.locator('#chapters li').count(), await window.inputValue('#title'), await window.inputValue('#author')], [8, 'The Lantern Road', ''], 'the name in the file does not fill the Author box');
     await window.evaluate(() => { document.getElementById('import-notes').open = true; });
     assert.match(await window.textContent('#import-notes-list'), /Links are not printed/);
     await rebuild();

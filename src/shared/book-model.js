@@ -4,7 +4,7 @@
 // book sent from there needs no translation. docs/design/working-with-the-suite.md has the larger picture.
 //
 //   book     { format, id, title, details, language, cover, sections: [section], source? }
-//   section  { type: 'part',    id, title }
+//   section  { type: 'part',    id, title, document? }   a document where the part's page has words under its title
 //            { type: 'chapter', id, title, subtitle?, document }
 //            { type: 'matter',  id, kind, placement: 'front' | 'back', title, subtitle?, document, folio?, ornament? }
 //            { type: 'art',     id, title, image: { name, type, width, height }, fit: 'bleed' | 'margins', side: 'right' | 'left' | 'next', own: true }
@@ -132,7 +132,7 @@ function validateBook(book) {
       if (!ART_FITS.includes(section.fit)) problems.push({ path, message: 'art goes to the edge of the page or inside the margins' });
       if (!ART_SIDES.includes(section.side)) problems.push({ path, message: 'art goes on a right-hand page, a left-hand page or the next page' });
     }
-    if (section.type !== 'part' && section.type !== 'art') validateDocument(section.document, `${path}.document`, problems);
+    if (section.type !== 'art' && (section.type !== 'part' || section.document !== undefined)) validateDocument(section.document, `${path}.document`, problems);
   });
   return problems;
 }
