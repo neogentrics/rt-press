@@ -652,6 +652,15 @@ function registerBook() {
   handleBook('press:page-edit', (id, changes) => session.editPage(String(id), changes));
   handleBook('press:page-move', (id, by) => session.movePage(String(id), Number(by)));
   handleBook('press:page-remove', (id) => session.removePage(String(id)));
+  // A page kept for new books takes the place of the one of its kind that was kept before.
+  handleBook('press:page-keep', (id) => {
+    const page = session.pageForNewBooks(String(id));
+    if (page.error) return page;
+    const others = appSettings.values.backPages.filter((kept) => kept.kind !== page.kind || (page.kind === 'other' && kept.title !== page.title));
+    if (others.length >= 12) return { error: 'There are twelve pages for new books already. Remove one in Preferences, then New books.' };
+    appSettings.save({ backPages: [...others, page] });
+    return { ok: true };
+  });
   handleBook('press:leave-out-empty', () => session.leaveOutEmpty());
   handleBook('press:drawing', async (slot) => {
     const file = await pickDrawing();

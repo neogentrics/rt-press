@@ -2,6 +2,7 @@
 // are listed on the left and the chosen one is shown on the right. The window is as tall as its tallest section needs, up to what the
 // screen allows, and only the right side scrolls when there isn't room. A click on the page beside it closes it. Each change takes
 // effect at once, so there is nothing to apply. The book's own settings (edition, trim, type) stay beside the book.
+import { KIND_NAMES } from './pages-ui.js';
 import { LANGUAGES } from '../shared/i18n.js';
 import { announce } from './apps-panel.js';
 import { h, openDialog, toast } from './dom.js';
@@ -29,6 +30,17 @@ export async function openPreferences({ run, setLanguage, appearance, restored, 
       toast(error.message);
     }
   };
+  const backPages = h('div', { id: 'pref-back-pages' });
+  const drawBackPages = () => {
+    const kept = settings.backPages ?? [];
+    backPages.replaceChildren(kept.length
+      ? h('ul', { class: 'pref-list' }, kept.map((page, at) => h('li', null,
+        h('span', { id: `pref-back-name-${at}` }, page.title ? h('span', { translate: 'no' }, page.title) : KIND_NAMES[page.kind]),
+        ' ',
+        h('button', { type: 'button', class: 'pref-back-remove', 'aria-describedby': `pref-back-name-${at}`, onclick: async () => { await save({ backPages: kept.filter((_, i) => i !== at) }); drawBackPages(); } }, 'Remove'))))
+      : h('p', { class: 'hint' }, 'None yet. In File, Pages and Their Order, choose “Use in new books” on a page such as Also By or Stay Connected.'));
+  };
+  drawBackPages();
   const updates = h('input', { id: 'pref-updates', type: 'checkbox', checked: settings.autoUpdate, onchange: (event) => save({ autoUpdate: event.target.checked }) });
   // App Link: off until this is ticked, and nothing listens while it is. Turning it on or off starts or stops the listening itself.
   const link = h('input', { id: 'pref-link', type: 'checkbox', onchange: async () => {
@@ -147,7 +159,9 @@ export async function openPreferences({ run, setLanguage, appearance, restored, 
       h('p', { class: 'hint' }, 'Put on a new book that doesn’t name its author. You can change it on each book.'),
       h('label', { class: 'check' }, tick('pref-new-on', settings.newBooks.on, async (on) => { await newBooks({ on }); startWith.disabled = !on; }), 'Start new books with these choices'),
       startWith,
-      h('p', { class: 'hint' }, 'These are only where a book starts. A book you already have keeps its own, and so does a book that arrives with a layout from RT Story Tracker.')),
+      h('p', { class: 'hint' }, 'These are only where a book starts. A book you already have keeps its own, and so does a book that arrives with a layout from RT Story Tracker.'),
+      h('h4', null, 'Pages at the back of new books'),
+      backPages),
     import: h('section', { id: 'prefs-import' },
       h('h3', null, 'Import'),
       h('label', null, 'Chapters with no words', choose('pref-empty', [['ask', 'Bring them in, and offer to leave them out'], ['leave-out', 'Leave them out']], settings.importing.emptyChapters, (value) => save({ importing: { emptyChapters: value } }))),

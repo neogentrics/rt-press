@@ -6,6 +6,8 @@ export const KIND_NAMES = {
   'title-page': 'Title page', copyright: 'Copyright', dedication: 'Dedication', acknowledgements: 'Acknowledgements', contents: 'Contents', introduction: 'Introduction', note: 'Note to the reader', prologue: 'Prologue', part: 'Part', chapter: 'Chapter', art: 'Picture page', epilogue: 'Epilogue', appendix: 'Appendix', preview: 'Preview of the next book', 'also-by': 'Also by', 'stay-connected': 'Stay connected', other: 'Another page',
 };
 
+const FOR_NEW_BOOKS = new Set(['preview', 'also-by', 'stay-connected', 'other']);
+
 const kindOf = (page) => (page.type === 'matter' ? page.kind : page.type);
 
 // `state` gives the window's state; `changed(next)` is told of every change that was made.
@@ -40,6 +42,10 @@ export function openPages({ state, changed }) {
         h('span', { class: 'page-kind' }, KIND_NAMES[kindOf(page)])),
       h('span', { class: 'page-actions' },
         page.editable ? button('edit', 'Edit', () => edit(page.id)) : null,
+        page.editable && page.words && FOR_NEW_BOOKS.has(page.kind) ? button('keep', 'Use in new books', async () => {
+          const result = await window.rtPress.keepPageForNewBooks(page.id);
+          toast(result.error ?? 'New books will get this page at the back. Preferences, New books has the list.');
+        }) : null,
         page.movable ? button('up', 'Up', () => change(window.rtPress.movePage(page.id, -1), again('up')), index === 0) : null,
         page.movable ? button('down', 'Down', () => change(window.rtPress.movePage(page.id, 1), again('down')), index === all.length - 1) : null,
         page.editable ? button('remove', 'Remove', () => {

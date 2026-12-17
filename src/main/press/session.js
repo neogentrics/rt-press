@@ -23,6 +23,7 @@ const coverWrap = require('./cover');
 const { imageInfo } = require('../artwork/image-size');
 const { CASE, wrapFor } = require('../../shared/cover-wrap');
 const { ThemeShelf } = require('./theme-shelf');
+const { BACK_PAGE_KINDS } = require('../app-settings');
 const { PAPER_NAMES, choices, limitsFor, validateSettings, withDefaultSettings } = require('./settings');
 
 const SHOWN_ISSUES = 25;
@@ -276,6 +277,28 @@ class Session {
     return { book: next, report: notes };
   }
 
+  // A new book with the pages Preferences keeps for the back of new books. A page the book already has is left as the book has it.
+  withSavedPages(book, report, saved, language) {
+    let next = book;
+    const added = [];
+    for (const page of saved ?? []) {
+      if (next.sections.some((s) => s.type === 'matter' && s.kind === page.kind && (page.kind !== 'other' || s.title === page.title))) continue;
+      const made = bookPages.addPage(next, page.kind, { language });
+      next = bookPages.editPage(made.book, made.id, { title: page.title, text: page.text });
+      added.push(page.title || page.kind);
+    }
+    return { book: next, report: added.length ? noted(report, `Added at the back, from your pages for new books in Preferences: ${added.join(', ')}`) : report };
+  }
+
+  // A page of this book as it is kept for new books: { kind, title, text }, or why it can't be.
+  pageForNewBooks(id) {
+    const page = this.readPage(id);
+    if (page.error) return page;
+    if (page.type !== 'matter' || !BACK_PAGE_KINDS.includes(page.kind)) return { error: 'New books can be given an Also By, a Stay Connected, a preview or another page of your own.' };
+    if (!page.text?.trim()) return { error: 'That page has no words yet. Write it first.' };
+    return { kind: page.kind, title: page.title, text: page.text };
+  }
+
   takeBook({ book, details, language = null, cover = null, layout = null, listed = false, fileAuthor = '', report, confirmed }) {
     const same = sameBook(this.book, book);
     if (!confirmed && this.hasBook) {
@@ -330,6 +353,7 @@ class Session {
       this.store.set('layout', null);
       this.store.set('compare_with', null);
     }
+    if (!same) ({ book: next, report } = this.withSavedPages(next, report, prefs.backPages, settings.language));
     // What was typed here stays with the same book, and what was typed before the first book came in stays too. Another book
     // has its own title, and takes nothing from the one that was here: not its author's name either.
     const another = this.hasBook && !same;

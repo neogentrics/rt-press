@@ -8,6 +8,12 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 1.8.0 (17 December 2026)
+
+- **Your back matter, in every new book.** Write your *Also By* or *Stay Connected* once, then choose *Use in new books* on it in
+  File, Pages and Their Order. Each new book you bring in gets those pages at the back, unless it has its own. Preferences, New books
+  lists them and takes them off again. A book you already have isn't touched.
+
 ## 1.7.1 (16 December 2026)
 
 - **The Author box is the only source of the author’s name.** A name in a file’s properties, in Markdown front matter or in an RT Story
