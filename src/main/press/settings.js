@@ -32,6 +32,11 @@ const DEFAULT_SETTINGS = Object.freeze({
   frame_on_blank: true,
   dash_stays: true,
   title_page: true,
+  // A first title page before the full one, with no author's name; whether it says the edition; and what stands before the
+  // name on the full title page.
+  half_title: false,
+  half_title_edition: false,
+  author_line: 'none',
   contents: false,
   pin_pages: null,
   inside_in: null,
@@ -48,6 +53,8 @@ const DEFAULT_SETTINGS = Object.freeze({
 // What to do about a page that ends in the middle of a sentence: nothing, move the sentence to the next page only where the
 // section has room (so no page is added), or move it everywhere and let the book grow.
 const PAGE_TURNS = ['off', 'keep', 'grow'];
+
+const AUTHOR_LINES = ['none', 'by', 'written-by'];
 
 const PAPER_NAMES = {
   'black-white': 'Black ink, white paper',
@@ -139,6 +146,9 @@ function validateSettings(settings) {
     }
   }
   need('title_page', typeof settings.title_page === 'boolean', 'the title page is on or off');
+  need('half_title', typeof settings.half_title === 'boolean', 'the half title is on or off');
+  need('half_title_edition', typeof settings.half_title_edition === 'boolean', 'the edition on the half title is on or off');
+  need('author_line', AUTHOR_LINES.includes(settings.author_line), 'what stands before the author’s name is “By”, “Written by:” or nothing');
   need('contents', typeof settings.contents === 'boolean', 'the contents page is on or off');
   need('pin_pages', settings.pin_pages === null || (Number.isInteger(settings.pin_pages) && settings.pin_pages >= 24 && settings.pin_pages <= 900), 'a pinned page count is a whole number from 24 to 900, or empty');
   need('documents_italic', typeof settings.documents_italic === 'boolean', 'letters, logs and signs are italic or not');
@@ -226,6 +236,10 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
       // stands where the chapter titles do, a line clear above it, and stays with what it heads: two lines in all.
       Subheading: { align: s.title_align, size_pt: Math.round(s.body_pt * 1.15), font: 'title', space_before_pt: pitch, line_pt: pitch, first_line_indent_in: 0, keep_with_next: true },
       Centred: { align: 'center', first_line_indent_in: 0 },
+      // The other lines of a title page.
+      Series: { align: 'center', size_pt: Math.round(s.body_pt * 1.2), font: 'subtitle', space_before_pt: Math.round(pitch * 1.5), line_pt: Math.round(s.body_pt * 1.7) },
+      SeriesLine: { align: 'center', font: 'subtitle', space_before_pt: Math.round(pitch * 0.4), line_pt: Math.round(s.body_pt * 1.5) },
+      Editor: { align: 'center', space_before_pt: Math.round(pitch * 0.4), line_pt: Math.round(s.body_pt * 1.5) },
       // An epigraph, whose line it is, and what else a part's page says under its title.
       Epigraph: { align: 'center', italic: true, first_line_indent_in: 0, space_after_pt: pitch, line_pt: pitch },
       EpigraphSource: { align: 'right', first_line_indent_in: 0, space_after_pt: pitch, line_pt: pitch },

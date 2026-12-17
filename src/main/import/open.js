@@ -16,6 +16,12 @@ const { readWordBook } = require('./word-book');
 const KINDS = { '.rtbook': 'story-tracker', '.docx': 'word', '.md': 'markdown', '.markdown': 'markdown', '.epub': 'epub' };
 const MAX_TEXT_FILE = 64 * 1024 * 1024;
 
+// What an .rtbook says for the title pages, under Press's names. Only what it says is here.
+function titlePageFields(details) {
+  const said = { series: details.seriesName, book_number: details.seriesNumber, edition: details.edition };
+  return Object.fromEntries(Object.entries(said).filter(([, value]) => value).map(([name, value]) => [name, String(value).replace(/\s+/gu, ' ').trim().slice(0, 200)]));
+}
+
 const hash = (text) => crypto.createHash('sha256').update(text).digest('hex').slice(0, 20);
 
 // The chapters whose double quotes don't pair off, read as they will be curled.
@@ -55,7 +61,7 @@ function openBookFile(file, { year = new Date().getFullYear(), bytes = null, cha
       sections: read.sections,
       // Who a file says wrote it never fills the Author box. It is carried only so that a name an older version took from it
       // can be known again, and taken off.
-      details: { title: read.title, subtitle: read.details.subtitle ?? '', author: '' },
+      details: { title: read.title, subtitle: read.details.subtitle ?? '', author: '', ...titlePageFields(read.details) },
       fileAuthor: String(read.details.author ?? '').slice(0, 200),
       language: read.language,
       cover: read.cover,

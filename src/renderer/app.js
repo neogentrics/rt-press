@@ -60,6 +60,9 @@ const pictures = new Map();
 // state it is in. After Later the dot sits on Help. The words are English here and translated with the rest of the window.
 let notice = null;
 const cantRestart = () => (building ? 'Finish building the interior first.' : '');
+// The title pages' other lines: [name in the book's details, the field's id].
+const TITLE_PAGE_FIELDS = [['series', 'series'], ['book_number', 'book-number'], ['edition', 'edition'], ['editor', 'editor']];
+
 function showUpdate(status) {
   notice ??= createUpdateNotice({
     onRestart: () => window.rtPress.installUpdate(),
@@ -104,7 +107,7 @@ const CONTROLS = [
   ['scene_art_use', 'scene-art-use', 'checked'], ['scene_art_width_in', 'scene-art-width', 'number'], ['opener_art_use', 'opener-art-use', 'checked'], ['opener_art_width_in', 'opener-art-width', 'number'], ['part_art_use', 'part-art-use', 'checked'], ['part_art_width_in', 'part-art-width', 'number'],
   ['language', 'language', 'value'], ['hyphenate', 'hyphenate', 'checked'], ['titles_on_right', 'titles-on-right', 'checked'], ['end_blank_even', 'end-blank-even', 'checked'],
   ['blank_folios', 'blank-folios', 'checked'], ['dash_stays', 'dash-stays', 'checked'], ['documents_italic', 'documents-italic', 'checked'], ['closing_line', 'closing-line', 'value'],
-  ['bleed', 'bleed', 'checked'], ['title_page', 'title-page', 'checked'], ['contents', 'contents', 'checked'], ['page_turns', 'page-turns', 'value'], ['even_bottoms', 'even-bottoms', 'checked'],
+  ['bleed', 'bleed', 'checked'], ['title_page', 'title-page', 'checked'], ['author_line', 'author-line', 'value'], ['half_title', 'half-title', 'checked'], ['half_title_edition', 'half-title-edition', 'checked'], ['contents', 'contents', 'checked'], ['page_turns', 'page-turns', 'value'], ['even_bottoms', 'even-bottoms', 'checked'],
 ];
 function readSettings() {
   const pin = $('pin-pages').value.trim();
@@ -447,6 +450,7 @@ function showBook() {
   $('title').value = state.details.title;
   $('subtitle').value = state.details.subtitle;
   $('author').value = state.details.author;
+  for (const [key, id] of TITLE_PAGE_FIELDS) $(id).value = state.details[key] ?? '';
   $('pages-open').hidden = !state.hasBook;
   $('source-note').hidden = !(state.hasBook && state.source === 'story-tracker');
   set('source-note', 'This book came from RT Story Tracker. Change its words there, then open the new .rtbook file here to refresh it.');
@@ -906,7 +910,7 @@ function showSettingsError(result) {
 
 async function saveDetails() {
   const previous = state.build;
-  state = await window.rtPress.setDetails({ title: $('title').value, subtitle: $('subtitle').value, author: $('author').value });
+  state = await window.rtPress.setDetails({ title: $('title').value, subtitle: $('subtitle').value, author: $('author').value, ...Object.fromEntries(TITLE_PAGE_FIELDS.map(([key, id]) => [key, $(id).value])) });
   state.build = previous ? { ...previous, stale: true } : null;
   set('header-title', state.details.title);
   syncControls();
@@ -1077,7 +1081,7 @@ function wire() {
     const img = $(`page-${side}`);
     img.addEventListener('load', () => img.closest('.spread').style.setProperty('--page-ratio', String(img.naturalWidth / img.naturalHeight)));
   }
-  for (const id of ['title', 'subtitle', 'author']) $(id).addEventListener('change', saveDetails);
+  for (const id of ['title', 'subtitle', 'author', ...TITLE_PAGE_FIELDS.map(([, id]) => id)]) $(id).addEventListener('change', saveDetails);
   $('pages-open').addEventListener('click', () => run('book-pages'));
   for (const place of DRAWING_SLOTS) {
     $(place.chosen).addEventListener('change', () => drawingWanted(place));

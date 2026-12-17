@@ -43,7 +43,14 @@
           <p id="import-summary" class="hint">Choose a folder of Word (.docx) chapters, one file for each chapter, or open a whole book: an .rtbook, Word, Markdown or EPUB file.</p>
           <label>Title <input id="title" type="text" maxlength="200" autocomplete="off" /></label>
           <label>Subtitle <input id="subtitle" type="text" maxlength="200" autocomplete="off" /></label>
+          <label>Series <input id="series" type="text" maxlength="200" autocomplete="off" /></label>
           <label>Author <input id="author" type="text" maxlength="200" autocomplete="off" /></label>
+          <details id="title-more">
+            <summary>Book number, edition and editor</summary>
+            <label>Number in the series <input id="book-number" type="text" maxlength="200" autocomplete="off" /></label>
+            <label>Edition <input id="edition" type="text" maxlength="200" autocomplete="off" /></label>
+            <label>Edited by <input id="editor" type="text" maxlength="200" autocomplete="off" /></label>
+          </details>
           <details id="import-notes" hidden>
             <summary id="import-notes-summary">Notes from the import</summary>
             <ul id="import-notes-list"></ul>
@@ -217,6 +224,13 @@
           <details id="turns-settings" class="group">
             <summary>Pages, page turns and margins</summary>
             <label class="check"><input id="title-page" type="checkbox" /> Title page</label>
+            <label>Before the author’s name on it <select id="author-line">
+              <option value="none">Nothing</option>
+              <option value="by">By</option>
+              <option value="written-by">Written by:</option>
+            </select></label>
+            <label class="check"><input id="half-title" type="checkbox" /> A half title before it, with no author’s name</label>
+            <label class="check"><input id="half-title-edition" type="checkbox" /> The edition on the half title too</label>
             <label class="check"><input id="contents" type="checkbox" /> Contents page</label>
             <label>Page turns that split a sentence
               <select id="page-turns">

@@ -1163,5 +1163,17 @@
  "That theme’s panel colour can’t be read under every look, so it isn’t used.": "Die Bereichsfarbe dieses Designs ist nicht in jeder Optik lesbar, deshalb wird es nicht verwendet.",
  "That theme file sets no colour and no font.": "Diese Designdatei legt weder eine Farbe noch eine Schrift fest.",
  "Choose a colour or a font first.": "Wähle zuerst eine Farbe oder eine Schrift.",
- "That theme is no longer there.": "Dieses Design ist nicht mehr da."
+ "That theme is no longer there.": "Dieses Design ist nicht mehr da.",
+ "Series": "Reihe",
+ "Book number, edition and editor": "Bandnummer, Auflage und Herausgeber",
+ "Number in the series": "Nummer in der Reihe",
+ "Edited by": "Herausgegeben von",
+ "Before the author’s name on it": "Vor dem Autorennamen",
+ "By": "Von",
+ "Written by:": "Geschrieben von:",
+ "A half title before it, with no author’s name": "Ein Schmutztitel davor, ohne Autorennamen",
+ "The edition on the half title too": "Die Auflage auch auf dem Schmutztitel",
+ "the half title is on or off": "der Schmutztitel ist an oder aus",
+ "the edition on the half title is on or off": "die Auflage auf dem Schmutztitel ist an oder aus",
+ "what stands before the author’s name is “By”, “Written by:” or nothing": "vor dem Namen steht „Von“, „Geschrieben von:“ oder nichts"
 }
