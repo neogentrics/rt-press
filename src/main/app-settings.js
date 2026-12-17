@@ -47,7 +47,18 @@ const cleanExporting = (value = {}) => ({
 });
 const cleanProofing = (value = {}) => ({ spellcheck: value.spellcheck !== false, language: typeof value.language === 'string' && /^[a-zA-Z-]{2,15}$/.test(value.language) ? value.language : '' });
 
-const DEFAULTS = Object.freeze({ newBooks: NEW_BOOKS, importing: IMPORTING, exporting: EXPORTING, proofing: PROOFING, channel: 'stable', autoBackup: true, language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', colorSafe: false, brand: EMPTY, appLink: false, tutorial: Object.freeze({ state: 'new', step: 0 }) });
+// Pages the person has said every new book gets at the back: their Also By, their Stay Connected. One of each kind, and as many of
+// "another page" as have different titles.
+const BACK_PAGE_KINDS = ['preview', 'also-by', 'stay-connected', 'other'];
+function cleanBackPages(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .filter((page) => page && BACK_PAGE_KINDS.includes(page.kind) && typeof page.title === 'string' && typeof page.text === 'string' && page.text.length <= 20000)
+    .slice(0, 12)
+    .map((page) => ({ kind: page.kind, title: page.title.replace(/\s+/gu, ' ').trim().slice(0, 300), text: page.text }));
+}
+
+const DEFAULTS = Object.freeze({ backPages: Object.freeze([]), newBooks: NEW_BOOKS, importing: IMPORTING, exporting: EXPORTING, proofing: PROOFING, channel: 'stable', autoBackup: true, language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', colorSafe: false, brand: EMPTY, appLink: false, tutorial: Object.freeze({ state: 'new', step: 0 }) });
 
 function cleanTutorial(value) {
   const state = TUTORIAL_STATES.includes(value?.state) ? value.state : DEFAULTS.tutorial.state;
@@ -65,6 +76,7 @@ function cleanSettings(source = {}) {
     brand: cleanBrand(source.brand),
     appLink: source.appLink === true, // off until the person turns it on
     tutorial: cleanTutorial(source.tutorial),
+    backPages: cleanBackPages(source.backPages),
     newBooks: cleanNewBooks(source.newBooks ?? {}),
     importing: cleanImporting(source.importing ?? {}),
     exporting: cleanExporting(source.exporting ?? {}),
@@ -103,6 +115,8 @@ class AppSettings {
       if (key === 'tutorial' && TUTORIAL_STATES.includes(raw?.state)) next.tutorial = cleanTutorial(raw);
       // These come in part by part: what isn't named keeps what it had.
       if (['newBooks', 'importing', 'exporting', 'proofing'].includes(key) && raw && typeof raw === 'object') next[key] = { ...next[key], ...raw };
+      // The list of pages for new books comes whole.
+      if (key === 'backPages' && Array.isArray(raw)) next.backPages = raw;
       if (key === 'channel' && CHANNELS.includes(raw)) next.channel = raw;
       if (key === 'autoBackup' && typeof raw === 'boolean') next.autoBackup = raw;
     }
@@ -115,4 +129,4 @@ class AppSettings {
   }
 }
 
-module.exports = { AppSettings, DEFAULTS, LANGUAGE_CHOICES, TUTORIAL_STATES, cleanSettings };
+module.exports = { AppSettings, BACK_PAGE_KINDS, DEFAULTS, LANGUAGE_CHOICES, TUTORIAL_STATES, cleanSettings };

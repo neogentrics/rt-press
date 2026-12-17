@@ -328,6 +328,31 @@ async function preferencesInUse() {
     await window.click('#find-done');
     await gone(window, '#find');
 
+    // A page kept for new books is listed in Preferences, and can be taken off the list.
+    await command(window, 'pages');
+    await visible(window, '#pages');
+    await window.selectOption('#page-kind', 'also-by');
+    await window.click('#page-add');
+    await visible(window, '#page-editor');
+    await window.fill('#edit-title', 'Also by the kettle');
+    await window.fill('#edit-text', 'A second kettle.');
+    await window.click('#edit-save');
+    await gone(window, '#page-editor');
+    await window.click('.page-keep');
+    await until(async () => (await settings()).backPages.length === 1, 'the page is kept for new books');
+    await window.click('#pages-done');
+    await gone(window, '#pages');
+    await command(window, 'preferences');
+    await visible(window, '#preferences[open]');
+    await window.click('#prefs-tab-new-books');
+    await textIs(window, '#pref-back-pages', /Also by the kettle/);
+    assert.deepEqual((await measureContrast(app, window)).failures, [], 'the list of pages for new books meets WCAG AA');
+    assert.deepEqual(await unnamed(window), []);
+    await window.click('.pref-back-remove');
+    await until(async () => (await settings()).backPages.length === 0, 'and can be taken off the list');
+    await window.keyboard.press('Escape');
+    await gone(window, '#preferences');
+
     // Before it replaced anything it saved a backup copy, and that copy opens as a book of its own with the old words.
     await command(window, 'preferences');
     await window.click('#prefs-tab-files');
@@ -1040,7 +1065,7 @@ async function appLink() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,startInfo,closeBook,openRecent,newBook,storyTrackerHere,filesInfo,backupNow,restoreBackup,findText,replaceText,importChapters,openBookFile,openLockedBook,forgetLockedBook,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,exportEbook,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,chooseSaveFolder,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
+      'status,getState,startInfo,closeBook,openRecent,newBook,storyTrackerHere,filesInfo,backupNow,restoreBackup,findText,replaceText,importChapters,openBookFile,openLockedBook,forgetLockedBook,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,keepPageForNewBooks,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,exportEbook,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,chooseSaveFolder,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');

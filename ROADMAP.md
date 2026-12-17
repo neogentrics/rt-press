@@ -60,7 +60,7 @@ release's number is fixed when it ships, in the order the work is done, not by w
 
 1. **Bugs, always first.** Whoever finds one, it goes ahead of everything else and into the next release. Before each release,
    [the test list](docs/testing/press-test-plan.md) is run as far as it can be, on a made-up full-length book.
-2. **The KDP work:** ~~the hardcover case wrap~~ (1.7.0), saved back matter for new books, a left-hand title option, editions, the rest of art
+2. **The KDP work:** ~~the hardcover case wrap~~ (1.7.0), ~~saved back matter for new books~~ (1.8.0), a left-hand title option, editions, the rest of art
    on the page, the EPUB check, then Word and the other exports.
 3. **[Book tabs](#book-tabs)**, after the KDP work.
 4. **Themes and extras:** themed interiors, a publisher mark, cover presets, viewpoint markers, a Coming Soon page, the suite's
@@ -199,7 +199,7 @@ Asked for in the same test as the fixes in 1.3.0, and not in that release:
 |---|---|
 | Close book, and a start screen with recent books | Done, in 1.4.0 |
 | Saved author and book defaults (size, font), with the body text default settable to 13 or 14 pt | Done, in 1.5.0 |
-| Saved back matter for new books | Next, after 1.6.0 |
+| Saved back matter for new books | Done, in 1.8.0 |
 | An option to force the title onto a left-hand page | With the print formatting options |
 | The hardcover case wrap | See v1.4 below |
 | Right-to-left books | Not scheduled yet |
