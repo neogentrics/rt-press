@@ -149,7 +149,7 @@ test('everything bringing a book in can say is translated', () => {
   // What is made from parts is checked as it comes out.
   const made = [...said].filter((s) => !/X|^The book is not valid/.test(s));
   for (const what of ['EPUB file', 'Word (.docx) file', '.rtbook file']) made.push(`That ${what} is too large to read.`, `That ${what} is not there.`);
-  made.push('That is not an EPUB file.', 'That is not a Word (.docx) file.', 'That is not an .rtbook file.', 'The words on the page of “Spring” were left out: a part’s page holds its title.', 'The book’s language, ja, is not one RT Press sets yet. Choose the nearest under Book language.', 'The .rtbook file could not be deleted, and it holds your book unencrypted: delete it yourself (denied).', 'Since the book was brought in again, 3 of 120 pages changed: 4–6.', 'Pages before and now: 120 and 122.', 'Page 4 is now page 5.');
+  made.push('That is not an EPUB file.', 'That is not a Word (.docx) file.', 'That is not an .rtbook file.', 'The book’s language, ja, is not one RT Press sets yet. Choose the nearest under Book language.', 'The .rtbook file could not be deleted, and it holds your book unencrypted: delete it yourself (denied).', 'Since the book was brought in again, 3 of 120 pages changed: 4–6.', 'Pages before and now: 120 and 122.', 'Page 4 is now page 5.');
   assert.ok(made.length >= 30, `${made.length}: ${made.join(' | ')}`);
   covered([...new Set(made)], 'bringing a book in');
 });

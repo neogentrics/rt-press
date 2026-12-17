@@ -52,7 +52,7 @@ const DEFAULT_THEME = Object.freeze({
   endOnBlankEven: true,
 });
 
-const ROLE_ALIGNS = ['left', 'center', 'justify'];
+const ROLE_ALIGNS = ['left', 'center', 'justify', 'right'];
 const ROLE_FONTS = ['body', 'title', 'subtitle', 'ornament'];
 const FOLIO_PLACES = ['outside', 'center'];
 const TITLE_ALIGNS = ['center', 'left'];

@@ -6,12 +6,18 @@
 const { openZip } = require('./zip');
 const { all, attributesOf, childrenOf, parseXml } = require('./xml');
 const { DEFAULT_DOCUMENT_INDENT, inlinesOf, rawParagraphs } = require('./docx');
+const { matterKind } = require('./outline');
 
 const CHAPTER_LINE = /^(?:(?:chapter|capítulo|chapitre|kapitel)\s+[\p{L}\p{N}-]+|prologue|epilogue|prólogo|epílogo|prolog|epilog|épilogue)(?:\s*[:.\-–—].{0,80})?$/iu;
 const PART_LINE = /^(?:part|parte|partie|teil)\s+[\p{L}\p{N}-]+(?:\s*[:.\-–—].{0,80})?$/iu;
 // "Chapter One" typed on a line of its own above a chapter's heading. RT Press prints its own, so it isn't kept.
 const LABEL_LINE = /^(?:chapter|capítulo|chapitre|kapitel)\s+[\p{L}\p{N}-]+(?:\s+[\p{L}-]+)?[.:]?$/iu;
 const LABEL_STYLE = /^chapter\s*(?:label|number|num)$/i;
+const EPIGRAPH_STYLE = /epigraph|epígrafe|épigraphe|epigraf/i;
+const SOURCE_STYLE = /source|attribution|credit|author|citation|fuente|quelle/i;
+const epigraphRole = (name) => (SOURCE_STYLE.test(name) ? 'EpigraphSource' : 'Epigraph');
+// "Prologue" or "Epilogue", with a name of its own or without.
+const endOf = (text) => (text.length <= 100 && ['prologue', 'epilogue'].includes(matterKind(text)) ? matterKind(text) : null);
 const SCENE_LINE = /^(?:\*\s*\*\s*\*|\*{1,5}|#{1,3}|⁂|~+|•\s*•\s*•|◆\s*◇\s*◆|[-–—]\s*[-–—]\s*[-–—])$/u;
 
 const value = (node, name) => attributesOf(node)[`w:${name}`] ?? attributesOf(node)[name];
@@ -34,6 +40,7 @@ function styleRoles(xml) {
     if (style.name === 'title') return 'title';
     if (style.name === 'subtitle') return 'subtitle';
     if (LABEL_STYLE.test(style.name)) return 'label';
+    if (EPIGRAPH_STYLE.test(style.name)) return { epigraph: epigraphRole(style.name) };
     if (style.level && style.level <= 6) return { heading: style.level };
     return roleOf(style.base, depth + 1);
   };
@@ -68,9 +75,21 @@ function readWordBook(file) {
 
   const pieces = [{ level: 0, title: '', blocks: [] }];
   const worded = paragraphs.filter((p) => p.text.trim());
+  let taken = null; // a heading already read, with the label above it
   for (const [place, p] of worded.entries()) {
+    if (p === taken) continue;
     const text = p.text.trim();
     const next = worded[place + 1];
+    // "Prologue" or "Epilogue" in the label style is the name of a page, not a label to drop: the heading under it, if there is
+    // one, is that page's own title. A plain line that is only the word, over a heading, is the same.
+    const end = styled && !headingOf(p) ? endOf(text) : null;
+    const heads = next && headingOf(next) ? headingOf(next) : null;
+    if (end && (roles.get(p.style) === 'label' || (heads && /^\S+$/u.test(text)))) {
+      const under = heads && !matterKind(next.text) ? next.text.trim().replace(/\s+/g, ' ') : '';
+      pieces.push({ level: heads ?? 1, title: text.replace(/\s+/g, ' '), kind: end, ...(under ? { subtitle: under } : {}), blocks: [] });
+      if (under) taken = next;
+      continue;
+    }
     if (styled && !headingOf(p) && next && headingOf(next) && (roles.get(p.style) === 'label' || LABEL_LINE.test(text))) continue;
     const role = roles.get(p.style) ?? (p.style === 'Title' ? 'title' : p.style === 'Subtitle' ? 'subtitle' : null);
     if (role === 'title') {
@@ -88,7 +107,13 @@ function readWordBook(file) {
       continue;
     }
     const blocks = pieces.at(-1).blocks;
+    const epigraph = roles.get(p.style)?.epigraph ?? (!roles.has(p.style) && EPIGRAPH_STYLE.test(p.style) ? epigraphRole(p.style) : null);
     if (SCENE_LINE.test(text)) blocks.push({ type: 'horizontalRule' });
+    else if (epigraph) {
+      // An epigraph is set in italic as a whole, so one typed all in italic is not turned upright again.
+      const italic = p.segs.every(([words, it]) => it || !words.trim());
+      blocks.push({ type: 'paragraph', attrs: { role: epigraph }, content: inlinesOf(italic ? p.segs.map(([words, , bold]) => [words, false, bold]) : p.segs) });
+    }
     else if (p.indent >= DEFAULT_DOCUMENT_INDENT) {
       // Italics are dropped inside an in-story document: the theme sets the whole document in italic.
       const paragraph = { type: 'paragraph', content: inlinesOf(p.segs.map(([words, , bold]) => [words, false, bold])) };

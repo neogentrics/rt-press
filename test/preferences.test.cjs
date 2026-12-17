@@ -52,9 +52,9 @@ test('with the switch off, the choices for new books do nothing but the authorâ€
   assert.equal(state.details.author, '');
 });
 
-test('a name the book came with is not replaced by the one in Preferences', () => {
+test('an empty Author box takes the name in Preferences, whatever name the file gives', () => {
   const state = session({ newBooks: { author: 'A. Pen Name' } }).openFile(file('named.md', '---\nauthor: B. Other\n---\n# One\n\nWords.\n'));
-  assert.equal(state.details.author, 'B. Other');
+  assert.equal(state.details.author, 'A. Pen Name');
 });
 
 test('Preferences can leave empty chapters out of an import, and says which', () => {

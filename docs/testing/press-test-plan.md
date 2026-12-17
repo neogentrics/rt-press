@@ -1,6 +1,6 @@
 # RT Press: test list
 
-For testing RT Press with a real manuscript, on the author's own computer. **Written against RT Press 1.8.0** (16 December 2026).
+For testing RT Press with a real manuscript, on the author's own computer. **Written against RT Press 1.8.0** (17 December 2026).
 
 ## Before you start
 
@@ -49,6 +49,9 @@ For testing RT Press with a real manuscript, on the author's own computer. **Wri
 | 3.7 | Add an epigraph under a chapter title | It is under the title, with its source | |
 | 3.8 | Add Acknowledgements, Also By, and A Preview of the Next Book | Each is at the back, with the text you typed and nothing filled in from another book | |
 | 3.12 | Write an Also By page, choose "Use in new books" on it, then import another book | The new book has that page at the back, the notes from the import say so, and the first book is unchanged | |
+| 3.13 | Import a Word file whose Author property is set, with the Author name in Preferences empty | The Author box is empty, and no name is on the title page or in the file name offered for the PDF | |
+| 3.14 | Import a Word file with "Epilogue" in a chapter-label style above a Heading 3 title | The Epilogue is a page of its own with that title under it, and is in the Book tab’s list | |
+| 3.15 | Import a Word file with a caption and an Epigraph-style paragraph under a Part’s heading, and an Epigraph-style paragraph under a chapter’s | Both are on the Part’s page; the chapter’s epigraph is in italic and the large first letter is on the text after it | |
 | 3.9 | Add a "Now Available" or "Coming Soon" page as its own kind of page | It is offered by name | Missing |
 | 3.10 | Add a picture page, to the edge and then inside the margins | The picture is whole, on the side of the spread you chose | |
 | 3.11 | Give each Part its own full-page picture from the Part itself | The picture belongs to the Part and moves with it | Missing |

@@ -8,11 +8,24 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
-## 1.8.0 (16 December 2026)
+## 1.8.0 (17 December 2026)
 
 - **Your back matter, in every new book.** Write your *Also By* or *Stay Connected* once, then choose *Use in new books* on it in
   File, Pages and Their Order. Each new book you bring in gets those pages at the back, unless it has its own. Preferences, New books
   lists them and takes them off again. A book you already have isn't touched.
+
+## 1.7.1 (16 December 2026)
+
+- **The Author box is the only source of the author’s name.** A name in a file’s properties, in Markdown front matter or in an RT Story
+  Tracker file is never put in it. An empty box takes the name in Preferences. A name an older version took from a file comes off when
+  that book is brought in again, unless you typed it here.
+- **A Prologue or Epilogue keeps its page** when Word has the word in a label style above the page’s own title.
+- **A Part’s page keeps its words.** A caption or an epigraph under the Part’s heading is printed on its page.
+- **Epigraphs are set as epigraphs.** Paragraphs in Word’s Epigraph style are centred in italic, and the large first letter goes to the text
+  after them.
+- **The Book tab lists the book’s shape**: Parts with their chapters under them, and the Prologue and Epilogue.
+- A new book whose file had a contents list of its own gets the contents page switched on.
+- *Import from RT Story Tracker* says how to do it today: *Export for RT Press*, in Story Tracker 3.16.1 and newer.
 
 ## 1.7.0 (16 December 2026)
 

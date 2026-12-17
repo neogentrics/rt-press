@@ -52,7 +52,7 @@ async function bookFiles() {
     choose(markdown);
     await window.click('#open-empty');
     await window.waitForSelector('#chapters li');
-    assert.deepEqual([await window.locator('#chapters li').count(), await window.inputValue('#title'), await window.inputValue('#author')], [8, 'The Lantern Road', 'A. Practice']);
+    assert.deepEqual([await window.locator('#chapters li').count(), await window.inputValue('#title'), await window.inputValue('#author')], [8, 'The Lantern Road', ''], 'the name in the file does not fill the Author box');
     await window.evaluate(() => { document.getElementById('import-notes').open = true; });
     assert.match(await window.textContent('#import-notes-list'), /Links are not printed/);
     await rebuild();
@@ -329,7 +329,7 @@ async function preferencesInUse() {
     await gone(window, '#find');
 
     // A page kept for new books is listed in Preferences, and can be taken off the list.
-    await command(window, 'pages');
+    await command(window, 'book-pages');
     await visible(window, '#pages');
     await window.selectOption('#page-kind', 'also-by');
     await window.click('#page-add');

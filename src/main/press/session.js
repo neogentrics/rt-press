@@ -27,6 +27,7 @@ const { BACK_PAGE_KINDS } = require('../app-settings');
 const { PAPER_NAMES, choices, limitsFor, validateSettings, withDefaultSettings } = require('./settings');
 
 const SHOWN_ISSUES = 25;
+const sameName = (a, b) => Boolean(a) && Boolean(b) && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 const noted = (report, message) => ({ ...report, warnings: [...(report?.warnings ?? []), message], warningCount: (report?.warningCount ?? 0) + 1 });
 
 // Where a drawing can go: the setting that takes it, its name's, and the setting that puts it to use.
@@ -128,6 +129,8 @@ class Session {
       hasBook: chapters.length > 0,
       details: this.details,
       chapters,
+      // The book as the Book tab lists it: its parts, the chapters under them, and a prologue and an epilogue.
+      contents: (this.book?.sections ?? []).filter((s) => s.type === 'part' || s.type === 'chapter' || (s.type === 'matter' && ['prologue', 'epilogue'].includes(s.kind))).map((s) => ({ id: s.id, type: s.type === 'matter' ? s.kind : s.type, title: [s.title, s.subtitle].filter(Boolean).join(': '), words: s.document ? countWords(textOfNode(s.document)) : 0 })),
       emptyChapters: bookPages.emptyChapters(this.book).map((s) => s.title),
       words: chapters.reduce((n, c) => n + c.words, 0),
       report: this.report,
@@ -222,11 +225,12 @@ class Session {
       language: read.language,
       cover: read.cover,
       layout: read.layout,
+      listed: read.listed,
+      fileAuthor: read.fileAuthor,
       confirmed,
       report: {
         folder: name,
         files: 1,
-        ...(read.fileAuthor ? { fileAuthor: read.fileAuthor } : {}),
         warnings: read.warnings.slice(0, SHOWN_ISSUES),
         warningCount: read.warnings.length,
         quoteIssues: read.quoteIssues.reduce((n, q) => n + q.count, 0),
@@ -295,7 +299,7 @@ class Session {
     return { kind: page.kind, title: page.title, text: page.text };
   }
 
-  takeBook({ book, details, language = null, cover = null, layout = null, report, confirmed }) {
+  takeBook({ book, details, language = null, cover = null, layout = null, listed = false, fileAuthor = '', report, confirmed }) {
     const same = sameBook(this.book, book);
     if (!confirmed && this.hasBook) {
       if (same && this.book.edited) return { confirm: 'corrections' };
@@ -317,6 +321,8 @@ class Session {
         else report = noted(report, 'The choices for new books in Preferences aren’t ones RT Press can use together, so they were not applied. Look at Preferences, then New books.');
       }
     }
+    // A new book that had a contents list of its own gets the contents page, in place of the list that was left out.
+    if (listed && !same) settings = this.withChoices(settings, { contents: true }) ?? settings;
     // The layout a book arrives with is for a book that is new here. The same book again keeps what was chosen in Press.
     if (layout && !same) {
       const theme = layout.book_theme ? this.themes.get(layout.book_theme) : null;
@@ -349,12 +355,17 @@ class Session {
     }
     if (!same) ({ book: next, report } = this.withSavedPages(next, report, prefs.backPages, settings.language));
     // What was typed here stays with the same book, and what was typed before the first book came in stays too. Another book
-    // has its own title; its author's name is the one in its file, or where it has none, the name that was here.
+    // has its own title, and takes nothing from the one that was here: not its author's name either.
     const another = this.hasBook && !same;
-    const typed = another ? { title: '', subtitle: '', author: '' } : this.details;
-    this.details = { title: typed.title || details.title || '', subtitle: typed.subtitle || details.subtitle || '', author: typed.author || details.author || (another ? this.details.author : '') };
-    // The name Preferences gives for new books, where the book and the person have given none.
-    if (!same && !this.details.author && prefs.newBooks?.author) this.details.author = prefs.newBooks.author;
+    const typed = another ? { title: '', subtitle: '', author: '' } : { ...this.details };
+    // Versions before 1.3.0 filled in the name from the file's properties. The same book again drops that name, unless it was
+    // typed or chosen here.
+    if (same && sameName(typed.author, fileAuthor) && typed.author !== this.store.get('author_chosen', null)) {
+      typed.author = '';
+      report = noted(report, 'The author’s name was taken off, because it had come from the file’s properties. Type the name the book is by in the Author box.');
+    }
+    // An empty Author box takes the name in Preferences, and never one from a file.
+    this.details = { title: typed.title || details.title || '', subtitle: typed.subtitle || details.subtitle || '', author: typed.author || prefs.newBooks?.author || '' };
     // A book that came with its own title page switches keeps them as they are set.
     this.book = bookPages.followSwitches(next, settings);
     this.settings = settings;
@@ -386,6 +397,7 @@ class Session {
   setDetails({ title, subtitle, author }) {
     this.forgetDraft();
     const line = (value) => String(value ?? '').slice(0, 200);
+    if (line(author) !== this.details.author) this.store.set('author_chosen', line(author));
     this.details = { title: line(title), subtitle: line(subtitle), author: line(author) };
     this.store.set('details', this.details);
     return this.state();

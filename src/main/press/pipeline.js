@@ -33,6 +33,14 @@ function titlePageDocument(book, details) {
   return { type: 'doc', content: [line('Title', details.title || book.title || 'Untitled'), ...(details.subtitle ? [line('Subtitle', details.subtitle)] : []), ...(details.author ? [line('Author', details.author)] : [])] };
 }
 
+// A page from RT Story Tracker that names the author, with the name from the Author box. With the box empty it names nobody.
+function inAuthorsName(section, details) {
+  if (!section.byAuthor || !details.author) return section;
+  if (section.byAuthor === 'title') return { ...section, title: `${section.title} ${details.author}` };
+  const lines = [`Copyright © ${section.byAuthor} ${details.author}`, 'All rights reserved.'].map((text) => ({ type: 'paragraph', content: [{ type: 'text', text }] }));
+  return { ...section, document: { ...section.document, content: [...lines, ...section.document.content] } };
+}
+
 // The book as it is set: the author's pages in their order, with the title page and the contents page filled in, or put at the
 // front if the choices ask for one the book doesn't hold; in the book's language, with its straight quotes curled for it.
 function withFrontMatter(book, settings, details) {
@@ -42,6 +50,9 @@ function withFrontMatter(book, settings, details) {
   const ours = new Set(BOOK_LANGUAGES.map((l) => l.contents));
   const sections = book.sections
     .filter((s) => !(s.generated && !wanted[s.kind]))
+    // A copyright page that would hold only the author's name is not printed while there is no name.
+    .filter((s) => !(s.byAuthor && !details.author && !s.document.content.length))
+    .map((s) => inAuthorsName(s, details))
     .map((s) => (s.generated && s.kind === 'title-page' ? { ...s, document: titlePageDocument(book, details) } : s))
     .map((s) => (s.generated && s.kind === 'contents' && ours.has(s.title) ? { ...s, title: bookLanguage(language).contents } : s));
   const front = [];

@@ -4,8 +4,6 @@ Quit without saving the page you are editing?	¿Salir sin guardar la página que
 It has changes that aren’t saved yet. Everything else is saved already.	Tiene cambios que aún no se han guardado. Todo lo demás ya está guardado.	Elle contient des changements non enregistrés. Tout le reste est déjà enregistré.	Sie hat Änderungen, die noch nicht gespeichert sind. Alles andere ist schon gespeichert.
 Keep editing	Seguir editando	Continuer à modifier	Weiter bearbeiten
 Quit without saving	Salir sin guardar	Quitter sans enregistrer	Beenden ohne Speichern
-The file’s properties name this person as its author. It isn’t used unless you say so:	Las propiedades del archivo nombran a esta persona como autora. No se usa a menos que lo digas:	Les propriétés du fichier donnent cette personne comme auteur. Le nom n’est utilisé que si vous le dites :	Die Dateieigenschaften nennen diese Person als Autor. Der Name wird nur verwendet, wenn du es sagst:
-Use this name	Usar este nombre	Utiliser ce nom	Diesen Namen verwenden
 Which headings are your chapters?	¿Qué encabezados son tus capítulos?	Quels titres sont vos chapitres ?	Welche Überschriften sind deine Kapitel?
 This file has two sizes of heading that could be the chapters. Headings above the ones you choose become Parts.	Este archivo tiene dos niveles de encabezado que podrían ser los capítulos. Los encabezados por encima de los que elijas pasan a ser partes.	Ce fichier a deux niveaux de titre qui pourraient être les chapitres. Les titres au-dessus de ceux que vous choisissez deviennent des parties.	Diese Datei hat zwei Überschriftenebenen, die die Kapitel sein könnten. Überschriften über den gewählten werden zu Teilen.
 Heading {0}	Encabezado {0}	Titre {0}	Überschrift {0}

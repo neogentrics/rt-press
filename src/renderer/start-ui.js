@@ -26,8 +26,8 @@ export async function openStoryTracker(run) {
     children: [
       h('h2', { id: 'tracker-title' }, 'Import from RT Story Tracker'),
       installed
-        ? [h('p', null, 'Open RT Story Tracker, choose your book there and click Send to RT Press. RT Press asks before it opens what arrives.'),
-          h('p', { class: 'hint' }, 'Send to RT Press and Export for RT Press come with RT Story Tracker 3.17. If yours doesn’t show them yet, update it first.')]
+        ? [h('p', null, 'In RT Story Tracker, open your book and choose File, This Project, Export for RT Press. Then open the file it saves, here.'),
+          h('p', { class: 'hint' }, 'Export for RT Press comes with RT Story Tracker 3.16.1 and newer. If yours doesn’t show it, update it first.')]
         : h('p', null, 'RT Story Tracker isn’t installed on this computer. If you have a book file it exported for RT Press, you can open that. A file locked with a password works too.'),
       h('div', { class: 'actions stack' }, open, file, cancel),
     ],
