@@ -58,7 +58,7 @@ test('an .rtbook comes in read-only, its file is deleted once the book is safe, 
   const state = s.openFile(file);
   assert.equal(state.error, undefined, state.error);
   assert.deepEqual([state.removed, fs.existsSync(file), state.refreshed, state.source], [true, false, false, 'story-tracker']);
-  assert.deepEqual([state.details.title, state.details.author, state.chapters.length], ['The Lantern Road', 'A. Practice', 8]);
+  assert.deepEqual([state.details.title, state.details.author, state.chapters.length], ['The Lantern Road', '', 8]);
   assert.deepEqual(kinds(state).slice(0, 3), ['title-page', 'copyright', 'dedication']);
   const chapter = state.pages.find((p) => p.type === 'chapter');
   assert.equal(chapter.editable, false);
@@ -210,13 +210,14 @@ test('a book moved to another folder, or saved there after revising, is still th
   assert.equal(rewritten.refreshed, true);
 });
 
-test('another book brings its own author; one without an author keeps the name that was there', () => {
+test('no file fills the Author box, and another book takes no name from the one that was here', () => {
   const s = session();
   s.openFile(markdown('x.md', `---\nauthor: First Writer\n---\n${story('ferryman')}`));
   let next = s.openFile(markdown('y.md', `---\nauthor: Second Writer\n---\n${story('lighthouse keeper')}`), { confirmed: true });
-  assert.equal(next.details.author, 'Second Writer');
+  assert.equal(next.details.author, '');
+  s.setDetails({ ...next.details, author: 'Typed Here' });
   next = s.openFile(markdown('z.md', story('baker')), { confirmed: true });
-  assert.equal(next.details.author, 'Second Writer');
+  assert.equal(next.details.author, '');
   const fresh = session();
   fresh.setDetails({ title: '', author: 'Typed First' });
   assert.equal(fresh.openFile(markdown('x.md', `---\nauthor: In The File\n---\n${story('ferryman')}`)).details.author, 'Typed First', 'what was typed before any book is kept');

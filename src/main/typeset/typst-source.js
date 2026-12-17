@@ -278,7 +278,7 @@ function roleLook(theme, name, fonts, map) {
 }
 
 function lookCode(look) {
-  const align = { left: 'left', center: 'center', justify: 'left' }[look.align];
+  const align = { left: 'left', center: 'center', right: 'right', justify: 'left' }[look.align];
   return `(align: ${align}, justify: ${look.align === 'justify'}, size: ${pt(look.size)}, font: ${look.font}, italic: ${look.italic}, fill: ${color(look.color)}, before: ${pt(look.before)}, after: ${pt(look.after)}, indent: ${inch(look.indent)}, tracking: ${pt(look.tracking)}, pitch: ${pt(look.pitch)}${look.sticky ? ', sticky: true' : ''})`;
 }
 
@@ -428,7 +428,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   };
   const roleFont = (name) => ({ job: lookSpec(theme, name)?.font ?? 'body', italic: lookSpec(theme, name)?.italic ?? false });
   // The role a paragraph is set by: its own, or the look its kind of page gives plain paragraphs.
-  const roleName = (node, section) => node.attrs?.role ?? (section.type === 'matter' && theme.matterLooks?.[section.kind] ? `matter:${section.kind}` : null);
+  const roleName = (node, section) => node.attrs?.role ?? (section.type === 'matter' && theme.matterLooks?.[section.kind] ? `matter:${section.kind}` : section.type === 'part' && theme.roles?.PartText ? 'PartText' : null);
   // Whether the book has a contents page, which lists the titles in the body font.
   const hasContents = book.sections.some((x) => x.kind === 'contents');
   // --- paragraphs ---
@@ -653,6 +653,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
       if (section.subtitle) parts.push({ ...subtitleLine(section.subtitle), align: 'center' });
       lines.push(marker(section, section.title), heading(1, section.title), stack(parts, { before: theme.part.space_before_pt, after: theme.part.space_after_pt, where: section.title, wholeLines: false }));
       if (theme.part.caption) lines.push(`#styled(${captionLook})[${run(theme.part.caption)}]`);
+      if (section.document?.content.length) lines.push(`#v(${pt(2 * bodyPitch)})`, body(section, { dropCap: false }));
       lines.push(markEnd(section));
       // After the mark: the drawing fills what is left of the page, and nothing must follow it onto another.
       const art = partArt(section.title || section.id);

@@ -70,7 +70,7 @@ function levels(pieces, bookTitle, told = null) {
   // A heading reads as a part's if it says it is one, or has no words of its own and the next heading is a lower one. The
   // level holds parts when most of its headings (front and back matter aside) read that way. One that doesn't, such as a
   // closing word after the last part, is then a chapter of its own.
-  const isPart = (p, i) => PART_TITLE.test(p.title) || (!hasWords(p) && pieces[i + 1]?.level === lower);
+  const isPart = (p, i) => PART_TITLE.test(p.title) || (p.blocks.every((b) => b.type === 'horizontalRule' || /^Epigraph/.test(b.attrs?.role ?? '')) && pieces[i + 1]?.level === lower);
   const uppers = pieces.map((p, i) => ({ p, i })).filter(({ p }) => p !== title && p.level === upper && !matterKind(p.title));
   const partLike = uppers.filter(({ p, i }) => isPart(p, i));
   const holdsParts = partLike.length > 0 && partLike.length * 2 > uppers.length && (count(lower) > partLike.length || partLike.every(({ p }) => PART_TITLE.test(p.title)));
@@ -92,6 +92,7 @@ const subheading = (text) => ({ type: 'paragraph', attrs: { role: 'Subheading' }
 function sectionsFrom(pieces, { bookTitle = '', makeId = () => crypto.randomUUID(), chapterLevel = null } = {}) {
   const warnings = [];
   const found = pieces.filter((p) => p.title || hasWords(p));
+  let listed = false; // the file had a contents list of its own
   const { title, part, chapter, parts = new Set(), unsure = null } = levels(found, bookTitle, chapterLevel);
   // Where the story's own headings begin and end: a lower heading outside them is a page of front or back matter.
   const story = found.flatMap((p, i) => (p !== title && p.level === chapter && !parts.has(p) && !matterKind(p.title) ? [i] : []));
@@ -120,13 +121,13 @@ function sectionsFrom(pieces, { bookTitle = '', makeId = () => crypto.randomUUID
       continue;
     }
     if (part !== null && parts.has(piece)) {
-      sections.push({ type: 'part', id: idFor(piece.title), title: piece.title.trim() });
-      if (hasWords(piece)) warnings.push(`The words on the page of “${piece.title}” were left out: a part’s page holds its title.`);
+      // What stands under a part's heading (a caption, an epigraph) is printed on the part's page.
+      sections.push({ type: 'part', id: idFor(piece.title), title: piece.title.trim(), ...(hasWords(piece) ? { document: documentOf(piece.blocks) } : {}) });
       last = null;
       continue;
     }
     const outside = place < firstStory || place > lastStory;
-    const ownPage = matterKind(piece.title) ? outside : (place < firstStory || (place > lastStory && last?.type === 'matter')) && piece.level <= lastLevel;
+    const ownPage = piece.kind ? true : matterKind(piece.title) ? outside : (place < firstStory || (place > lastStory && last?.type === 'matter')) && piece.level <= lastLevel;
     if (piece.level > chapter && last && !ownPage) {
       // A heading inside a chapter stays inside it.
       last.document.content.push(subheading(piece.title), ...piece.blocks);
@@ -136,10 +137,11 @@ function sectionsFrom(pieces, { bookTitle = '', makeId = () => crypto.randomUUID
     const kind = matterKind(piece.title) ?? (piece.level > chapter && ownPage ? 'other' : null);
     if (kind === 'contents') {
       warnings.push('The file’s own contents list was left out: RT Press makes one.');
+      listed = true;
       last = null;
       continue;
     }
-    if (kind) last = { type: 'matter', id: idFor(piece.title), kind, placement: 'front', title: ['copyright', 'dedication'].includes(kind) ? '' : piece.title.trim(), document: documentOf(piece.blocks), ...(['copyright', 'dedication'].includes(kind) ? { folio: false } : {}) };
+    if (kind) last = { type: 'matter', id: idFor(piece.title), kind, placement: 'front', title: ['copyright', 'dedication'].includes(kind) ? '' : piece.title.trim(), ...(piece.subtitle ? { subtitle: piece.subtitle } : {}), document: documentOf(piece.blocks), ...(['copyright', 'dedication'].includes(kind) ? { folio: false } : {}) };
     else last = { type: 'chapter', id: idFor(piece.title), title: piece.title.replace(CHAPTER_PREFIX, '').trim() || piece.title.trim(), document: documentOf(piece.blocks) };
     sections.push(last);
   }
@@ -164,7 +166,7 @@ function sectionsFrom(pieces, { bookTitle = '', makeId = () => crypto.randomUUID
   sections.forEach((s, i) => {
     if (s.type === 'matter') s.placement = s.kind === 'prologue' || first < 0 || i < first ? 'front' : 'back';
   });
-  return { sections, title: title?.title.trim() ?? '', warnings, levels: unsure };
+  return { sections, title: title?.title.trim() ?? '', warnings, levels: unsure, listed };
 }
 
 module.exports = { matterKind, sectionsFrom };

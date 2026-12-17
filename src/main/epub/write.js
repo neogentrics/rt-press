@@ -46,6 +46,10 @@ h1 + p, h2 + p, .subtitle + p, .scene + p, blockquote + p, blockquote p:first-ch
 blockquote { margin: 1em 1.5em; }
 blockquote.document { font-style: italic; }
 blockquote.document em { font-style: normal; }
+.role-epigraph { text-align: center; text-indent: 0; font-style: italic; margin-bottom: 1em; }
+.role-epigraphsource { text-align: right; text-indent: 0; margin-bottom: 1.5em; }
+.part p { text-align: center; text-indent: 0; }
+.part p.role-epigraphsource { text-align: right; }
 .role-closing { text-align: center; text-indent: 0; margin-top: 1.5em; }
 .role-title { text-align: center; text-indent: 0; font-size: 1.8em; margin: 3em 0 0.6em; }
 .role-subtitle { text-align: center; text-indent: 0; font-size: 1.2em; font-style: italic; margin: 0 0 1.5em; }
@@ -135,7 +139,7 @@ function buildEpub({ book, details = {}, images = {}, cover = null, sceneBreak =
     let body;
     let label = section.title;
     if (section.type === 'part') {
-      body = `<section class="part" epub:type="part">\n${heading(1)}\n</section>`;
+      body = `<section class="part" epub:type="part">\n${[heading(1), blocks(section.document, sceneBreak)].filter(Boolean).join('\n')}\n</section>`;
     } else if (section.type === 'art') {
       const picture = images[section.id];
       if (!picture?.data) throw new Error(`The picture for “${section.title || section.image?.name}” is missing.`);

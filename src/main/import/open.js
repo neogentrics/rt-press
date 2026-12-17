@@ -53,7 +53,10 @@ function openBookFile(file, { year = new Date().getFullYear(), bytes = null, cha
     const read = readRtBook(bytes ?? file, { year });
     found = {
       sections: read.sections,
-      details: { title: read.title, subtitle: read.details.subtitle ?? '', author: read.details.author ?? '' },
+      // Who a file says wrote it never fills the Author box. It is carried only so that a name an older version took from it
+      // can be known again, and taken off.
+      details: { title: read.title, subtitle: read.details.subtitle ?? '', author: '' },
+      fileAuthor: String(read.details.author ?? '').slice(0, 200),
       language: read.language,
       cover: read.cover,
       layout: read.layout,
@@ -69,12 +72,13 @@ function openBookFile(file, { year = new Date().getFullYear(), bytes = null, cha
     if (!made.sections.some((s) => s.type === 'chapter' && s.document.content.length)) throw new Error('That file has no words to make a book of.');
     found = {
       sections: made.sections,
-      details: { title: title || made.title || stem, subtitle: read.details.subtitle ?? '', author: read.details.author ?? '' },
+      details: { title: title || made.title || stem, subtitle: read.details.subtitle ?? '', author: '' },
       language: read.details.language,
       cover: null,
       warnings: [...read.warnings, ...made.warnings],
       levels: chapterLevel ? null : made.levels,
-      fileAuthor: String(read.details.fileAuthor ?? '').slice(0, 200),
+      listed: made.listed,
+      fileAuthor: String(read.details.fileAuthor || read.details.author || '').slice(0, 200),
       source: { type: 'files', from: kind, key: `${kind}:${name.toLowerCase()}`, name },
       id: `file-${hash(name)}`,
     };
@@ -85,7 +89,7 @@ function openBookFile(file, { year = new Date().getFullYear(), bytes = null, cha
   book.source = found.source;
   const problems = validateBook(book);
   if (problems.length) throw new Error(`The book is not valid: ${problems.map((p) => `${p.path} ${p.message}`).join('; ')}`);
-  return { book, details: found.details, language, cover: found.cover, layout: found.layout ?? null, sealed: Boolean(bytes), levels: found.levels ?? null, fileAuthor: found.fileAuthor ?? '', warnings: found.warnings, quoteIssues: quoteIssues(book.sections), kind };
+  return { book, details: found.details, language, cover: found.cover, layout: found.layout ?? null, sealed: Boolean(bytes), levels: found.levels ?? null, fileAuthor: found.fileAuthor ?? '', listed: Boolean(found.listed), warnings: found.warnings, quoteIssues: quoteIssues(book.sections), kind };
 }
 
 module.exports = { KINDS, openBookFile };
