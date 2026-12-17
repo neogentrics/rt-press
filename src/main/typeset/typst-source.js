@@ -532,6 +532,10 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
         }
         lines.push(`#block(inset: (left: ${inch(theme.document.indent_in)}, right: ${inch(theme.document.indent_in)}), above: ${pt(above)}, below: ${pt(below)}, {\n  set text(style: ${italic ? '"italic"' : '"normal"'})\n  set par(justify: false, first-line-indent: 0pt)\n${inner}\n})`);
         first = false;
+      } else if (block.attrs?.role === 'TitleRule' || block.attrs?.role === 'TitleFoot') {
+        // What follows stands at the foot of the page, under a short rule or under nothing.
+        lines.push(block.attrs.role === 'TitleRule' ? `#v(1fr)\n#align(center, line(length: 30%, stroke: 0.6pt))` : '#v(1fr)');
+        first = true;
       } else if (roleOf(roleName(block, section))) {
         lines.push(paragraph(block, first, section));
         first = true;

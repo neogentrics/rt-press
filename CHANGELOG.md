@@ -8,6 +8,16 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 1.9.0 (17 December 2026)
+
+- **Series, book number, edition and editor on the title page.** New boxes on the Book tab. An empty one leaves no gap. With any of them
+  filled in, the author’s name stands at the foot of the page, under a rule.
+- **Two title pages, if you want them.** Interior has a switch for a half title before the full one: title, subtitle and series, with no
+  author’s name, and the edition if you like.
+- **Choose what stands before the author’s name**: *By*, *Written by:* or nothing. A new book starts with *By*; a book you already have
+  keeps the title page it had.
+- An RT Story Tracker file’s edition fills the Edition box, and so will its series name and number once Story Tracker sends them.
+
 ## 1.8.0 (17 December 2026)
 
 - **Your back matter, in every new book.** Write your *Also By* or *Stay Connected* once, then choose *Use in new books* on it in

@@ -1,6 +1,6 @@
 # RT Press: test list
 
-For testing RT Press with a real manuscript, on the author's own computer. **Written against RT Press 1.8.0** (17 December 2026).
+For testing RT Press with a real manuscript, on the author's own computer. **Written against RT Press 1.9.0** (17 December 2026).
 
 ## Before you start
 
@@ -9,7 +9,7 @@ For testing RT Press with a real manuscript, on the author's own computer. **Wri
   happened in your own words ("a chapter title was cut off on a left-hand page"). A screenshot of a page of the book counts as text.
 - Work on a **copy** of the manuscript, and save Press's files into a new folder.
 - Write down: app version (Help, About), Windows version, the file type imported, the trim size, roughly how many pages.
-- Mark each row **Pass**, **Fail** or **Missing**. Rows already marked **Missing** are not built yet in 1.8.0: skip them until a
+- Mark each row **Pass**, **Fail** or **Missing**. Rows already marked **Missing** are not built yet in 1.9.0: skip them until a
   release says they are in.
 
 ## 1. Install and open
@@ -90,6 +90,8 @@ Build with File, Build the Interior (Ctrl+Enter), then look at the pages.
 | 4.26 | Page numbers on blank pages, on and off | They follow the switch | |
 | 4.27 | Page through for lines that start with a dash, words split over a page turn, sentences split over a page turn | None of the first two. Split sentences are repaired or listed with the reason | |
 | 4.28 | Look at the bottoms of facing pages | Full pages end on the same line, or the checks say which don't | |
+| 4.29 | Fill in Series, Number in the series, Edition and Edited by, choose "Written by:" and build | The title page has them in that order, with a rule and the author and editor at the foot; a box left empty leaves no gap | |
+| 4.30 | Switch on the half title and build | A first page with the title, subtitle and series and no author’s name, then the full title page | |
 
 ## 5. Preview
 

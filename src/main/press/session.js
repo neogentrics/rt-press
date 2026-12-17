@@ -27,6 +27,8 @@ const { BACK_PAGE_KINDS } = require('../app-settings');
 const { PAPER_NAMES, choices, limitsFor, validateSettings, withDefaultSettings } = require('./settings');
 
 const SHOWN_ISSUES = 25;
+// The lines of the title pages besides the title, the subtitle and the author. One that is empty is not kept at all.
+const TITLE_PAGE_FIELDS = ['series', 'book_number', 'edition', 'editor'];
 const sameName = (a, b) => Boolean(a) && Boolean(b) && String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
 const noted = (report, message) => ({ ...report, warnings: [...(report?.warnings ?? []), message], warningCount: (report?.warningCount ?? 0) + 1 });
 
@@ -311,6 +313,8 @@ class Session {
     let settings = { ...this.settings, ...(language ? { language } : {}) };
     // What Preferences says a new book starts with. A layout the book arrives with comes after, and wins.
     if (!same) {
+      // A new book's title page says "By" above nothing but the name; a book from an older version keeps the page it had.
+      settings = { ...settings, author_line: 'by' };
       if (!language && prefs.proofing?.language) settings = this.withChoices(settings, { language: prefs.proofing.language }) ?? settings;
       if (prefs.newBooks?.on) {
         const { on, author, body_pt: size, book_theme: asked, ...wanted } = prefs.newBooks;
@@ -358,6 +362,7 @@ class Session {
     // has its own title, and takes nothing from the one that was here: not its author's name either.
     const another = this.hasBook && !same;
     const typed = another ? { title: '', subtitle: '', author: '' } : { ...this.details };
+    const more = Object.fromEntries(TITLE_PAGE_FIELDS.map((name) => [name, typed[name] || details[name] || '']).filter(([, value]) => value));
     // Versions before 1.3.0 filled in the name from the file's properties. The same book again drops that name, unless it was
     // typed or chosen here.
     if (same && sameName(typed.author, fileAuthor) && typed.author !== this.store.get('author_chosen', null)) {
@@ -365,7 +370,7 @@ class Session {
       report = noted(report, 'The author’s name was taken off, because it had come from the file’s properties. Type the name the book is by in the Author box.');
     }
     // An empty Author box takes the name in Preferences, and never one from a file.
-    this.details = { title: typed.title || details.title || '', subtitle: typed.subtitle || details.subtitle || '', author: typed.author || prefs.newBooks?.author || '' };
+    this.details = { title: typed.title || details.title || '', subtitle: typed.subtitle || details.subtitle || '', author: typed.author || prefs.newBooks?.author || '', ...more };
     // A book that came with its own title page switches keeps them as they are set.
     this.book = bookPages.followSwitches(next, settings);
     this.settings = settings;
@@ -394,11 +399,12 @@ class Session {
     return this.state();
   }
 
-  setDetails({ title, subtitle, author }) {
+  setDetails({ title, subtitle, author, ...rest }) {
     this.forgetDraft();
     const line = (value) => String(value ?? '').slice(0, 200);
     if (line(author) !== this.details.author) this.store.set('author_chosen', line(author));
-    this.details = { title: line(title), subtitle: line(subtitle), author: line(author) };
+    const more = TITLE_PAGE_FIELDS.map((name) => [name, line(rest[name] ?? this.details[name]).trim()]).filter(([, value]) => value);
+    this.details = { title: line(title), subtitle: line(subtitle), author: line(author), ...Object.fromEntries(more) };
     this.store.set('details', this.details);
     return this.state();
   }
@@ -706,7 +712,8 @@ class Session {
   exportEbookTo(file, { withCover = true } = {}) {
     if (!this.hasBook) return { error: 'There is no book to save yet. Import some chapters first.' };
     if (/\p{Extended_Pictographic}/u.test(path.basename(file))) return { error: 'KDP refuses a file with emoji in its name. Save it under another name.' };
-    const set = withFrontMatter(this.book, this.settings, this.details);
+    // An ebook has no half title: it opens on its title page.
+    const set = withFrontMatter(this.book, { ...this.settings, half_title: false }, this.details);
     const own = this.store.get('cover');
     const cover = withCover ? this.coverArt.front ?? (own?.data ? own : null) : null;
     let bytes;
