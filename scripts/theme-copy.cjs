@@ -7,16 +7,20 @@ const path = require('node:path');
 const { readSharedTheme, writeLock } = require('../src/main/theme/loader');
 
 const SOURCE = 'neogentrics/recon-theme';
-const NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]*$/;
+// A file in the theme folder, or one in a folder of it (the typefaces sit in fonts/<family>/). No "..", no empty parts.
+const NAME = /^[A-Za-z0-9_][A-Za-z0-9_.-]*(\/[A-Za-z0-9_][A-Za-z0-9_.-]*)*$/;
 const TEXT = /\.(css|json|js|cjs|mjs|txt|svg)$/i;
 
-// The files an app copies are the ones the theme repo's modules.json lists under "theme"; they sit in its theme folder. The
-// rest of the repo, such as its tests, stays there.
+// The files an app copies are the ones the theme repo's modules.json lists under "theme", and from v0.7.0 under "fonts" and one
+// "font-<family>" group for each typeface that comes with it; they sit in its theme folder. The rest of the repo, such as its tests,
+// stays there.
 function listed(clone, tag) {
   const none = () => new Error(`There are no theme files at ${tag} yet.`);
   let names;
   try {
-    names = JSON.parse(fs.readFileSync(path.join(clone, 'modules.json'), 'utf8')).theme.files;
+    const modules = JSON.parse(fs.readFileSync(path.join(clone, 'modules.json'), 'utf8'));
+    const groups = ['theme', ...(modules.fonts ? ['fonts'] : []), ...Object.keys(modules).filter((key) => key.startsWith('font-'))];
+    names = groups.flatMap((group) => modules[group].files);
   } catch {
     throw none();
   }

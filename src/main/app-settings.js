@@ -15,6 +15,9 @@ const TUTORIAL_STATES = ['new', 'later', 'never', 'done'];
 const THEME_NAME = /^[a-z0-9][a-z0-9-]{0,39}$/;
 // The pattern alone isn't enough: test() would turn a missing value into the word "undefined" and accept it.
 const isThemeName = (value) => typeof value === 'string' && THEME_NAME.test(value);
+// The typeface (recon-theme v0.7.0): 'theme' (the theme's own), one of the names in its list, or 'user:<file name>' for a font the person
+// added. The list is the suite's, so any well-formed name is kept; one this build doesn't carry just falls back to the theme's own.
+const isFontChoice = (value) => typeof value === 'string' && (THEME_NAME.test(value) || /^user:[\p{L}\p{N}][\p{L}\p{N} .]{0,75}\.(woff2|woff|ttf|otf)$/u.test(value));
 // What a new book starts with, how books are brought in and saved, and whether words are spell-checked. The interior's own rules
 // (which sizes go with which paper) are checked when the choices are put on a book, so here only the shape is.
 const NEW_BOOKS = Object.freeze({ on: false, author: '', trim: Object.freeze({ width_in: 6, height_in: 9 }), paper: 'black-white', bleed: true, book_theme: 'classic', titles_on_right: true, inside_in: null, body_pt: null });
@@ -58,7 +61,7 @@ function cleanBackPages(value) {
     .map((page) => ({ kind: page.kind, title: page.title.replace(/\s+/gu, ' ').trim().slice(0, 300), text: page.text }));
 }
 
-const DEFAULTS = Object.freeze({ backPages: Object.freeze([]), newBooks: NEW_BOOKS, importing: IMPORTING, exporting: EXPORTING, proofing: PROOFING, channel: 'stable', autoBackup: true, language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', colorSafe: false, brand: EMPTY, appLink: false, tutorial: Object.freeze({ state: 'new', step: 0 }) });
+const DEFAULTS = Object.freeze({ backPages: Object.freeze([]), newBooks: NEW_BOOKS, importing: IMPORTING, exporting: EXPORTING, proofing: PROOFING, channel: 'stable', autoBackup: true, language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', crystal: false, font: 'theme', colorSafe: false, brand: EMPTY, appLink: false, tutorial: Object.freeze({ state: 'new', step: 0 }) });
 
 function cleanTutorial(value) {
   const state = TUTORIAL_STATES.includes(value?.state) ? value.state : DEFAULTS.tutorial.state;
@@ -72,6 +75,8 @@ function cleanSettings(source = {}) {
     autoUpdate: source.autoUpdate !== false, // on unless it was turned off
     theme: isThemeName(source.theme) ? source.theme : DEFAULTS.theme,
     surface: isThemeName(source.surface) ? source.surface : DEFAULTS.surface,
+    crystal: source.crystal === true,
+    font: isFontChoice(source.font) ? source.font : DEFAULTS.font,
     colorSafe: source.colorSafe === true,
     brand: cleanBrand(source.brand),
     appLink: source.appLink === true, // off until the person turns it on
@@ -109,6 +114,8 @@ class AppSettings {
       if (key === 'autoUpdate' && typeof raw === 'boolean') next.autoUpdate = raw;
       if ((key === 'theme' || key === 'surface') && isThemeName(raw)) next[key] = raw;
       if (key === 'colorSafe' && typeof raw === 'boolean') next.colorSafe = raw;
+      if (key === 'crystal' && typeof raw === 'boolean') next.crystal = raw;
+      if (key === 'font' && isFontChoice(raw)) next.font = raw;
       // The person's own colours and fonts, as a whole: what isn't given is the theme's own again.
       if (key === 'brand' && raw && typeof raw === 'object') next.brand = cleanBrand(raw);
       if (key === 'appLink' && typeof raw === 'boolean') next.appLink = raw;

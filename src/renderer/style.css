@@ -9,6 +9,25 @@
   font-family: system-ui, sans-serif;
   font-size: 15px;
 }
+/* The typeface chosen in the picker (recon-theme v0.7.0) sets the whole window, as the theme's own stack does when none is chosen.
+   The app's three are the theme's tokens; the six that come with the theme, and one a person added, are --font-reading. */
+:root[data-font='sans'] {
+  font-family: var(--font-sans);
+}
+:root[data-font='serif'] {
+  font-family: var(--font-serif);
+}
+:root[data-font='mono'] {
+  font-family: var(--font-mono);
+}
+:root:is([data-font='atkinson-hyperlegible-next'], [data-font='lexend'], [data-font='opendyslexic'], [data-font='inter'], [data-font='literata'], [data-font='jetbrains-mono'], [data-font='user']) {
+  font-family: var(--font-reading);
+}
+/* The shared picker sits in the pop-up and in Preferences: it takes the width it is given. */
+.pop-picker,
+.pref-picker {
+  min-width: 0;
+}
 /* interim colours: start (until the suite's themes are in, or if they can't be loaded) */
 :root:not([data-theme]) {
   --desk: Canvas;
@@ -1073,44 +1092,6 @@ dialog.prefs-window[open] {
   letter-spacing: 0.07em;
   /* The softer of the text colours, not the faintest: in dark themes the looks' shading takes the faintest just under AA here. */
   color: var(--text-soft);
-}
-/* The themes, laid out as RT Markdown Reader lays them out: Auto and the shared ten in one wrapped grid, each other group under its
-   heading two to a row (one to a row where a name is long). One plain list: the pop-up above is the only thing that scrolls, so
-   there is no scroll box inside it. */
-.theme-list .seg {
-  display: grid;
-}
-.theme-list .seg-ten {
-  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
-}
-.theme-list .seg-themes {
-  grid-template-columns: repeat(2, 1fr);
-}
-.theme-list .seg-themes.one {
-  grid-template-columns: 1fr;
-}
-.theme-list .seg button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  min-width: 0;
-}
-.theme-list .seg-themes button {
-  justify-content: flex-start;
-  text-align: start;
-}
-.theme-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.swatch {
-  flex: none;
-  width: 0.85rem;
-  height: 0.85rem;
-  border: 1px solid var(--rule-strong);
-  border-radius: 50%;
 }
 .seg {
   display: flex;

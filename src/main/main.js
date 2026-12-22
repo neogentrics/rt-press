@@ -2,6 +2,7 @@
 const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, safeStorage, shell } = require('electron');
 const os = require('node:os');
 const path = require('node:path');
+const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
 const { AppSettings } = require('./app-settings');
 const { readGuides } = require('./help');
@@ -63,7 +64,7 @@ function applySystemColours() {
 
 // The window's themes and looks: what the suite's shared file offers (if this build carries it), and what is chosen.
 function appearance() {
-  const { theme, surface, colorSafe, brand } = appSettings.values;
+  const { theme, surface, crystal, font, colorSafe, brand } = appSettings.values;
   const ready = sharedTheme.state === 'ready';
   return {
     state: sharedTheme.state,
@@ -73,7 +74,10 @@ function appearance() {
     groups: ready ? sharedTheme.groups : [],
     looks: ready ? sharedTheme.looks : [],
     colorSafe: ready ? sharedTheme.colorSafe : false,
-    settings: { theme, surface, colorSafe, brand },
+    // What the shared picker is drawn from: the three lists as the theme gives them, and whether its typefaces came with this copy.
+    lists: ready ? sharedTheme.lists : null,
+    hasFonts: ready ? sharedTheme.hasFonts : false,
+    settings: { theme, surface, crystal, font, colorSafe, brand },
   };
 }
 
@@ -774,6 +778,18 @@ function registerFrame() {
   });
   handle('press:help', () => readGuides());
   handle('press:appearance', () => appearance());
+  // The fonts a person adds (recon-theme v0.7.0): plain files in one folder of the app's own data, never sent anywhere. The folder side is
+  // the theme's own module (an ES module, so it is loaded when first asked for), and it checks every file again; the window is not trusted.
+  let fontFolder = null;
+  const fonts = async () => {
+    if (sharedTheme.state !== 'ready' || !sharedTheme.hasFonts) throw new Error('Added fonts need the theme’s typefaces, which this copy doesn’t carry.');
+    fontFolder ??= (await import(pathToFileURL(path.join(THEME_FOLDER, 'fonts-folder.mjs')).href)).createFolderStorage(path.join(app.getPath('userData'), 'fonts'));
+    return fontFolder;
+  };
+  handle('fonts:list', async () => (await fonts()).list());
+  handle('fonts:read', async (id) => (await fonts()).read(id));
+  handle('fonts:write', async (meta, bytes) => (await fonts()).write({ id: String(meta?.id), family: String(meta?.family), format: String(meta?.format) }, new Uint8Array(bytes)));
+  handle('fonts:remove', async (id) => (await fonts()).remove(id));
   handle('press:app-settings', () => settingsForWindow(appSettings.values));
   // The folder is chosen in the system's own window; the page can clear it but never name one.
   handle('press:choose-save-folder', async () => {

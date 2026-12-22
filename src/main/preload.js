@@ -14,6 +14,14 @@ const listen = (channel) => (listener) => {
   return () => ipcRenderer.removeListener(channel, handler);
 };
 
+// The fonts a person adds, in the shape the theme's fonts-user.js asks of its storage.
+contextBridge.exposeInMainWorld('reconFonts', {
+  list: () => call('fonts:list'),
+  read: (id) => call('fonts:read', id),
+  write: (meta, bytes) => call('fonts:write', meta, bytes),
+  remove: (id) => call('fonts:remove', id),
+});
+
 // Everything the window can ask for. Each is one named question to the main process, which decides what to do.
 contextBridge.exposeInMainWorld('rtPress', {
   status: () => call('app:status'),
