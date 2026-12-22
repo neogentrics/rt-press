@@ -60,8 +60,8 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
         {
           label: 'Open Recent',
           submenu: state.recents?.length
-            // An & in a title would be read as the letter to underline.
-            ? state.recents.map((book) => tell(`open-recent:${book.id}`, (book.title || book.id).replace(/&/g, '&&'), null))
+            // An & in a title would be read as the letter to underline. Clear Recent empties the list only: no book is deleted.
+            ? [...state.recents.map((book) => tell(`open-recent:${book.id}`, (book.title || book.id).replace(/&/g, '&&'), null)), separator, tell('clear-recent', 'Clear Recent', null)]
             : [{ label: 'No books yet', enabled: false }],
         },
         tell('open-book', 'Open a Book File…', 'CmdOrCtrl+Shift+O'),

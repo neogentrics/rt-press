@@ -10,10 +10,14 @@ export function drawStart(info, run) {
   if (close) close.hidden = info.atStart;
   if (!info.atStart) return;
   $('start-none').hidden = info.recents.length > 0;
-  $('start-recents').replaceChildren(...info.recents.map((book) => h('li', null,
+  $('start-clear').hidden = info.recents.length === 0;
+  $('start-clear').onclick = () => run('clear-recent');
+  // Each book has a button to take it off the list. That changes the list only: the book stays saved, and Preferences, Files lists it.
+  $('start-recents').replaceChildren(...info.recents.map((book) => h('li', { class: 'start-row' },
     h('button', { type: 'button', class: 'start-book', 'data-book': book.id, onclick: () => run(`open-recent:${book.id}`) },
       book.title ? h('span', { class: 'start-book-title', translate: 'no' }, book.title) : h('span', { class: 'start-book-title' }, 'A book with no title'),
-      book.author ? h('span', { class: 'start-book-author', translate: 'no' }, book.author) : null))));
+      book.author ? h('span', { class: 'start-book-author', translate: 'no' }, book.author) : null),
+    h('button', { type: 'button', class: 'start-forget quiet', 'data-book': book.id, 'aria-label': 'Take this book off the list', title: 'Take this book off the list', onclick: () => run(`forget-recent:${book.id}`) }, '×'))));
 }
 
 export async function openStoryTracker(run) {

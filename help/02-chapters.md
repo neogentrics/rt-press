@@ -41,7 +41,7 @@ A book from files can be corrected in [Pages and Their Order…](#do=book-pages)
 
 Its words stay as Story Tracker has them: change them there, send the book again, and open the new `.rtbook` file. Your design, your keep list and the pages you added are kept.
 
-**Getting the book from RT Story Tracker.** In RT Story Tracker 3.16.1 or newer, choose *File*, *This Project*, *Export for RT Press*, and open the file it saves. Double-clicking an `.rtbook` file opens it here too. A later RT Story Tracker will have *Send to RT Press*, which does this in one step. Either way RT Press asks first, *Open “the book’s title” in RT Press?*, and nothing opens until you choose *Open*.
+**Getting the book from RT Story Tracker.** In RT Story Tracker 3.16.1 or newer, choose *File*, *This Project*, *Export for RT Press*, and open the file it saves. Double-clicking an `.rtbook` file opens it here too. RT Story Tracker 4.0 will have *Send to RT Press*, which does this in one step. Either way RT Press asks first, *Open “the book’s title” in RT Press?*, and nothing opens until you choose *Open*.
 
 **RT Press deletes an `.rtbook` file after reading it**, because the file holds your book unencrypted. It deletes it only once the book is saved in RT Press's own encrypted project, and tells you. If you choose *Not now*, or RT Press can't read the file (a locked file, one that is too big, or one that isn't on this computer), the file is left where it is.
 

@@ -14,6 +14,9 @@ class Library {
     this.folder = folder;
     this.now = now;
     this.file = path.join(folder, 'recent.json');
+    // Books taken off the list of recent ones, with the time each was last opened when it went. Only the list changes: the
+    // project, its layout and its backups are left exactly as they were, and a book comes back onto the list when it is opened again.
+    this.hiddenFile = path.join(folder, 'recent-hidden.json');
   }
 
   ids() {
@@ -39,14 +42,39 @@ class Library {
     }
   }
 
+  hiddenTimes() {
+    try {
+      const read = JSON.parse(fs.readFileSync(this.hiddenFile, 'utf8'));
+      return Object.fromEntries(Object.entries(read ?? {}).filter(([id, at]) => valid(id) && Number.isFinite(at)));
+    } catch {
+      return {};
+    }
+  }
+
+  // Whether a book is on the list of recent ones: it is, unless it was taken off and has not been opened since.
+  isRecent(id, times = this.times(), hidden = this.hiddenTimes()) {
+    return !(id in hidden) || (times[id] ?? 0) > hidden[id];
+  }
+
+  // Takes books off the list of recent ones (all of them, where none are named). Nothing else is touched. Says so if it can't.
+  hide(ids = this.ids()) {
+    const [times, hidden] = [this.times(), this.hiddenTimes()];
+    for (const id of ids) if (valid(id)) hidden[id] = times[id] ?? 0;
+    this.write(this.hiddenFile, hidden);
+  }
+
+  write(file, value) {
+    fs.mkdirSync(this.folder, { recursive: true });
+    fs.writeFileSync(`${file}.new`, JSON.stringify(value));
+    fs.renameSync(`${file}.new`, file);
+  }
+
   // Remembers that a book was opened now. A list that can't be written costs only the order it is shown in.
   opened(id) {
     const times = this.times();
     times[id] = Math.max(this.now().getTime(), ...Object.values(times).map((at) => at + 1));
     try {
-      fs.mkdirSync(this.folder, { recursive: true });
-      fs.writeFileSync(`${this.file}.new`, JSON.stringify(times));
-      fs.renameSync(`${this.file}.new`, this.file);
+      this.write(this.file, times);
     } catch {
       // See above.
     }

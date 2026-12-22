@@ -8,7 +8,22 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
-## 1.9.0 (17 December 2026)
+## 1.9.1 (22 December 2026)
+
+- **The look reaches the whole window.** Crystal, Metallic, Glass and the other looks stopped at the toolbar: the start screen and the
+  cards below it stayed flat. Each look’s background now runs behind the window, the start screen and the pages of the window (the
+  printed pages and the preview stay flat), in every colour theme. Takes in recon-theme v0.7.0 (the backdrop and the new look list).
+- **Clear recent.** On the start screen and in File, Open Recent, and a button on each book to take just that one off the list. It
+  empties the list only: no book, layout or backup is deleted, and Preferences, Files still lists every book.
+- **Nothing typed is lost when Press closes.** *Save and quit* joins the question about a page you are editing. Text in a box you have
+  not left yet is kept when you close the window, choose Quit, close the book, open or start another book, or clear the list.
+- **Restart to update can be cancelled.** If you answer *Keep editing*, a later ordinary quit no longer starts the installer, and
+  Restart to update works again. The book is no longer put away before the windows have been asked whether to close.
+- **The update library can’t freeze or stop the start.** Its messages can’t reach a closed console, and if it can’t be loaded the app
+  starts and tells of a new version with the download page.
+- RT Story Tracker’s *Send to RT Press* is now said to come with RT Story Tracker 4.0 (Export for RT Press works since 3.16.1).
+
+## 1.9.0 (22 December 2026)
 
 - **Series, book number, edition and editor on the title page.** New boxes on the Book tab. An empty one leaves no gap. With any of them
   filled in, the author’s name stands at the foot of the page, under a rule.
@@ -82,7 +97,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **Each book keeps its own pages, cover and choices.** Close one, open another, and come back to the first from Open Recent
   as you left it.
 - **Import from RT Story Tracker** on the toolbar, the start screen and the File menu. It opens Story Tracker and says what to
-  click there (Send to RT Press comes with Story Tracker 3.17), or opens a book file Story Tracker exported.
+  click there (Send to RT Press comes with Story Tracker 4.0), or opens a book file Story Tracker exported.
 - **The menus are regrouped**, with Start a New Book, Open Recent and an Export submenu in File, and Keyboard Shortcuts, Recent
   Changes and Report a Problem in Help. The import buttons on the toolbar have words on them where the window is wide enough.
 

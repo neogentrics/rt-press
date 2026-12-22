@@ -62,9 +62,11 @@ test('File lists the books opened before, and Close Book is off on the start scr
   sent.length = 0;
   const file = named(make({ state: { atStart: true, recents: [{ id: 'main', title: 'Salt & Stone' }] } }), 'File');
   const recent = file.submenu.find((i) => i.label === 'Open Recent');
-  assert.deepEqual(recent.submenu.map((i) => i.label), ['Salt && Stone']);
+  // Clear Recent follows the books, after a line; it empties the list and deletes no book.
+  assert.deepEqual(recent.submenu.map((i) => i.label ?? i.type), ['Salt && Stone', 'separator', 'Clear Recent']);
   recent.submenu[0].click();
-  assert.deepEqual(sent, ['open-recent:main']);
+  recent.submenu[2].click();
+  assert.deepEqual(sent, ['open-recent:main', 'clear-recent']);
   assert.equal(file.submenu.find((i) => i.id === 'close-book').enabled, false);
   const open = collectCommands(make({ state: { hasBook: true } }));
   assert.equal(open.get('close-book').accelerator, 'CmdOrCtrl+W');

@@ -519,6 +519,20 @@ async function updateCard() {
     const box = await window.evaluate(() => { const c = document.querySelector('.rt-update-notice').getBoundingClientRect(); const t = document.querySelector('.toolbar').getBoundingClientRect(); return { top: c.top, bottomOfToolbar: t.bottom, width: c.width, window: innerWidth }; });
     assert.ok(box.top > box.bottomOfToolbar, 'the card does not cover the toolbar');
     assert.deepEqual((await measureContrast(app, window)).failures, [], 'the update card meets WCAG AA');
+    // Restart to update asks the app to restart (what it does then is the updater's, tested on its own); the card stays up.
+    await app.evaluate(({ ipcMain }) => {
+      global.__restarts = 0;
+      ipcMain.removeHandler('press:install-update');
+      ipcMain.handle('press:install-update', () => { global.__restarts += 1; return { ok: true, value: true }; });
+    });
+    await window.click('.rt-update-primary');
+    assert.equal(await app.evaluate(() => global.__restarts), 1, 'Restart to update asks the app once');
+    // In a narrow window the card still fits.
+    await window.setViewportSize({ width: 560, height: 780 });
+    await new Promise((r) => setTimeout(r, 300));
+    const narrow = await window.evaluate(() => { const c = document.querySelector('.rt-update-notice').getBoundingClientRect(); return { left: c.left, right: c.right }; });
+    assert.ok(narrow.left >= 0 && narrow.right <= 560, `fits in 560px (${Math.round(narrow.left)} to ${Math.round(narrow.right)})`);
+    await window.setViewportSize({ width: 1180, height: 780 });
     // Later, with Escape on the card: gone, a dot on Help, focus back where it was.
     await window.focus('.rt-update-later');
     await window.keyboard.press('Escape');
@@ -531,6 +545,13 @@ async function updateCard() {
     await window.waitForSelector('.rt-update-notice:visible');
     assert.deepEqual(await window.locator('.rt-update-notice button').allTextContents(), ['Open the download page', 'Later'], 'a newer version brings it back, with the download page');
     assert.match(await window.textContent('.rt-update-notice'), /Version 9\.9\.10 is available\./);
+    assert.equal(await window.locator('[data-update-dot]').count(), 0, 'the dot gives way to the card');
+    // The download page is this project's Releases page, opened in the person's browser.
+    await app.evaluate(({ shell }) => { global.__opened = []; shell.openExternal = async (url) => { global.__opened.push(url); }; });
+    await window.click('.rt-update-primary');
+    await window.waitForFunction(() => true);
+    await new Promise((r) => setTimeout(r, 300));
+    assert.deepEqual(await app.evaluate(() => global.__opened), ['https://github.com/neogentrics/rt-press/releases'], 'Open the download page opens Press’s Releases page');
     // In Spanish it is the same card in the window's words.
     await command(window, 'preferences');
     await visible(window, '#preferences[open]');
@@ -1065,7 +1086,7 @@ async function appLink() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,startInfo,closeBook,openRecent,newBook,storyTrackerHere,filesInfo,backupNow,restoreBackup,findText,replaceText,importChapters,openBookFile,openLockedBook,forgetLockedBook,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,keepPageForNewBooks,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,exportEbook,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,chooseSaveFolder,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onLinkChanged,onBookSent,sentListening,onAppearance',
+      'status,getState,startInfo,closeBook,openRecent,clearRecent,newBook,storyTrackerHere,filesInfo,backupNow,restoreBackup,findText,replaceText,importChapters,openBookFile,openLockedBook,forgetLockedBook,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,keepPageForNewBooks,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,exportEbook,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,chooseSaveFolder,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,quitSaved,openReleases,onStep,onCommand,onUpdate,onSaveAndQuit,onLinkChanged,onBookSent,sentListening,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');
