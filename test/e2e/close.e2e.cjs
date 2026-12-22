@@ -25,7 +25,18 @@ const step = async (name, run) => {
   console.log('ok -', name);
 };
 
-const exited = (app) => new Promise((resolve) => app.process().once('exit', resolve));
+// The app has to go within a minute of being asked: a hang here would otherwise be the whole job's time.
+const exited = (app) => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => reject(new Error('the app did not quit within a minute')), 60000);
+  app.process().once('exit', () => { clearTimeout(timer); resolve(); });
+});
+// What a person does to leave: the window's X (on a Mac that leaves the app running, so Quit follows), or File, Quit. The app going
+// away ends the test's own connection to it, which is not an error here.
+const quit = (app) => app.evaluate(({ app: electronApp }) => electronApp.quit()).catch(() => {});
+async function closeWindow(app) {
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close()).catch(() => {});
+  if (process.platform === 'darwin') await new Promise((resolve) => setTimeout(resolve, 500)).then(() => quit(app));
+}
 const dismissTour = async (window) => {
   if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
 };
@@ -52,6 +63,12 @@ async function openApp(extra) {
   return { app, window, errors };
 }
 
+// The whole run is a few minutes; past this it has stopped, and the job should say so rather than wait.
+setTimeout(() => {
+  console.error('the close suite ran past 15 minutes');
+  process.exit(1);
+}, 15 * 60 * 1000).unref();
+
 (async () => {
   profile = path.join(base, 'close-profile');
   chapters = madeUpChapters();
@@ -68,7 +85,7 @@ async function openApp(extra) {
     await window.fill('#title', typed.title);              // the cursor stays in this box: it has not said "changed" yet
     await window.focus('#title');
     const gone = exited(app);
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close());
+    await closeWindow(app);
     await gone;
     assert.deepEqual(errors, []);
   });
@@ -83,7 +100,7 @@ async function openApp(extra) {
     await window.fill('#series', typed.series);
     await window.focus('#series');
     const gone = exited(app);
-    await app.evaluate(({ app: electronApp }) => electronApp.quit());
+    await quit(app);
     await gone;
   });
 
@@ -224,7 +241,7 @@ async function openApp(extra) {
     await openFirstBook(window);
     await editPage(window, 'Words typed and not saved.');
     // Quit is asked for; the answer is Keep editing. The book must still be there afterwards (it used to be put away at once).
-    await app.evaluate(({ app: electronApp }) => electronApp.quit());
+    await quit(app);
     await new Promise((resolve) => setTimeout(resolve, 1500));
     assert.equal(await window.inputValue('#edit-text'), 'Words typed and not saved.');
     const state = await window.evaluate(() => window.rtPress.getState());
@@ -244,7 +261,7 @@ async function openApp(extra) {
     await window.focus('#subtitle');
     await editPage(window, 'Never saved.');
     const gone = exited(app);
-    await app.evaluate(({ app: electronApp }) => electronApp.quit());
+    await quit(app);
     await gone;
     const next = await openApp({ RTPRESS_TEST_START: '' });
     await openFirstBook(next.window);
@@ -260,7 +277,7 @@ async function openApp(extra) {
     await openFirstBook(window);
     await editPage(window, 'Saved by Save and quit.');
     const gone = exited(app);
-    await app.evaluate(({ app: electronApp }) => electronApp.quit());
+    await quit(app);
     await gone;
     const next = await openApp({ RTPRESS_TEST_START: '' });
     await openFirstBook(next.window);
