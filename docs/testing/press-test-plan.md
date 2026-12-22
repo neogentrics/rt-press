@@ -152,6 +152,11 @@ Build with File, Build the Interior (Ctrl+Enter), then look at the pages.
 | 9.4 | Close Press while it is building | It closes, and the book is fine when you reopen | |
 | 9.5 | Turn the internet off and build and save | Everything works. Only the update check needs the internet | |
 | 9.6 | Pin a page count far too small for the book | Press says it won't fit and the lowest count that would, in plain words | |
+| 9.7 | Type a new title and leave the cursor in the box, then close the window with the X, choose File, Quit, or Close book | The title is kept; nothing is asked | |
+| 9.8 | Open a page to edit it, type something, then close the window | Save and quit, Quit without saving and Keep editing. Keep editing leaves the window and the book as they were; Save and quit saves the page and quits | |
+| 9.9 | On the start screen choose Clear recent, then File, Open Recent | The list is empty. Preferences, Files still lists every book, and each opens | |
+| 9.10 | Take one book off the list with its × button | Only that book leaves the list. It is not deleted | |
+| 9.11 | Under Crystal, Metallic and Glass, look at the start screen, a book, Preferences and a dialog | The look runs below the toolbar too; the printed pages and the preview stay flat | |
 
 ## Reporting
 

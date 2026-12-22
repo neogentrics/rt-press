@@ -276,3 +276,13 @@ test('taking themes in copies one version, with LF lines and a lock that holds, 
   assert.throws(() => syncTheme({ repo, tag: '--upload-pack=x', into }), /Say which version/);
   assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(into, LOCK))).digest('hex'), held, 'the copy already there is kept');
 });
+
+test('the shared stylesheets are put together in the order recon-theme asks for: theme, the looks, the backdrop and picker, then buttons last', () => {
+  const read = readSharedTheme();
+  assert.equal(read.state, 'ready');
+  const at = (name) => read.css.indexOf(`/* ${name} */`);
+  for (const name of ['theme.css', 'glass.css', 'metallic.css', 'crystal.css', 'carbon.css', 'backdrop.css', 'picker.css', 'buttons.css']) assert.ok(at(name) >= 0, `${name} is in`);
+  assert.ok(at('theme.css') < at('glass.css'));
+  assert.ok(Math.max(at('glass.css'), at('metallic.css'), at('crystal.css'), at('carbon.css')) < at('backdrop.css'), 'the backdrop builds on the looks');
+  assert.ok(at('backdrop.css') < at('buttons.css') && at('picker.css') < at('buttons.css'), 'buttons.css is last');
+});
