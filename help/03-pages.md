@@ -6,7 +6,7 @@
 
 Under **Add a page**, choose what you want: a title page, copyright, dedication, acknowledgements, contents, introduction, a note to the reader, a prologue, a part, an epilogue, an appendix, a preview of the next book, also by, stay connected, a picture page, or a page of your own. It goes where such a page usually stands. **Up** and **Down** move it.
 
-- A **title page** and a **contents page** are filled in by RT Press. The title page has the book's title, subtitle and author.
+- A **title page** and a **contents page** are filled in by RT Press. The title page has the book's title, subtitle and author, and on the Book tab you can give it a series, the book's number in it, an edition and an editor. A line you leave empty isn't printed. On the Interior tab you choose what stands before the author's name (*By*, *Written by:* or nothing), and whether a half title comes first: the same page without the author's name.
 - A **copyright page** comes with words to start from. Read them and make them yours: they aren't legal advice.
 - A **dedication**, a **copyright page** and a **title page** carry no page number unless you ask.
 - A **prologue** and an **epilogue** are set as chapters are, without a chapter number.

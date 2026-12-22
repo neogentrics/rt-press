@@ -24,6 +24,8 @@ const className = (role) => `role-${String(role).toLowerCase().replace(/[^a-z0-9
 
 function paragraph(node) {
   const role = node.attrs?.role;
+  if (role === 'TitleRule') return '<hr class="title-rule"/>';
+  if (role === 'TitleFoot') return '';
   return `<p${role ? ` class="${className(role)}"` : ''}>${inline(node.content)}</p>`;
 }
 
@@ -50,6 +52,8 @@ blockquote.document em { font-style: normal; }
 .role-epigraphsource { text-align: right; text-indent: 0; margin-bottom: 1.5em; }
 .part p { text-align: center; text-indent: 0; }
 .part p.role-epigraphsource { text-align: right; }
+.role-series, .role-seriesline, .role-editor { text-align: center; text-indent: 0; margin-top: 0.6em; }
+hr.title-rule { width: 30%; margin: 2em auto; border: 0; border-top: 1px solid currentColor; }
 .role-closing { text-align: center; text-indent: 0; margin-top: 1.5em; }
 .role-title { text-align: center; text-indent: 0; font-size: 1.8em; margin: 3em 0 0.6em; }
 .role-subtitle { text-align: center; text-indent: 0; font-size: 1.2em; font-style: italic; margin: 0 0 1.5em; }

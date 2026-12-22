@@ -60,9 +60,8 @@ release's number is fixed when it ships, in the order the work is done, not by w
 
 1. **Bugs, always first.** Whoever finds one, it goes ahead of everything else and into the next release. Before each release,
    [the test list](docs/testing/press-test-plan.md) is run as far as it can be, on a made-up full-length book.
-2. **The KDP work:** ~~the hardcover case wrap~~ (1.7.0), ~~saved back matter for new books~~ (1.8.0), a Series box and the two title pages (a half title with
-   the series lines, then the full title page with edition, author line and editor; series, book number and edition filled from an
-   .rtbook and editable here), a left-hand title option, editions, the rest of art
+2. **The KDP work:** ~~the hardcover case wrap~~ (1.7.0), ~~saved back matter for new books~~ (1.8.0), ~~a Series box and the two title pages~~ (1.9.0; series name and number fill from an .rtbook once Story Tracker's export
+   carries them), a left-hand title option, editions, the rest of art
    on the page, the EPUB check, then Word and the other exports.
 3. **[Book tabs](#book-tabs)**, after the KDP work.
 4. **Themes and extras:** themed interiors, a publisher mark, cover presets, viewpoint markers, a Coming Soon page, the suite's

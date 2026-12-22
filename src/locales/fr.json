@@ -1163,5 +1163,17 @@
  "That theme’s panel colour can’t be read under every look, so it isn’t used.": "La couleur de panneau de ce thème ne se lit pas sous toutes les apparences : il n’est pas utilisé.",
  "That theme file sets no colour and no font.": "Ce fichier de thème ne définit ni couleur ni police.",
  "Choose a colour or a font first.": "Choisissez d’abord une couleur ou une police.",
- "That theme is no longer there.": "Ce thème n’existe plus."
+ "That theme is no longer there.": "Ce thème n’existe plus.",
+ "Series": "Série",
+ "Book number, edition and editor": "Numéro du tome, édition et éditeur",
+ "Number in the series": "Numéro dans la série",
+ "Edited by": "Édité par",
+ "Before the author’s name on it": "Avant le nom de l’auteur",
+ "By": "Par",
+ "Written by:": "Écrit par :",
+ "A half title before it, with no author’s name": "Un faux-titre avant, sans le nom de l’auteur",
+ "The edition on the half title too": "L’édition sur le faux-titre aussi",
+ "the half title is on or off": "le faux-titre est activé ou non",
+ "the edition on the half title is on or off": "l’édition sur le faux-titre est activée ou non",
+ "what stands before the author’s name is “By”, “Written by:” or nothing": "avant le nom vient « Par », « Écrit par : » ou rien"
 }

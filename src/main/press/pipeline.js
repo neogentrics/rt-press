@@ -27,10 +27,37 @@ const { anyFrame, automaticInside, frameCrowds, themeFromSettings, validateSetti
 
 const PREVIEW_PPI = 80;
 
-// The title page Press makes: the title, the subtitle if there is one, and the author.
-function titlePageDocument(book, details) {
-  const line = (role, text) => ({ type: 'paragraph', attrs: { role }, content: [{ type: 'text', text }] });
-  return { type: 'doc', content: [line('Title', details.title || book.title || 'Untitled'), ...(details.subtitle ? [line('Subtitle', details.subtitle)] : []), ...(details.author ? [line('Author', details.author)] : [])] };
+// The words Press puts on a title page, in the book's language.
+const TITLE_WORDS = {
+  en: { book: 'Book', by: 'By', 'written-by': 'Written by:', editor: 'Edited by' },
+  es: { book: 'Libro', by: 'Por', 'written-by': 'Escrito por:', editor: 'Edición de' },
+  fr: { book: 'Tome', by: 'Par', 'written-by': 'Écrit par :', editor: 'Édité par' },
+  de: { book: 'Band', by: 'Von', 'written-by': 'Geschrieben von:', editor: 'Herausgegeben von' },
+};
+
+// The title pages Press makes. The full one has the title, the subtitle, the series and its lines, and the author; with any
+// of the series lines, or words before the name, the author stands at the foot of the page, under a rule where there is
+// something for the rule to divide. The half title has the same upper lines and nobody's name. An empty line leaves no gap.
+function titlePageDocument(book, settings, details, { half = false } = {}) {
+  const line = (role, text) => ({ type: 'paragraph', attrs: { role }, content: text ? [{ type: 'text', text }] : [] });
+  const words = TITLE_WORDS[bookLanguage(knownLanguage(settings.language) ?? 'en').code] ?? TITLE_WORDS.en;
+  const number = String(details.book_number ?? '').trim();
+  const edition = String(details.edition ?? '').trim();
+  const series = [
+    ...(details.series ? [line('Series', details.series)] : []),
+    // "3", "III" or "Three" is said as Book 3; "Book Three" or "The last of them" is said as it was typed.
+    ...(number ? [line('SeriesLine', /^\S+$/u.test(number) ? `${words.book} ${number}` : number)] : []),
+    ...(edition && (!half || settings.half_title_edition) ? [line('SeriesLine', edition)] : []),
+  ];
+  const content = [line('Title', details.title || book.title || 'Untitled'), ...(details.subtitle ? [line('Subtitle', details.subtitle)] : []), ...series];
+  if (half) return { type: 'doc', content };
+  const before = words[settings.author_line];
+  const foot = [
+    ...(details.author ? [line('Author', before ? `${before} ${details.author}` : details.author)] : []),
+    ...(details.editor ? [line('Editor', `${words.editor} ${details.editor}`)] : []),
+  ];
+  const placed = foot.length && (series.length || before || details.editor);
+  return { type: 'doc', content: [...content, ...(placed ? [line(series.length ? 'TitleRule' : 'TitleFoot', '')] : []), ...foot] };
 }
 
 // A page from RT Story Tracker that names the author, with the name from the Author box. With the box empty it names nobody.
@@ -53,13 +80,14 @@ function withFrontMatter(book, settings, details) {
     // A copyright page that would hold only the author's name is not printed while there is no name.
     .filter((s) => !(s.byAuthor && !details.author && !s.document.content.length))
     .map((s) => inAuthorsName(s, details))
-    .map((s) => (s.generated && s.kind === 'title-page' ? { ...s, document: titlePageDocument(book, details) } : s))
+    .map((s) => (s.generated && s.kind === 'title-page' ? { ...s, document: titlePageDocument(book, settings, details) } : s))
     .map((s) => (s.generated && s.kind === 'contents' && ours.has(s.title) ? { ...s, title: bookLanguage(language).contents } : s));
   const front = [];
-  if (settings.title_page && !sections.some((s) => s.kind === 'title-page')) front.push({ type: 'matter', id: 'title-page', kind: 'title-page', placement: 'front', title: '', folio: false, document: titlePageDocument(book, details) });
+  if (settings.title_page && !sections.some((s) => s.kind === 'title-page')) front.push({ type: 'matter', id: 'title-page', kind: 'title-page', placement: 'front', title: '', folio: false, document: titlePageDocument(book, settings, details) });
   const contents = settings.contents && !sections.some((s) => s.kind === 'contents') ? [{ type: 'matter', id: 'contents', kind: 'contents', placement: 'front', title: bookLanguage(language).contents, document: { type: 'doc', content: [] } }] : [];
   const titled = sections.findIndex((s) => s.kind === 'title-page');
   sections.splice(titled + 1, 0, ...contents);
+  if (settings.half_title) front.unshift({ type: 'matter', id: 'half-title', kind: 'title-page', placement: 'front', title: '', folio: false, document: titlePageDocument(book, settings, details, { half: true }) });
   const closing = String(settings.closing_line ?? '').replace(/\s+/gu, ' ').trim();
   const last = sections.findLastIndex((s) => s.type === 'chapter');
   if (closing && last >= 0) {

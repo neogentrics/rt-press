@@ -46,7 +46,7 @@ One book, as `bookOf` in Story Tracker builds it:
 
 ### The details
 
-Press reads these of Story Tracker's details and leaves the rest alone: `subtitle`, `author`, `language`, `publisher`,
+Press reads these of Story Tracker's details and leaves the rest alone: `subtitle`, `seriesName`, `seriesNumber`, `author`, `language`, `publisher`,
 `edition`, `isbnPrint`, `copyrightYear`, `copyrightHolder`, `notice`, `dedication`, `acknowledgements`, `aboutAuthor`,
 `alsoBy` and `connect`.
 

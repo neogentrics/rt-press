@@ -1163,5 +1163,17 @@
  "That theme’s panel colour can’t be read under every look, so it isn’t used.": "El color de panel de ese tema no se puede leer con todos los aspectos, así que no se usa.",
  "That theme file sets no colour and no font.": "Ese archivo de tema no define ningún color ni fuente.",
  "Choose a colour or a font first.": "Elige primero un color o una fuente.",
- "That theme is no longer there.": "Ese tema ya no está."
+ "That theme is no longer there.": "Ese tema ya no está.",
+ "Series": "Serie",
+ "Book number, edition and editor": "Número del libro, edición y editor",
+ "Number in the series": "Número en la serie",
+ "Edited by": "Edición de",
+ "Before the author’s name on it": "Antes del nombre de quien escribe",
+ "By": "Por",
+ "Written by:": "Escrito por:",
+ "A half title before it, with no author’s name": "Una portadilla antes, sin el nombre de quien escribe",
+ "The edition on the half title too": "La edición también en la portadilla",
+ "the half title is on or off": "la portadilla está activada o no",
+ "the edition on the half title is on or off": "la edición en la portadilla está activada o no",
+ "what stands before the author’s name is “By”, “Written by:” or nothing": "antes del nombre va «Por», «Escrito por:» o nada"
 }
