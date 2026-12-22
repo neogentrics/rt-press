@@ -164,7 +164,7 @@ the 1.0 work below.
 
 | Row | State | What isn't there, or isn't verified |
 |---|---|---|
-| Bring in a book | Built | From RT Story Tracker it takes a file it **doesn't write yet**; sending in one step is 1.7. Few real books have been tried |
+| Bring in a book | Built | From RT Story Tracker it takes the file its *Export for RT Press* writes (3.16.1 and newer); *Send to RT Press* in one step comes with Story Tracker 4.0. Few real books have been tried |
 | Every KDP trim size | Built | **KDP's previewer has seen none of them** |
 | Margins from the page count | Built | |
 | Book themes | Built | The five designs were judged only on made-up books |

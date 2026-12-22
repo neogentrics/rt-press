@@ -19,6 +19,7 @@ const { keepWindowState, readWindowState, startBounds } = require('./window-stat
 const typesetter = require('./typesetter');
 const { FOLDER: THEME_FOLDER, readSharedTheme } = require('./theme/loader');
 const { RELEASES_URL, Updater, isPortable } = require('./updater');
+const { ignoreClosedPipe } = require('./crash-guard');
 const { Session, sameBook } = require('./press/session');
 const { Library } = require('./press/library');
 const { Backups } = require('./press/backups');
@@ -31,6 +32,10 @@ const { fontFolders } = require('./typeset/computer-fonts');
 const { detailsText, osName } = require('../shared/about');
 const { createTranslator, pickLanguage, translateMenu } = require('../shared/i18n');
 const { SYSTEM_THEMES } = require('../shared/themes');
+
+// A console that has gone away (the program that started this one captured its output and quit) must not freeze the app.
+ignoreClosedPipe(process.stdout);
+ignoreClosedPipe(process.stderr);
 
 // A test gets its own profile, so it can never touch an author's files.
 if (process.env.RTPRESS_USER_DATA) app.setPath('userData', process.env.RTPRESS_USER_DATA);
@@ -332,15 +337,20 @@ function startSession() {
   }
 }
 
-function listRecents() {
+// The books kept here that have chapters. The start screen and File, Open Recent list the ones not taken off the list; the Files page
+// in Preferences (`everyBook`) lists all of them, so a book taken off the list can always still be found.
+function listRecents(everyBook = false) {
   const times = library.times();
+  const hidden = library.hiddenTimes();
   const ids = new Set([...library.ids(), current]);
-  recents = [...ids].sort((a, b) => (times[b] ?? 0) - (times[a] ?? 0)).flatMap((id) => {
+  const all = [...ids].sort((a, b) => (times[b] ?? 0) - (times[a] ?? 0)).flatMap((id) => {
     const held = id === current ? { book: session.book, details: session.details } : library.read(id);
     if (!held?.book?.sections?.some((s) => s.type === 'chapter')) return [];
-    return [{ id, title: String(held.details?.title || held.book.title || ''), author: String(held.details?.author ?? '') }];
+    return [{ id, title: String(held.details?.title || held.book.title || ''), author: String(held.details?.author ?? ''), listed: library.isRecent(id, times, hidden) }];
   });
-  return recents;
+  const shown = all.filter((book) => book.listed).map(({ listed, ...book }) => book);
+  recents = shown;
+  return everyBook ? all.map(({ listed, ...book }) => book) : shown;
 }
 
 // Puts another book's project in the window's hands. Everything in Press is saved as it is made, so the one being left loses
@@ -583,7 +593,7 @@ const saveFolder = () => {
 
 function registerBook() {
   handleBook('press:state', () => session.state());
-  handleBook('press:files-info', () => ({ books: listRecents(), backups: backupShelf().list() }));
+  handleBook('press:files-info', () => ({ books: listRecents(true), backups: backupShelf().list() }));
   handleBook('press:backup-now', () => {
     backUp({ always: true });
     return { backups: backupShelf().list() };
@@ -612,6 +622,17 @@ function registerBook() {
     backUp();
     atStart = true;
     return { atStart, recents: listRecents() };
+  });
+  // Takes books off the list of recent ones, all of them or one. The projects, layouts and backups are not touched.
+  handleBook('press:clear-recent', (id) => {
+    try {
+      library.hide(id ? [String(id)] : undefined);
+    } catch {
+      return { error: 'The list could not be changed.' };
+    }
+    listRecents();
+    rebuildMenu();
+    return { atStart, recents };
   });
   handleBook('press:open-recent', async (id) => {
     if (!library.ids().includes(String(id))) return { error: 'That book isn’t in the list.' };
@@ -813,6 +834,12 @@ function registerFrame() {
   });
   handle('press:check-updates', () => updater.check());
   handle('press:install-update', () => updater.installNow());
+  // The window saved the page it was asked to (Save and quit): quit now, or, where the page couldn't be saved, stay and cancel the restart.
+  handle('press:quit-saved', (saved) => {
+    if (saved === true) setImmediate(() => app.quit());
+    else updater.cancelRestart();
+    return true;
+  });
   handle('press:open-releases', () => {
     shell.openExternal(updater.status.url ?? RELEASES_URL);
     return true;
@@ -844,18 +871,26 @@ function createWindow() {
   });
   hardenWindow(window, { openExternal: (url) => shell.openExternal(url) });
   // The window says when something typed isn't saved yet. Closing or quitting then asks; letting go of the event is what closes.
+  // Save and quit asks the window to save the page, and to quit when that has worked; Keep editing leaves everything as it was.
   window.webContents.on('will-prevent-unload', (event) => {
     const test = testing() ? process.env.RTPRESS_TEST_QUIT_ANSWER : '';
-    const leave = test ? test === 'leave' : dialog.showMessageBoxSync(window, {
+    const answer = test || ['save', 'leave', 'keep'][dialog.showMessageBoxSync(window, {
       type: 'warning',
-      message: words('Quit without saving the page you are editing?'),
+      message: words('Save the page you are editing before you quit?'),
       detail: words('It has changes that aren’t saved yet. Everything else is saved already.'),
-      buttons: [words('Keep editing'), words('Quit without saving')],
+      buttons: [words('Save and quit'), words('Quit without saving'), words('Keep editing')],
       defaultId: 0,
-      cancelId: 0,
+      cancelId: 2,
       noLink: true,
-    }) === 1;
-    if (leave) event.preventDefault();
+    })];
+    if (answer === 'leave') {
+      event.preventDefault();
+    } else if (answer === 'save') {
+      send('press:save-and-quit');
+    } else {
+      // Quitting was cancelled, so Restart to update (which quits first) is cancelled with it.
+      updater.cancelRestart();
+    }
   });
   // Only a copy that matched its theme.lock gets here, and it is put into the window by the app, never fetched by the page.
   window.webContents.on('did-start-loading', () => { listening = false; });
@@ -939,7 +974,9 @@ if (!app.requestSingleInstanceLock()) {
     });
   });
 
-  app.on('before-quit', () => {
+  // The book is put away only when the app really is quitting. At before-quit the windows haven't been asked yet, and an answer
+  // of Keep editing cancels the quit: the book has to be still there then.
+  app.on('will-quit', () => {
     linking?.close().catch(() => {});
     try {
       session?.close();

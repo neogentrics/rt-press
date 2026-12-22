@@ -7,6 +7,7 @@
 //    and given the download page.
 // Loaded when first used: under plain Node, requiring 'electron' goes looking for the program, so unit tests mustn't.
 const electron = () => require('electron');
+const { safeLogger } = require('./crash-guard');
 
 const OWNER = 'neogentrics';
 const REPO = 'rt-press';
@@ -79,18 +80,28 @@ class Updater {
     this.status = { state: 'idle' };
     this.autoUpdater = null;
     this.running = false;
+    this.restarting = false; // Restart to update was chosen, and the app is on its way out
   }
 
   start() {
     if (!electron().app.isPackaged || process.env.RTPRESS_DISABLE_UPDATES) return;
     this.running = true;
     if (canSelfUpdate()) {
-      ({ autoUpdater: this.autoUpdater } = require('electron-updater'));
-      configure(this.autoUpdater, electron().app.getVersion());
-      // The place updates come from is fixed: this project's GitHub Releases, as the publish settings in package.json say. Nothing in the
-      // environment or the command line can change it (an earlier copy of this file let a variable name another server, which an
-      // installed app has no use for and which could have been used to hand it a different "update").
-      this.listen(this.autoUpdater);
+      try {
+        ({ autoUpdater: this.autoUpdater } = require('electron-updater'));
+        // The library's own logger writes to the console, which may be a pipe that has closed.
+        this.autoUpdater.logger = safeLogger();
+        configure(this.autoUpdater, electron().app.getVersion());
+        // The place updates come from is fixed: this project's GitHub Releases, as the publish settings in package.json say. Nothing in the
+        // environment or the command line can change it (an earlier copy of this file let a variable name another server, which an
+        // installed app has no use for and which could have been used to hand it a different "update").
+        this.listen(this.autoUpdater);
+        // Restart to update quits first, so anything the app does on its way out is done; the installer starts only once it has quit.
+        electron().app.prependListener('quit', () => this.installAfterQuit());
+      } catch {
+        // The update library couldn't be loaded: this copy is told that a new version exists and given the download page instead.
+        this.autoUpdater = null;
+      }
     }
     setTimeout(() => this.checkByItself(), FIRST_CHECK_MS);
     setInterval(() => this.checkByItself(), CHECK_EVERY_MS).unref();
@@ -148,15 +159,22 @@ class Updater {
     if (!this.autoUpdater || this.status.state !== 'ready') return false;
     if (this.restarting) return true;
     this.restarting = true;
-    // Quit first, so anything the app does on its way out is done; the installer starts only once it has quit.
-    // quitAndInstall() on its own starts the installer straight away, and the installer closes a running app.
-    const app = electron().app;
-    app.prependOnceListener('quit', () => {
-      app.releaseSingleInstanceLock();
-      this.autoUpdater.quitAndInstall(true, true);
-    });
-    setImmediate(() => app.quit());
+    // quitAndInstall() on its own starts the installer straight away, and the installer closes a running app, so the app quits
+    // first (which asks about a page being edited) and installAfterQuit() runs from its 'quit' event.
+    setImmediate(() => electron().app.quit());
     return true;
+  }
+
+  // Someone chose to keep a window open: a later quit is an ordinary quit, which doesn't run the installer or reopen the app.
+  cancelRestart() {
+    this.restarting = false;
+  }
+
+  installAfterQuit() {
+    if (!this.restarting) return;
+    this.restarting = false;
+    electron().app.releaseSingleInstanceLock(); // the new version is about to start
+    this.autoUpdater.quitAndInstall(true, true); // silent: no installer screens, then reopen
   }
 }
 

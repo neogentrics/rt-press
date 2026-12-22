@@ -1362,6 +1362,28 @@ body[data-view='cover'] #unbuilt {
   display: grid;
   gap: 0.4rem;
 }
+.start-recent-head button.quiet,
+.start-forget {
+  background: transparent;
+  border-color: transparent;
+}
+.start-recent-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.start-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.4rem;
+  align-items: stretch;
+}
+.start-forget {
+  min-width: 2.2rem;
+  font-size: 1.2rem;
+  line-height: 1;
+}
 .start-book {
   width: 100%;
   display: grid;

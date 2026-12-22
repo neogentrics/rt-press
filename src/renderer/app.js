@@ -681,17 +681,32 @@ async function leaveBook() {
   }
   if (!(await settleEditor())) return false;
   for (const open of document.querySelectorAll('dialog[open]')) open.close();
-  if (!atStart && state) {
-    await saveDetails();
-    const result = await window.rtPress.setSettings(readSettings());
-    if (result.error) {
-      showSettingsError(result);
-      reveal($('settings-error'));
-      toast('A setting on the Interior tab can’t be kept as it is typed. Put it right, then close the book.');
-      return false;
-    }
+  const kept = await keepTyped();
+  if (kept.error) {
+    showSettingsError(kept);
+    reveal($('settings-error'));
+    toast('A setting on the Interior tab can’t be kept as it is typed. Put it right, then close the book.');
+    return false;
   }
   return true;
+}
+
+// Keeps what is typed in the boxes of the open book: the box the cursor is still in has not said "changed" yet, so it is told to.
+// Returns the settings' answer where something in them can't be kept as typed.
+async function keepTyped() {
+  if (atStart || !state) return {};
+  await saveDetails();
+  const result = await window.rtPress.setSettings(readSettings());
+  return result.error ? result : {};
+}
+
+// Takes books off the list of recent ones (one, or all where no id is given). The books themselves are not touched.
+async function clearRecent(id) {
+  await keepTyped();
+  const result = await window.rtPress.clearRecent(id);
+  if (result.error) return toast(result.error);
+  await syncStart();
+  toast(id ? 'Taken off the list. The book is still saved.' : 'The list is cleared. No book was deleted.');
 }
 
 async function closeBook() {
@@ -1020,6 +1035,7 @@ const COMMANDS = {
   'open-book': openBook,
   'new-book': () => switchBook(() => window.rtPress.newBook()),
   'close-book': closeBook,
+  'clear-recent': () => clearRecent(),
   'import-story-tracker': () => openStoryTracker(run),
   'book-details': bookDetails,
   'export-cover': () => exportFromCover('cover-export'),
@@ -1064,6 +1080,7 @@ const OVER_A_DIALOG = new Set(['close-book', 'keyboard-shortcuts', 'preferences'
 function run(command) {
   if (dialogOpen() && !OVER_A_DIALOG.has(command)) return;
   if (command.startsWith('open-recent:')) return void switchBook(() => window.rtPress.openRecent(command.slice('open-recent:'.length)));
+  if (command.startsWith('forget-recent:')) return void clearRecent(command.slice('forget-recent:'.length));
   COMMANDS[command]?.();
 }
 
@@ -1088,9 +1105,24 @@ function wire() {
     $(place.button).addEventListener('click', () => chooseDrawing(place.slot));
   }
   $('leave-out-empty').addEventListener('click', leaveOutEmpty);
+  // Closing the window: what is typed is kept first (the requests are sent before the window goes), and a page being edited makes the
+  // app ask. Save and quit comes back from the app when that is the answer.
   window.addEventListener('beforeunload', (event) => {
+    document.activeElement?.blur?.();
+    keepTyped().catch(() => {});
     const editor = $('page-editor');
     if (editor?.open && editor.dataset.dirty) event.preventDefault();
+  });
+  window.rtPress.onSaveAndQuit(async () => {
+    const editor = $('page-editor');
+    let saved = true;
+    if (editor?.open && editor.dataset.dirty) {
+      editor.saved = null;
+      $('edit-save').click();
+      saved = Boolean(await editor.saved);
+    }
+    await keepTyped().catch(() => {});
+    window.rtPress.quitSaved(saved);
   });
   $('book-theme').addEventListener('change', () => chooseBookTheme($('book-theme').value));
   $('theme-save').addEventListener('click', saveTheme);

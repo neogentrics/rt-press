@@ -53,3 +53,42 @@ test('a project that can’t be read is passed over, and main is never taken awa
   library.discard('book-0123456789abcdef');
   assert.deepEqual(library.ids(), ['main']);
 });
+
+test('taking books off the list of recent ones changes the list and nothing else', () => {
+  const library = new Library(folder(), { now: () => new Date(0) });
+  const other = library.fresh();
+  for (const id of ['main', other]) openStore(library.dir(id)).close();
+  library.opened('main');
+  library.opened(other);
+  const before = fs.readdirSync(library.dir(other)).sort();
+  assert.equal(library.isRecent('main') && library.isRecent(other), true);
+  library.hide([other]);
+  assert.equal(library.isRecent(other), false);
+  assert.equal(library.isRecent('main'), true);
+  // Every project is still there, with everything in it, and a book that was taken off still opens by its id.
+  assert.deepEqual(library.ids().sort(), ['main', other].sort());
+  assert.deepEqual(fs.readdirSync(library.dir(other)).sort(), before);
+  assert.notEqual(library.read(other), undefined);
+  // Opened again, it is back on the list.
+  library.opened(other);
+  assert.equal(library.isRecent(other), true);
+});
+
+test('clearing the list takes every book off it, and a book never opened stays off until it is', () => {
+  const library = new Library(folder(), { now: () => new Date(0) });
+  const other = library.fresh();
+  for (const id of ['main', other]) openStore(library.dir(id)).close();
+  library.opened('main');
+  library.hide();
+  assert.deepEqual(library.ids().filter((id) => library.isRecent(id)), []);
+  assert.equal(library.ids().length, 2);
+  library.opened(other);
+  assert.deepEqual(library.ids().filter((id) => library.isRecent(id)), [other]);
+});
+
+test('a list of hidden books that is damaged shows every book', () => {
+  const library = new Library(folder());
+  openStore(library.dir('main')).close();
+  fs.writeFileSync(library.hiddenFile, '{not json');
+  assert.equal(library.isRecent('main'), true);
+});

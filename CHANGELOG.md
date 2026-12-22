@@ -82,7 +82,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **Each book keeps its own pages, cover and choices.** Close one, open another, and come back to the first from Open Recent
   as you left it.
 - **Import from RT Story Tracker** on the toolbar, the start screen and the File menu. It opens Story Tracker and says what to
-  click there (Send to RT Press comes with Story Tracker 3.17), or opens a book file Story Tracker exported.
+  click there (Send to RT Press comes with Story Tracker 4.0), or opens a book file Story Tracker exported.
 - **The menus are regrouped**, with Start a New Book, Open Recent and an Export submenu in File, and Keyboard Shortcuts, Recent
   Changes and Report a Problem in Help. The import buttons on the toolbar have words on them where the window is wide enough.
 
