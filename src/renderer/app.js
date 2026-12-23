@@ -5,6 +5,7 @@ import { drawStart, openShortcuts, openStoryTracker } from './start-ui.js';
 import { openAbout } from './about.js';
 import { createAppearance } from './appearance.js';
 import { createCover } from './cover-ui.js';
+import { createEditions } from './editions-ui.js';
 import { openCustomize } from './customize.js';
 import { turnsReport } from './turns-report.js';
 import { pageRanges } from '../shared/page-ranges.js';
@@ -241,6 +242,7 @@ function showBookThemes() {
 }
 
 // The Cover tab. A change to the cover is not a change to the interior, so what was built of the interior stays as it was.
+const editions = createEditions();
 const cover = createCover({
   getState: () => state,
   taken: (next) => {
@@ -391,6 +393,7 @@ function showSettings() {
   $('bleed-label').textContent = printerOf(s.printer).bleed === 'all' ? 'Bleed (0.125 in on all four edges)' : 'Bleed (0.125 in on the top, bottom and outside edges)';
   $('format').value = s.format;
   fillTrims(s.format, s.trim);
+  editions.refresh();
   fillPapers(s.paper);
   // A language's name is its own.
   $('language').replaceChildren(...state.bookLanguages.map((l) => named(l.code, { textContent: l.name })));
@@ -1121,6 +1124,7 @@ function wire() {
   $('leave-out-empty').addEventListener('click', leaveOutEmpty);
   // Closing and quitting wait until everything typed is saved.
   guardClosing({ keep: keepTyped });
+  editions.wire();
   $('book-theme').addEventListener('change', () => chooseBookTheme($('book-theme').value));
   $('theme-save').addEventListener('click', saveTheme);
   $('theme-delete').addEventListener('click', deleteTheme);

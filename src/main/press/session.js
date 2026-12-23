@@ -757,6 +757,111 @@ class Session {
     return JSON.stringify({ format, printer: this.settings.printer, cover: this.cover, art, own: own?.data ? own.data.length : 0, title: this.details.title, subtitle: this.details.subtitle, author: this.details.author, trim, paper, body, title_font: title, subtitle_font: subtitle, pages: this.coverPages().pages });
   }
 
+  // ---------------------------------------------------------------- paperback and hardcover together
+  // Each edition's choices, with the sizes its print site offers. A size an edition doesn't have gives way to the nearest one,
+  // and says so, so the author can pick another before anything is built.
+  editions() {
+    const saved = this.store.get('editions') ?? {};
+    const { printer, trim, format } = this.settings;
+    const offered = choices(printerOf(printer).id);
+    const same = (a, b) => a.width_in === b?.width_in && a.height_in === b?.height_in;
+    const apart = (a, b) => Math.abs(a.width_in - b.width_in) + Math.abs(a.height_in - b.height_in);
+    return {
+      covers: saved.covers ?? true,
+      list: ['paperback', 'hardcover'].filter((edition) => offered[edition]?.length).map((edition) => {
+        const trims = offered[edition];
+        const wanted = saved.trim?.[edition] ?? trim;
+        const exact = trims.find((t) => same(t, wanted));
+        // A custom size stays a paperback's own.
+        const custom = !exact && edition === 'paperback' && wanted.custom ? { width_in: wanted.width_in, height_in: wanted.height_in, custom: true } : null;
+        const nearest = [...trims].sort((a, b) => apart(a, wanted) - apart(b, wanted))[0];
+        const chosen = exact ?? custom ?? nearest;
+        return {
+          edition,
+          on: saved.on?.[edition] ?? true,
+          trims: (custom ? [custom, ...trims] : trims).map((t) => ({ width_in: t.width_in, height_in: t.height_in, custom: Boolean(t.custom) })),
+          trim: { width_in: chosen.width_in, height_in: chosen.height_in, custom: Boolean(chosen.custom) },
+          instead: !exact && !custom ? { width_in: wanted.width_in, height_in: wanted.height_in } : null,
+          isbn: saved.isbn?.[edition] ?? (edition === format ? this.cover.isbn : ''),
+        };
+      }),
+    };
+  }
+
+  // Changes the choices for making editions together: only what is given.
+  setEditions({ edition, on, trim, isbn, covers } = {}) {
+    const saved = this.store.get('editions') ?? {};
+    const next = { ...saved };
+    if (typeof covers === 'boolean') next.covers = covers;
+    if (edition === 'paperback' || edition === 'hardcover') {
+      if (typeof on === 'boolean') next.on = { ...next.on, [edition]: on };
+      if (typeof isbn === 'string') next.isbn = { ...next.isbn, [edition]: isbn.slice(0, 40).trim() };
+      if (trim && Number.isFinite(trim.width_in) && Number.isFinite(trim.height_in)) next.trim = { ...next.trim, [edition]: { width_in: trim.width_in, height_in: trim.height_in, custom: Boolean(trim.custom) } };
+    }
+    this.store.set('editions', next);
+    return this.editions();
+  }
+
+  // Builds every ticked edition and saves its interior, and its cover, into one folder, each file with the edition in its name.
+  // The book's own settings aren't touched. Nothing is written unless all of them pass, so the folder never holds half a set.
+  // `free` gives a name no file has, for where earlier files are to be kept.
+  async saveEditions(folder, { name = 'book', free = (file) => file } = {}) {
+    if (!this.book) return { error: 'There is no book yet.' };
+    if (this.building || this.coverBuilding) return { error: 'A build is already running.' };
+    const plan = this.editions();
+    const wanted = plan.list.filter((e) => e.on);
+    if (!wanted.length) return { error: 'Tick at least one edition.' };
+    const site = printerOf(this.settings.printer);
+    this.building = true;
+    this.forgetDraft();
+    try {
+      const made = [];
+      for (const { edition, trim, isbn } of wanted) {
+        const stopped = (why) => ({ error: edition === 'hardcover' ? `Hardcover: ${why}` : `Paperback: ${why}` });
+        const settings = withDefaultSettings({ ...this.settings, format: edition, trim });
+        const problems = validateSettings(settings);
+        if (problems.length) return stopped(problems.map((p) => p.message).join('. '));
+        const workDir = path.join(this.workDir, 'editions', edition);
+        const built = await buildBook({ book: this.book, settings, details: this.details, keep: this.keep, workDir, fontFolder: this.fontFolder, computerFontFolders: this.computerFontFolders, resourcesPath: this.resourcesPath, now: this.now, images: this.images() });
+        if (!built.ok) return stopped(built.messages);
+        if (!built.ready) return stopped(built.checks.filter((c) => !c.ok).map((c) => c.summary).join('; '));
+        made.push({ file: `${name} - ${edition} - interior.pdf`, data: built.pdf });
+        if (!plan.covers) continue;
+        if (edition === 'hardcover') {
+          const limits = caseOf(site.id);
+          if (!limits) return stopped(`Press doesn’t make a hardcover cover for ${site.name} yet: untick the covers to save the interiors.`);
+          if (built.pages < limits.least_pages || built.pages > limits.most_pages) return stopped(`${site.name} makes a hardcover from ${limits.least_pages} to ${limits.most_pages} pages, and this book has ${built.pages}.`);
+        }
+        const coverDir = path.join(workDir, 'cover');
+        fs.mkdirSync(coverDir, { recursive: true });
+        const cover = await coverWrap.buildCover({
+          trim: settings.trim, pages: built.pages, paper: settings.paper, cover: { ...this.cover, isbn, spine_in: edition === 'paperback' ? this.cover.spine_in : null },
+          details: this.details, art: this.coverArt, bookCover: this.bookCover(), settings, fontFolder: this.fontFolder, computerFontFolders: this.computerFontFolders,
+          resourcesPath: this.resourcesPath, workDir: coverDir, output: path.join(coverDir, 'cover.pdf'), preview: false, now: this.now,
+        });
+        if (!cover.ok) return stopped(cover.messages);
+        if (!cover.ready) return stopped(cover.checks.filter((c) => !c.ok).map((c) => c.summary).join('; '));
+        made.push({ file: `${name} - ${edition} - cover.pdf`, data: fs.readFileSync(cover.output) });
+      }
+      const files = made.map(({ file, data }) => {
+        const to = free(path.join(folder, file));
+        fs.writeFileSync(to, data);
+        return path.basename(to);
+      });
+      return { ok: true, folder, files };
+    } catch (error) {
+      return { error: `The files could not be saved: ${error.message}` };
+    } finally {
+      this.building = false;
+    }
+  }
+
+  // The book's own cover, from RT Story Tracker, as the cover maker takes it.
+  bookCover() {
+    const own = this.store.get('cover');
+    return own?.data ? { type: own.type, width: own.width, height: own.height, data: own.data } : null;
+  }
+
   // Why no cover can be made for the edition and page count as they stand, or null where one can.
   coverRefusal() {
     const { pages } = this.coverPages();
@@ -847,10 +952,9 @@ class Session {
     try {
       const output = path.join(this.workDir, 'cover', options.template ? 'template.pdf' : 'cover.pdf');
       fs.mkdirSync(path.dirname(output), { recursive: true });
-      const bookCover = this.store.get('cover');
       const result = await coverWrap.buildCover({
         trim: this.settings.trim, pages, paper: this.settings.paper, cover: this.cover, details: this.details, art: this.coverArt,
-        bookCover: bookCover?.data ? { type: bookCover.type, width: bookCover.width, height: bookCover.height, data: bookCover.data } : null,
+        bookCover: this.bookCover(),
         settings: this.settings, fontFolder: this.fontFolder, computerFontFolders: this.computerFontFolders, resourcesPath: this.resourcesPath,
         workDir: path.join(this.workDir, 'cover'), output, template: Boolean(options.template), guides: Boolean(options.guides), preview: options.preview !== false, now: this.now,
       });

@@ -759,6 +759,18 @@ function registerBook() {
     if (!file) return { cancelled: true };
     return session.exportEbookTo(file, { withCover: appSettings.values.exporting.ebookCover });
   });
+  handle('press:editions', () => (session?.book ? session.editions() : null));
+  handleBook('press:editions-set', (changes) => session.setEditions(changes ?? {}));
+  handleBook('press:editions-save', async () => {
+    // A test names the folder to save into.
+    let folder = process.env.RTPRESS_TEST_SAVE_FOLDER;
+    if (!folder) {
+      const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, { title: words('Choose a folder for the editions'), defaultPath: saveFolder(), properties: ['openDirectory', 'createDirectory'] });
+      folder = canceled ? null : filePaths[0];
+    }
+    if (!folder) return { cancelled: true };
+    return session.saveEditions(folder, { name: bookFileName(), free: appSettings.values.exporting.versions ? freeName : undefined });
+  });
   handleBook('press:export', async () => {
     const file = await pickSave(saveAs(`${bookFileName()} - interior.pdf`));
     if (!file) return { cancelled: true };

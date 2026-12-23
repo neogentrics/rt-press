@@ -166,3 +166,16 @@ The website line is at most 120 characters.	La línea del sitio web tiene como m
 A lettering colour is six hex digits, or empty.	Un color de letra son seis dígitos hexadecimales, o vacío.	Une couleur de lettrage a six chiffres hexadécimaux, ou rien.	Eine Schriftfarbe hat sechs Hex-Ziffern oder ist leer.
 That font can’t be used.	No se puede usar esa fuente.	Cette police ne peut pas être utilisée.	Diese Schrift kann nicht verwendet werden.
 The back words are centred or not.	El texto de la contraportada se centra o no.	Le texte du dos est centré ou non.	Der Text der Rückseite ist zentriert oder nicht.
+Paperback and hardcover together	Tapa blanda y tapa dura juntas	Broché et relié ensemble	Taschenbuch und Hardcover zusammen
+Each ticked edition is built with this design, checked, and saved into one folder.	Cada edición marcada se compone con este diseño, se comprueba y se guarda en una carpeta.	Chaque édition cochée est composée avec cette maquette, vérifiée et enregistrée dans un dossier.	Jede angekreuzte Ausgabe wird mit dieser Gestaltung gesetzt, geprüft und in einem Ordner gespeichert.
+Make the covers too	Hacer también las cubiertas	Faire aussi les couvertures	Auch die Umschläge erstellen
+Build and save editions…	Componer y guardar las ediciones…	Composer et enregistrer les éditions…	Ausgaben setzen und speichern…
+Building the editions…	Componiendo las ediciones…	Composition des éditions…	Die Ausgaben werden gesetzt…
+Saved:	Guardado:	Enregistré :	Gespeichert:
+This size isn’t offered for this edition, so the nearest is chosen:	Este tamaño no se ofrece para esta edición, así que se elige el más cercano:	Ce format n’existe pas pour cette édition, le plus proche est donc choisi :	Diese Größe gibt es für diese Ausgabe nicht, daher ist die nächstliegende gewählt:
+Choose a folder for the editions	Elija una carpeta para las ediciones	Choisissez un dossier pour les éditions	Ordner für die Ausgaben wählen
+Tick at least one edition.	Marque al menos una edición.	Cochez au moins une édition.	Mindestens eine Ausgabe ankreuzen.
+There is no book yet.	Todavía no hay ningún libro.	Il n’y a pas encore de livre.	Es gibt noch kein Buch.
+Hardcover: {0}	Tapa dura: {0}	Relié : {0}	Hardcover: {0}
+Paperback: {0}	Tapa blanda: {0}	Broché : {0}	Taschenbuch: {0}
+The files could not be saved: {0}	No se pudieron guardar los archivos: {0}	Impossible d’enregistrer les fichiers : {0}	Die Dateien konnten nicht gespeichert werden: {0}

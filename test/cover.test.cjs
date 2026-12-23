@@ -15,6 +15,7 @@ const { openStore } = require('../src/main/press/store');
 const { prepare, sources } = require('../src/main/typeset/bundled-fonts');
 const { findTypst } = require('../src/main/typesetter');
 const { grey } = require('./helpers/png.cjs');
+const { tempDir, writeDocx } = require('./helpers/docx.cjs');
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'rtpress-cover-test-'));
 const opened = [];
@@ -194,6 +195,43 @@ test('front lettering can have its own font, colour, outline and shadow, and the
   assert.match(back, /"A headline"/);
   assert.match(back, /"example\.test"/);
   assert.match(back, /align\(center, \{/);
+});
+
+test('paperback and hardcover are built and saved together, and nothing is written when one of them can’t be', { skip }, async () => {
+  // A made-up book of so many chapters: each takes about two pages.
+  const book = (count) => {
+    const chapters = tempDir('rtpress-editions-');
+    for (let i = 1; i <= count; i += 1) writeDocx(chapters, `Made Up - Chapter ${i}.docx`, [{ text: `Chapter ${i}: Harbour ${i}` }, { text: 'The gull circled the quiet harbour twice while the tide turned slowly toward evening.' }]);
+    const one = session();
+    one.importFolder(chapters);
+    one.setDetails({ title: 'Made Up', author: 'A. Writer' });
+    one.setSettings({ ...one.settings, format: 'paperback', trim: { width_in: 6, height_in: 9 }, paper: 'black-white' });
+    return one;
+  };
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'press-editions-'));
+
+  // Too short for a hardcover: nothing at all is written, not even the paperback that would have passed.
+  const short = book(14);
+  const refused = await short.saveEditions(folder, { name: 'Made Up' });
+  assert.match(refused.error, /^Hardcover: .*pages/);
+  assert.deepEqual(fs.readdirSync(folder), []);
+
+  const one = book(45);
+  const before = JSON.stringify(one.settings);
+  assert.deepEqual(one.editions().list.map((e) => [e.edition, e.on, e.trim.width_in, e.instead]), [['paperback', true, 6, null], ['hardcover', true, 6, null]]);
+  // A size only one edition has gives way to the nearest, and says so.
+  const swapped = one.setEditions({ edition: 'hardcover', trim: { width_in: 5.25, height_in: 8 } }).list[1];
+  assert.deepEqual([swapped.instead, swapped.trim.width_in], [{ width_in: 5.25, height_in: 8 }, 5.5]);
+  one.setEditions({ edition: 'hardcover', trim: { width_in: 6, height_in: 9 } });
+  const done = await one.saveEditions(folder, { name: 'Made Up' });
+  assert.equal(done.error, undefined);
+  assert.deepEqual(done.files, ['Made Up - paperback - interior.pdf', 'Made Up - paperback - cover.pdf', 'Made Up - hardcover - interior.pdf', 'Made Up - hardcover - cover.pdf']);
+  assert.deepEqual(fs.readdirSync(folder).sort(), [...done.files].sort());
+  one.setEditions({ covers: false });
+  one.setEditions({ edition: 'hardcover', on: false });
+  assert.deepEqual((await one.saveEditions(folder, { name: 'Again' })).files, ['Again - paperback - interior.pdf']);
+  assert.equal(JSON.stringify(one.settings), before, 'the book’s own settings are as they were');
+  fs.rmSync(folder, { recursive: true, force: true });
 });
 
 test('the template for a cover artist is the same page, as a PDF or a 300 ppi PNG', { skip }, async () => {
