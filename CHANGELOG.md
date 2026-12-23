@@ -12,6 +12,8 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 - **Cover lettering of your own**: a font and colour for the title and for the author, an outline and a shadow.
 - **The back cover** can have a headline, centred words and a website line.
+- **Paperback and hardcover together** (Interior tab): tick the editions, give each its size and ISBN, and one button builds,
+  checks and saves every interior and cover into one folder, with the edition in each file name.
 
 ## 2.1.0 (23 December 2026)
 
