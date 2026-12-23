@@ -100,6 +100,8 @@ function syncControls() {
 // ---- reading the settings out of the window, and putting them back ----
 // The settings that are one control each: [setting, element, how its value is held].
 const CONTROLS = [
+  ['contents_style', 'contents-style', 'value'], ['contents_size', 'contents-size', 'value'], ['contents_spacing', 'contents-spacing', 'value'],
+  ['pages_font', 'pages-font', 'value'], ['pages_size', 'pages-size', 'value'], ['pages_drop', 'pages-drop', 'value'], ['pages_ornament', 'pages-ornament', 'value'],
   ['body_font', 'body-font', 'value'], ['title_font', 'title-font', 'value'], ['subtitle_font', 'subtitle-font', 'value'],
   ['body_pt', 'body-pt', 'number'], ['line_height', 'line-height', 'number'], ['folio', 'folio', 'value'], ['folio_dashes', 'folio-dashes', 'checked'],
   ['scene_break', 'scene-break', 'value'], ['drop_cap', 'drop-cap', 'checked'], ['drop_cap_lines', 'drop-cap-lines', 'number'],
@@ -220,6 +222,10 @@ function showFonts() {
   fillFont('body-font', state.settings.body_font);
   fillFont('title-font', state.settings.title_font);
   fillFont('subtitle-font', state.settings.subtitle_font);
+  fillFont('pages-font', state.settings.pages_font);
+  const pagesFont = document.getElementById('pages-font');
+  pagesFont.prepend(option('', 'The title font'));
+  pagesFont.value = state.settings.pages_font;
 }
 
 // ---- the book theme: the design of the printed pages ----

@@ -53,7 +53,7 @@ const DEFAULT_THEME = Object.freeze({
 });
 
 const ROLE_ALIGNS = ['left', 'center', 'justify', 'right'];
-const ROLE_FONTS = ['body', 'title', 'subtitle', 'ornament'];
+const ROLE_FONTS = ['body', 'title', 'subtitle', 'ornament', 'pages'];
 const FOLIO_PLACES = ['outside', 'center'];
 const TITLE_ALIGNS = ['center', 'left'];
 const HEAD_MODES = ['off', 'book', 'chapter'];

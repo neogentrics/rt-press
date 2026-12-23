@@ -179,3 +179,27 @@ There is no book yet.	Todavía no hay ningún libro.	Il n’y a pas encore de li
 Hardcover: {0}	Tapa dura: {0}	Relié : {0}	Hardcover: {0}
 Paperback: {0}	Tapa blanda: {0}	Broché : {0}	Taschenbuch: {0}
 The files could not be saved: {0}	No se pudieron guardar los archivos: {0}	Impossible d’enregistrer les fichiers : {0}	Die Dateien konnten nicht gespeichert werden: {0}
+Contents and front pages	Índice y páginas preliminares	Table des matières et pages liminaires	Inhaltsverzeichnis und Titelei
+These are apart from the book theme. Build or preview to see them on the pages.	Van aparte del tema del libro. Genere o previsualice para verlas en las páginas.	Ces choix sont indépendants du thème du livre. Générez ou prévisualisez pour les voir sur les pages.	Diese Angaben gelten unabhängig vom Buchthema. Erstellen oder Vorschau ansehen, um sie auf den Seiten zu sehen.
+Contents page style	Estilo del índice	Style de la table des matières	Stil des Inhaltsverzeichnisses
+Dots to the page number	Puntos hasta el número de página	Points jusqu’au numéro de page	Punkte bis zur Seitenzahl
+No dots	Sin puntos	Sans points	Ohne Punkte
+Chapter number over its title	Número de capítulo sobre su título	Numéro du chapitre au-dessus du titre	Kapitelnummer über dem Titel
+Centred, with an ornament between	Centrado, con un adorno entre entradas	Centré, avec un ornement entre les entrées	Zentriert, mit Ornament dazwischen
+Contents text	Texto del índice	Texte de la table	Text im Verzeichnis
+Contents spacing	Espaciado del índice	Espacement de la table	Abstände im Verzeichnis
+Smaller	Más pequeño	Plus petit	Kleiner
+As the book	Como el libro	Comme le livre	Wie im Buch
+Larger	Más grande	Plus grand	Größer
+Normal	Normal	Normal	Normal
+Font for the title page and page headings	Fuente de la portada interior y los encabezados	Police de la page de titre et des titres de pages	Schrift für Titelseite und Seitenüberschriften
+The title font	La fuente de los títulos	La police des titres	Die Titelschrift
+Their size	Su tamaño	Leur taille	Ihre Größe
+Where they start	Dónde empiezan	Où ils commencent	Wo sie beginnen
+Near the top	Cerca del borde superior	Près du haut	Nahe am oberen Rand
+Part way down	Algo más abajo	Un peu plus bas	Etwas tiefer
+Lower	Más abajo	Plus bas	Noch tiefer
+Ornament around page headings	Adorno junto a los encabezados	Ornement autour des titres	Ornament an Überschriften
+the contents page’s style is one of those listed	el estilo del índice es uno de los de la lista	le style de la table des matières figure dans la liste	der Stil des Inhaltsverzeichnisses ist einer der aufgeführten
+the choice is one of those listed	la opción es una de las de la lista	le choix figure dans la liste	die Auswahl ist eine der aufgeführten
+an ornament is at most 9 characters	un adorno tiene como máximo 9 caracteres	un ornement compte 9 caractères au plus	ein Ornament hat höchstens 9 Zeichen

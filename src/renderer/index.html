@@ -255,6 +255,27 @@
             <label>Inside margin (in) <input id="inside-margin" type="number" min="0.375" max="2" step="0.001" placeholder="From the page count" /></label>
             <label>Pin the page count <input id="pin-pages" type="number" min="24" max="900" step="1" placeholder="Not pinned" /></label>
           </details>
+          <details id="pages-box" class="group">
+            <summary>Contents and front pages</summary>
+            <p class="hint">These are apart from the book theme. Build or preview to see them on the pages.</p>
+            <label>Contents page style <select id="contents-style">
+              <option value="leaders">Dots to the page number</option>
+              <option value="plain">No dots</option>
+              <option value="centred">Centred</option>
+              <option value="two-lines">Chapter number over its title</option>
+              <option value="ornament">Centred, with an ornament between</option>
+            </select></label>
+            <div class="pair">
+              <label>Contents text <select id="contents-size"><option value="small">Smaller</option><option value="normal">As the book</option><option value="large">Larger</option></select></label>
+              <label>Contents spacing <select id="contents-spacing"><option value="close">Close</option><option value="normal">Normal</option><option value="open">Open</option></select></label>
+            </div>
+            <label>Font for the title page and page headings <select id="pages-font"></select></label>
+            <div class="pair">
+              <label>Their size <select id="pages-size"><option value="small">Smaller</option><option value="normal">Normal</option><option value="large">Larger</option></select></label>
+              <label>Where they start <select id="pages-drop"><option value="high">Near the top</option><option value="normal">Part way down</option><option value="low">Lower</option></select></label>
+            </div>
+            <label>Ornament around page headings <input id="pages-ornament" type="text" maxlength="9" placeholder="None" /></label>
+          </details>
           <details id="editions" class="group">
             <summary>Paperback and hardcover together</summary>
             <p class="hint">Each ticked edition is built with this design, checked, and saved into one folder.</p>
