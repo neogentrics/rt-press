@@ -265,7 +265,7 @@ setTimeout(() => {
     return next;
   };
 
-  for (const [how, close] of [['Quit', (app) => quit(app)], ['Closing the window', (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())]]) {
+  for (const [how, close] of [['Quit', (app) => quit(app)], ['Closing the window', (app) => closeWindow(app)]]) {
     await step(`${how} saves a half-typed page and what is in the boxes, without asking`, async () => {
       const { app, window } = await openApp({ RTPRESS_TEST_START: '' });
       await dismissTour(window);
