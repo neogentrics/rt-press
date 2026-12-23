@@ -44,7 +44,6 @@ export function createCover({ getState, taken, say }) {
     $('cover-unsupported').hidden = c.supported;
     if (!c.supported) $('cover-unsupported').textContent = c.refusal;
     $('cover-spine-in-row').hidden = !c.asksSpine;
-    put('cover-spine-in', c.cover.spine_in ?? '');
     said($('cover-spine'), c.spine_in === null
       ? ['The spine follows the book’s page count. Build the book, or give the page count below.']
       : [
@@ -66,6 +65,7 @@ export function createCover({ getState, taken, say }) {
     const put = (id, value) => { if ($(id) !== typed) $(id).value = value; };
     put('cover-blurb', c.cover.blurb);
     put('cover-isbn', c.cover.isbn);
+    put('cover-spine-in', c.cover.spine_in ?? '');
     put('cover-pages', c.cover.pages ?? '');
     for (const [key, id] of COLOURS) put(id, c.cover.design[key]);
     for (const [key, id] of NUMBERS) put(id, c.cover.design[key]);

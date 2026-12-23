@@ -969,7 +969,8 @@ async function exportPdf() {
   try {
     const result = await window.rtPress.exportPdf();
     if (result.cancelled) return;
-    set('step', result.error ? result.error : `Saved ${(result.bytes / 1024 / 1024).toFixed(1)} MB to ${result.file}`);
+    const size = (result.bytes / 1024 / 1024).toFixed(1);
+    set('step', result.error ? result.error : result.cover ? `Saved ${size} MB to ${result.file}` : `Saved ${size} MB to ${result.file}. It has no cover inside, and Google Play Books needs one.`);
   } catch (error) {
     set('step', error.message);
   }

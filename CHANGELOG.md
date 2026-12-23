@@ -8,6 +8,14 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 2.0.0 (23 December 2026)
+
+- **More than KDP.** Choose a print site on the Interior tab: KDP, Lulu, IngramSpark or B&N Press. Sizes, page limits, margins,
+  bleed, checks and the cover follow it. What could not be confirmed for a site is listed as not checked.
+- **Lulu** takes bleed on all four edges, with its own spine formula and hardcover spine table.
+- **IngramSpark and B&N Press** ask for the spine width from their cover template. Press makes a hardcover cover for KDP and
+  Lulu only.
+- **Google Play Books** takes the EPUB; Press says when it has no cover inside, which Google requires.
 - **A Fedora package.** RT Press now comes as an `.rpm` beside the `.deb` and the AppImage. Like the `.deb`, it tells you when there
   is a new version; you install it yourself.
 - **The AppImage needs nothing installed by hand.** It no longer asks for `libfuse2`, which Fedora and newer Ubuntu don't have.

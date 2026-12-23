@@ -17,15 +17,13 @@
 <br>
 
 Designed print interiors and cover wraps, on your own computer. Bring in a finished book and lay it out for print, then check
-it against your printer's rules before you upload. Today that means the interior: your chapters, set in a clean book
-layout, checked against KDP's rules, and saved only when it passes. Page frames and ornaments are in, and so is the paperback cover wrap (not yet in a release); art on the page comes next. For
-Windows, Mac and Linux, with no account, no ads and nothing else to install.
-
+it against your print site's rules before you upload: **KDP, Lulu, IngramSpark or Barnes & Noble Press**. Press sets the
+interior and the cover, saves only what passes, lists what it could not check for a site, and makes an EPUB for ebook stores,
+Google Play Books among them. For Windows, Mac and Linux, with no account, no ads and nothing else to install.
 RT Press is part of the **Recon Towers** suite, built by its Dev Department. It was inspired by the owner writing his own
 books.
 
-> **RT Press 1.3.0** does a book's interior for KDP, paperback and hardcover, the paperback cover wrap, and an EPUB for Kindle.
-> **KDP's own previewer hasn't seen a file it made, and no printed copy has been seen**, so check your files there and order a
+> **No print site's own previewer has seen a file Press made, and no printed copy has been seen**, so check your files there and order a
 > proof before you publish. See [what hasn't been checked](#what-hasnt-been-checked).
 
 <table>
@@ -77,12 +75,12 @@ books.
 
 | Windows | macOS | Linux |
 |---|---|---|
-| [`.exe` installer, or `Portable.exe` to run without installing](https://github.com/neogentrics/rt-press/releases/latest) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/latest) | [`AppImage`, `.deb` (`.rpm` for Fedora from 2.0.0)](https://github.com/neogentrics/rt-press/releases/latest) |
+| [`.exe` installer, or `Portable.exe` to run without installing](https://github.com/neogentrics/rt-press/releases/latest) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/latest) | [`AppImage`, `.deb` or `.rpm` (Fedora)](https://github.com/neogentrics/rt-press/releases/latest) |
 
 Every build is made and tested on all three systems by
 [the Release workflow](https://github.com/neogentrics/rt-press/actions/workflows/release.yml), which opens each built app,
-imports a book, sets it, checks it and saves it before anything is published. From 2.0.0, Windows needs 10 version 22H2 or later,
-64-bit, and nothing else has to be installed by hand.
+imports a book, sets it, checks it and saves it before anything is published. Windows needs 10 version 22H2 or later, 64-bit.
+Nothing else has to be installed by hand.
 
 The builds aren't code-signed yet, so Windows may show a SmartScreen warning the first time (choose *More info*, then *Run
 anyway*), and macOS will ask you to open the app from *System Settings → Privacy & Security*.
@@ -140,7 +138,7 @@ npm run dist:linux
 | **No sentence split across a page turn** | Where a page ends in the middle of a sentence, the sentence starts on the next page instead, in rounds, and the book is set again each time. By default no page is added: a sentence is only moved where its chapter has room. Or let pages be added, as far as a pinned count allows, or leave the pages as set. What's left behind on a line ends short, like the end of a paragraph, unless it's nearly full already. The repair never changes your words |
 | **A report, and your keep list** | What was moved, what couldn't be and why, each with its page. Put a sentence on your list to leave it split for suspense |
 | **Even page bottoms** | Pages whose text carries on are brought to the same last line by sharing a little space between lines and paragraphs, without moving a word to another page. Pages that can't be done gently are left, and counted |
-| **Bleed done the KDP way** | 0.125 in on the top, bottom and outside edges, none at the spine, with the page boxes written |
+| **Bleed done each site's way** | 0.125 in on the top, bottom and outside edges, or all four for Lulu, with the page boxes written |
 | **Pin the page count** | Keep a published page count, so an existing cover still fits |
 | **Check before you save** | KDP's interior rules, checked on the finished file: pages, margins, bleed, fonts, transparency and layers, pictures, lines, page numbers, crop marks, hidden things, placeholder text and more. Each finding is shown on its page, and a broken rule stops the file being saved. KDP's own previewer still has the last word |
 | **See it first** | The whole book as facing pages, in about a second |

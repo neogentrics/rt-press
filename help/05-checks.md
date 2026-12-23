@@ -1,6 +1,6 @@
 # The checks
 
-After each build, RT Press reads the finished PDF itself and checks it against KDP's rules. A check reads the file, never your settings, so it can't pass on a promise.
+After each build, RT Press reads the finished PDF itself and checks it against the rules of the [print site](#help=print-sites) you chose. What follows is KDP's. A check reads the file, never your settings, so it can't pass on a promise.
 
 ## What is checked
 
