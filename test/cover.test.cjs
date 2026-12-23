@@ -188,7 +188,7 @@ test('front lettering can have its own font, colour, outline and shadow, and the
   assert.match(draw({}), /font: "T", size: 44pt/);
   assert.match(draw({}), /font: "W", size: 20pt/);
   assert.match(draw({ title_color: '#aa0000' }), /fill: rgb\("#aa0000"\)/);
-  assert.match(draw({ outline_color: '#00aa00' }), /stroke: 0\.6pt \+ rgb\("#00aa00"\)/);
+  assert.match(draw({ outline_color: '#00aa00' }), /stroke: 0\.014em \+ rgb\("#00aa00"\)/);
   assert.match(draw({ shadow_color: '#0000aa' }), /fill: rgb\("#0000aa"\)/);
   const back = draw({ back_center: true }, { headline: 'A headline', website: 'example.test' });
   assert.match(back, /"A headline"/);

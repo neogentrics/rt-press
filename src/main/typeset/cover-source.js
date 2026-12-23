@@ -108,11 +108,11 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', headline = '', web
     const ink = rgb(design.text);
     const titleInk = design.title_color ? rgb(design.title_color) : ink;
     const authorInk = design.author_color ? rgb(design.author_color) : ink;
-    const outline = design.outline_color ? `, stroke: 0.6pt + ${rgb(design.outline_color)}` : '';
+    const outline = design.outline_color ? `, stroke: 0.014em + ${rgb(design.outline_color)}` : '';
     const shadow = design.shadow_color ? rgb(design.shadow_color) : '';
     // A shadow is the same lettering in its colour, a little down and to the right, drawn first. No transparency: print files keep none.
     const lettered = (rect, draw, inkColour) => {
-      if (shadow) out.push(at({ ...rect, x_in: rect.x_in + 0.025, y_in: rect.y_in + 0.025 }, draw(`, fill: ${shadow}`)));
+      if (shadow) out.push(at({ ...rect, x_in: rect.x_in + 0.015, y_in: rect.y_in + 0.015 }, draw(`, fill: ${shadow}`)));
       out.push(at(rect, draw(`, fill: ${inkColour}${outline}`)));
     };
     const safe = wrap.frontSafe;
