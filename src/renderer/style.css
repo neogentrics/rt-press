@@ -309,9 +309,10 @@ a {
   font-size: 0.8rem;
   color: var(--muted);
 }
-/* Retro's scan lines take a dialog's quiet hint just under AA with some of a person's own colours, so there it is a step stronger.
+/* Retro's scan lines take Customize Theme's quiet hint just under AA with some of a person's own colours, so there it is a step
+   stronger. Preferences' hints stay the muted colour, as the suite asks.
    In a colour, currentColor is the dialog's own text colour. */
-:root[data-surface="retro"]:not([data-theme="contrast"]) dialog .hint {
+:root[data-surface="retro"]:not([data-theme="contrast"]) #customize .hint {
   color: color-mix(in srgb, var(--muted) 65%, currentColor);
 }
 .problem {
