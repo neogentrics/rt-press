@@ -571,11 +571,12 @@ async function suiteThemes(chapters) {
     await window.keyboard.press('Escape');
     await window.waitForSelector('#theme-menu', { state: 'hidden' });
     assert.deepEqual(await ticked(app), [`theme-${last}`]);
-    await typefaces(window, path.join(base, 'suite-profile'));
     const all = await matrix(app, window, offered, { windows: ['help-center', 'go-to', 'about', 'book-pages'], hinted: true });
     assert.deepEqual(all.short, [], 'every one of the suite\'s themes meets WCAG AA with every look');
     await customizing(app, window, pick);
     await ownColours(app, window, offered);
+    // Last: it reloads the window, which closes the panels and takes away the note that the contrast passes above measure.
+    await typefaces(window, path.join(base, 'suite-profile'));
     assert.deepEqual(errors, [], 'the window reported no errors');
     console.log(`themes: ${offered.source} ${offered.tag} passed, ${all.combinations} combinations`);
   } finally {
