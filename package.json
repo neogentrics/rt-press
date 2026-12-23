@@ -254,6 +254,12 @@
   "desktopName": "rt-press.desktop",
   "overrides": {
     "tar": "^8.1.7",
-    "node-gyp": "^13.2.0"
+    "node-gyp": "^13.2.0",
+    "electron-updater": {
+      "semver": "^7.8.6"
+    },
+    "app-builder-lib": {
+      "semver": "^7.8.6"
+    }
   }
 }
