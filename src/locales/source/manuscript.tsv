@@ -9,3 +9,6 @@ A blank line ends a paragraph. *Italic* and **bold** go between stars. A line wi
 Front and back matter are on pages of their own	Las páginas preliminares y finales están cada una en su página	Les pages liminaires et finales ont chacune leur page	Titelei und Nachspann stehen auf eigenen Seiten
 no page looks like several run together	ninguna página parece juntar varias	aucune page ne semble en réunir plusieurs	keine Seite sieht nach mehreren zusammengelaufenen aus
 look under Pages and their order: more than one page of the book seems to be run together (page {0})	mira en Páginas y su orden: parece que se ha juntado más de una página del libro (página {0})	regardez dans Pages et leur ordre : plusieurs pages du livre semblent réunies en une (page {0})	sieh unter Seiten und ihre Reihenfolge nach: Mehrere Seiten des Buchs scheinen zusammengelaufen zu sein (Seite {0})
+Import a folder of chapters, or one manuscript file?	¿Importar una carpeta de capítulos o un solo archivo de manuscrito?	Importer un dossier de chapitres ou un seul fichier manuscrit ?	Einen Ordner mit Kapiteln oder eine einzelne Manuskriptdatei importieren?
+A folder of chapters	Una carpeta de capítulos	Un dossier de chapitres	Ein Ordner mit Kapiteln
+One manuscript file	Un archivo de manuscrito	Un fichier manuscrit	Eine Manuskriptdatei

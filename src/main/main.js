@@ -503,6 +503,17 @@ function handleBook(channel, fn) {
 // A test sets these so no real dialog opens; they are not a setting a person has.
 const pickFolder = async () => {
   if (process.env.RTPRESS_TEST_PICK_FOLDER) return process.env.RTPRESS_TEST_PICK_FOLDER;
+  // Windows and Linux have no chooser that takes a folder or a file, so which one is asked first.
+  const { response } = await dialog.showMessageBox(mainWindow, {
+    type: 'question',
+    message: words('Import a folder of chapters, or one manuscript file?'),
+    buttons: [words('A folder of chapters'), words('One manuscript file'), words('Cancel')],
+    defaultId: 0,
+    cancelId: 2,
+    noLink: true,
+  });
+  if (response === 1) return pickFile();
+  if (response !== 0) return null;
   const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, { title: words('Choose the folder of chapters'), properties: ['openDirectory'] });
   return canceled ? null : filePaths[0];
 };
@@ -540,6 +551,9 @@ async function bringIn(kind, confirmed, chapterLevel = null) {
   const chosen = (confirmed || chapterLevel) && waiting?.kind === kind ? waiting.chosen : await (kind === 'folder' ? pickFolder() : pickFile());
   waiting = null;
   if (!chosen) return { cancelled: true, state: session.state() };
+  // Import Chapters may have been given one manuscript file: it is read as a book file, and titled from it.
+  const asked = kind;
+  if (kind === 'folder' && fs.statSync(chosen, { throwIfNoEntry: false })?.isFile()) kind = 'file';
   if (kind === 'file' && isLockedFile(chosen)) {
     forgetLocked();
     lockedBook = { file: checkSentFile(chosen, { allowLocked: true }).file, bytes: null };
@@ -551,7 +565,7 @@ async function bringIn(kind, confirmed, chapterLevel = null) {
   const result = got.read.levels
     ? { confirm: 'headings', levels: got.read.levels }
     : await takeIn(got.read.book, () => (kind === 'folder' ? session.takeBook({ ...got.read, confirmed }) : session.takeRead(chosen, got.read, { confirmed })));
-  if (result.confirm) waiting = { kind, chosen };
+  if (result.confirm) waiting = { kind: asked, chosen };
   if (result.error) return { error: result.error, state: session.state() };
   if (result.confirm) return { confirm: result.confirm, ...(result.levels ? { levels: result.levels } : {}) };
   const { refreshed, removed, removeError, ...state } = result;
