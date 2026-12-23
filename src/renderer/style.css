@@ -1550,3 +1550,34 @@ dialog.find {
 #book > .chapters li.is-part { list-style: none; counter-increment: list-item 0; font-weight: 600; margin-top: 0.6em; }
 #book > .chapters li.is-prologue, #book > .chapters li.is-epilogue { list-style: none; counter-increment: list-item 0; font-style: italic; }
 #book > .chapters li.in-part { margin-left: 0.9em; }
+
+/* The print site is one line, its name beside the box, and in a low window the boxes stand closer, so that every group of the
+   Interior tab is still in sight. */
+.side-panel label.inline {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  white-space: nowrap;
+}
+.side-panel label.inline select {
+  margin-top: 0;
+}
+@media (max-height: 640px) {
+  #settings {
+    padding-top: 0.25rem;
+  }
+  #settings label {
+    margin-top: 0.2rem;
+  }
+  #settings select {
+    margin-top: 0.3rem;
+    padding-block: 0.2rem;
+  }
+  #settings label.inline select {
+    margin-top: 0;
+  }
+  #settings .row,
+  #settings .hint {
+    margin-block: 0.3rem;
+  }
+}

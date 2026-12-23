@@ -15,6 +15,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **Lulu** takes bleed on all four edges, with its own spine formula and hardcover spine table.
 - **IngramSpark and B&N Press** ask for the spine width from their cover template. Press makes a hardcover cover for KDP and
   Lulu only.
+- **Escape no longer throws away a page you are typing.** In the page editor, use Save or Cancel.
 - **Google Play Books** takes the EPUB; Press says when it has no cover inside, which Google requires.
 - **A Fedora package.** RT Press now comes as an `.rpm` beside the `.deb` and the AppImage. Like the `.deb`, it tells you when there
   is a new version; you install it yourself.

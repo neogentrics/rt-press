@@ -169,6 +169,8 @@ export function openEditor(page, save, replacePicture = null) {
   });
   // Closing Press, or the book, asks about a page that was typed in and not saved.
   dialog.addEventListener('input', () => { dialog.dataset.dirty = 'true'; });
+  // Escape is easy to press by mistake: where something was typed it leaves the page open, and Save or Cancel says what to do.
+  dialog.addEventListener('keydown', (event) => { if (event.key === 'Escape' && dialog.dataset.dirty) event.preventDefault(); });
   no.addEventListener('click', () => dialog.close());
   yes.addEventListener('click', () => { dialog.saved = keep(); });
   async function keep() {
