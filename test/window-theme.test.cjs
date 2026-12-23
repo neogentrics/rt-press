@@ -117,6 +117,50 @@ test('the stylesheets are read with theme.css first and buttons.css last, whatev
   assert.ok(marks.indexOf('zzz.css') < marks.indexOf('buttons.css'));
 });
 
+// ---- the typefaces that come with the theme (recon-theme v0.7.0) ----
+
+// A copy with one made-up typeface: fonts.css names its font.css, which names a font file beside it.
+function withFonts(change = () => {}) {
+  const folder = copy();
+  fs.mkdirSync(path.join(folder, 'fonts', 'made'), { recursive: true });
+  fs.writeFileSync(path.join(folder, 'fonts', 'made', 'made.woff2'), 'wOF2 not a real font');
+  fs.writeFileSync(path.join(folder, 'fonts', 'made', 'font.css'), '@font-face { font-family: "Made"; src: url("made.woff2") format("woff2"); }');
+  fs.writeFileSync(path.join(folder, 'fonts.css'), '@import url("fonts/made/font.css");\n:root[data-font="made"] { --font-reading: "Made", var(--font-sans); }');
+  fs.writeFileSync(path.join(folder, 'fonts.json'), JSON.stringify({ version: 1, defaults: [], families: [{ id: 'made', label: 'Made', stack: '"Made"' }] }));
+  change(folder);
+  writeLock(folder, { source: 'x', tag: 't' });
+  return folder;
+}
+
+test('a typeface may be named by the theme\'s font stylesheets, and is not put into the window by the app', () => {
+  const read = readSharedTheme(withFonts());
+  assert.equal(read.state, 'ready', read.reason);
+  assert.equal(read.hasFonts, true);
+  assert.deepEqual(read.lists.fonts.families.map((f) => f.id), ['made']);
+  assert.deepEqual(read.lists.looks.looks.map((l) => l.id), ['solid', 'metallic', 'glass']);
+  assert.ok(!read.css.includes('fonts/made') && !read.css.includes('@font-face'), 'the page links fonts.css itself');
+  assert.equal(readSharedTheme(copy()).hasFonts, false, 'a copy without typefaces says so');
+});
+
+const WRONG_FONTS = [
+  ['a font stylesheet that imports a file outside the typefaces', (f) => fs.appendFileSync(path.join(f, 'fonts.css'), '\n@import url("looks.css");'), 'fonts.css imports something that is not a typeface of the theme'],
+  ['one that imports from the internet', (f) => fs.appendFileSync(path.join(f, 'fonts.css'), '\n@import url("https://example.invalid/x.css");'), 'fonts.css imports something that is not a typeface of the theme'],
+  ['one that imports a typeface that is not in the lock', (f) => fs.appendFileSync(path.join(f, 'fonts.css'), '\n@import url("fonts/other/font.css");'), 'fonts.css imports something that is not a typeface of the theme'],
+  ['a font file from the internet', (f) => fs.writeFileSync(path.join(f, 'fonts', 'made', 'font.css'), '@font-face { font-family: "Made"; src: url("https://example.invalid/m.woff2"); }'), 'fonts/made/font.css reaches for something outside itself'],
+  ['a font file in another folder', (f) => fs.writeFileSync(path.join(f, 'fonts', 'made', 'font.css'), '@font-face { font-family: "Made"; src: url("../../theme.css"); }'), 'fonts/made/font.css reaches for something outside itself'],
+  ['a picture named by fonts.css', (f) => fs.appendFileSync(path.join(f, 'fonts.css'), '\na { background: url(x.png); }'), 'fonts.css reaches for something outside itself'],
+];
+for (const [name, change, reason] of WRONG_FONTS) {
+  test(`${name} is refused, with the reason`, () => {
+    assert.deepEqual(readSharedTheme(withFonts(change)), { state: 'refused', reason });
+  });
+}
+
+test('a font stylesheet may not be used to get around the rule against imports in the others', () => {
+  const folder = withFonts((f) => fs.appendFileSync(path.join(f, 'looks.css'), '@import url("fonts.css");'));
+  assert.deepEqual(readSharedTheme(folder), { state: 'refused', reason: 'looks.css imports another file' });
+});
+
 test('what Press carries in src/theme matches its lock and defines the looks and themes it names', () => {
   const read = readSharedTheme(FOLDER);
   assert.notEqual(read.state, 'refused', read.reason);
@@ -219,9 +263,10 @@ test('the window\'s stylesheet takes every colour from the suite\'s tokens', () 
   // The one setting of a look that Press changes: how much of a Glass pane is its own colour. It is a share, not a colour.
   assert.deepEqual([...rest.matchAll(/^\s*(--[a-z0-9-]+):\s*([^;]+);/gm)].map((m) => `${m[1]}: ${m[2]}`), ['--g-pane: 94%'], 'no colour is defined anywhere else');
   assert.match(fs.readFileSync(path.join(root, 'src', 'theme', 'glass.css'), 'utf8'), /var\(--g-pane\)/, 'the Glass look still has that setting');
+  // The typeface chosen in the picker is set from the theme's font tokens (recon-theme v0.7.0), which are not colours either.
   // Two variables are measures, not colours: the printed page's width to its height, which the window sets from the page itself,
   // and how large the person has made the page preview.
-  for (const [, name] of rest.matchAll(/var\((--[a-z0-9-]+)/g)) assert.ok(TOKENS.includes(name) || name === '--page-ratio' || name === '--preview-zoom', `${name} is not one of the suite's tokens`);
+  for (const [, name] of rest.matchAll(/var\((--[a-z0-9-]+)/g)) assert.ok(TOKENS.includes(name) || name === '--page-ratio' || name === '--preview-zoom' || /^--font-(sans|serif|mono|reading)$/.test(name), `${name} is not one of the suite's tokens`);
   // The one colour written out is the paper under the picture of a printed page.
   const literal = [...rest.matchAll(/#[0-9a-fA-F]{3,8}\b(?![^{};]*\{)|\b(?:rgba?|hsla?|oklch|oklab)\(|\b(?:Canvas|CanvasText|Mark)\b/g)].map((m) => m[0]);
   assert.deepEqual(literal, ['#fff']);
@@ -263,8 +308,8 @@ test('taking themes in copies one version, with LF lines and a lock that holds, 
   assert.throws(() => syncTheme({ repo, tag: 'v0', into }), /There are no theme files at v0 yet/);
   assert.equal(fs.existsSync(into), false);
   const result = syncTheme({ repo, tag: 'v1', into });
-  assert.deepEqual([result.tag, result.files], ['v1', 4]);
-  assert.deepEqual(fs.readdirSync(into).sort(), ['colorsafe.css', 'looks.css', LOCK, 'theme.css', 'themes.json'].sort(), 'only what modules.json lists');
+  assert.deepEqual([result.tag, result.files], ['v1', 5]);
+  assert.deepEqual(fs.readdirSync(into).sort(), ['colorsafe.css', 'looks.css', 'looks.json', LOCK, 'theme.css', 'themes.json'].sort(), 'only what modules.json lists');
   assert.ok(!fs.readFileSync(path.join(into, 'theme.css'), 'utf8').includes('\r'));
   const read = readSharedTheme(into);
   assert.deepEqual([read.state, read.tag, read.source], ['ready', 'v1', 'neogentrics/recon-theme']);

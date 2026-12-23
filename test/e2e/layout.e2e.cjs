@@ -128,7 +128,7 @@ async function pages(window, where, { failed, fits }) {
 }
 
 // What each section of Preferences holds, by the id of its tab.
-const PREFS = { general: ['#pref-language', '#prefs-tour'], appearance: ['#pref-theme', '#pref-surface', '#pref-colorsafe', '#prefs-customize'], 'new-books': ['#pref-author', '#pref-new-on'], import: ['#pref-empty', '#pref-matter'], export: ['#pref-folder', '#pref-naming', '#pref-ebook-cover'], proofing: ['#pref-spellcheck', '#pref-book-language'], files: ['#pref-auto-backup', '#pref-backup-now'], updates: ['#pref-updates', '#pref-channel', '#prefs-check'], link: ['#pref-link'], privacy: [], about: ['#prefs-about-open'] };
+const PREFS = { general: ['#pref-language', '#prefs-tour'], appearance: ['#pref-theme', '#prefs-appearance [data-value="system"]', '#prefs-appearance .rt-add', '#pref-colorsafe', '#prefs-customize'], 'new-books': ['#pref-author', '#pref-new-on'], import: ['#pref-empty', '#pref-matter'], export: ['#pref-folder', '#pref-naming', '#pref-ebook-cover'], proofing: ['#pref-spellcheck', '#pref-book-language'], files: ['#pref-auto-backup', '#pref-backup-now'], updates: ['#pref-updates', '#pref-channel', '#prefs-check'], link: ['#pref-link'], privacy: [], about: ['#prefs-about-open'] };
 // `alone` is for a size the window itself can't be made, where only Preferences is asked to fit. Preferences is a window of its own:
 // it stays inside the window whatever the size, keeps its head and its foot in sight, and shows a section at a time, scrolling that
 // section when there is no room for all of it.

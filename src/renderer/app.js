@@ -1184,6 +1184,7 @@ async function start() {
     wire();
     window.rtPress.onAppearance((next) => appearance.update(next));
     appearance.update(await window.rtPress.appearance());
+    await appearance.loadFonts().catch(() => {});
     practising = await window.rtPress.inPractice();
     refresh(await window.rtPress.getState());
     await syncStart();

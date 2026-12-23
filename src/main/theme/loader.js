@@ -43,6 +43,28 @@ function checkStylesheet(name, css) {
   }
 }
 
+// The typefaces that come with the theme (v0.7.0). Their stylesheets are the one place a theme file may name another file, because a font
+// is a file: fonts.css may import each family's font.css, and a font.css may name the font files beside it. Each must be a file in the lock
+// (so it is checked against its hash too), and nothing may reach further than that. They are not put into the window by the app: the page links
+// fonts.css itself, from the folder this copy is in.
+const isFontSheet = (name) => name === 'fonts.css' || /^fonts\/[^/]+\/font\.css$/.test(name);
+function checkFontSheet(name, css, files) {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const here = path.posix.dirname(name);
+  const inLock = (target) => {
+    const resolved = path.posix.normalize(path.posix.join(here, target.trim()));
+    return !resolved.startsWith('..') && !/^[a-z]+:/i.test(target.trim()) && Object.hasOwn(files, resolved);
+  };
+  for (const [, target] of bare.matchAll(/@import\s+url\(\s*['"]?([^'")]*)/gi)) {
+    if (name !== 'fonts.css' || !/^fonts\/[^/]+\/font\.css$/.test(target.trim()) || !inLock(target)) refuse(`${name} imports something that is not a typeface of the theme`);
+  }
+  if (/@import\b/i.test(bare.replace(/@import\s+url\(\s*['"]?[^'")]*['"]?\s*\)\s*;/gi, ''))) refuse(`${name} imports another file`);
+  for (const [, target] of bare.matchAll(/(?<!@import\s+)url\(\s*['"]?([^'")]*)/gi)) {
+    if (/^(data:|#)/i.test(target.trim())) continue;
+    if (name === 'fonts.css' || !/\.woff2?$/i.test(target.trim()) || target.includes('/') || !inLock(target)) refuse(`${name} reaches for something outside itself`);
+  }
+}
+
 // What the stylesheets offer, read from the selectors the theming file prescribes on the root element.
 function offered(css) {
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -85,9 +107,11 @@ function readSharedTheme(folder = FOLDER) {
     // theme.css (the tokens and the themes) first, then fonts.css (from recon-theme v0.7.0), then the looks in name order so each can
     // build on the themes, then backdrop.css and picker.css (v0.7.0) that build on the looks, and buttons.css last of all (v0.5.0):
     // it is what gives buttons their colour, and has to come after the looks.
-    const ORDER = { 'theme.css': 0, 'fonts.css': 1, 'backdrop.css': 3, 'picker.css': 3, 'buttons.css': 4 };
+    const ORDER = { 'theme.css': 0, 'backdrop.css': 3, 'picker.css': 3, 'buttons.css': 4 };
     const place = (n) => ORDER[path.basename(n)] ?? 2;
-    const sheets = [...contents.keys()].filter((n) => n.endsWith('.css')).sort((a, b) => place(a) - place(b) || a.localeCompare(b));
+    const names = [...contents.keys()].filter((n) => n.endsWith('.css'));
+    for (const name of names.filter(isFontSheet)) checkFontSheet(name, contents.get(name).toString('utf8'), files);
+    const sheets = names.filter((n) => !isFontSheet(n)).sort((a, b) => place(a) - place(b) || a.localeCompare(b));
     if (!sheets.length) refuse('it holds no stylesheet');
     const css = sheets.map((name) => { const text = contents.get(name).toString('utf8'); checkStylesheet(name, text); return `/* ${name} */\n${text}`; }).join('\n');
     const { coloured, ...found } = offered(css);
@@ -96,7 +120,10 @@ function readSharedTheme(folder = FOLDER) {
     if (list.problem) refuse(list.problem);
     const bare = list.themes.find((t) => !coloured.has(t.id));
     if (bare) refuse(`${bare.id} is listed in themes.json and has no colours`);
-    return { state: 'ready', source: lock.source, tag: lock.tag, css, themes: list.themes, groups: list.groups, ...found };
+    // What the shared picker is built from: the three lists as they are in the files, and whether the typefaces came with this copy.
+    const asJson = (name) => (contents.has(name) ? JSON.parse(contents.get(name).toString('utf8')) : null);
+    const lists = { themes: asJson(LIST), looks: asJson('looks.json'), fonts: asJson('fonts.json') };
+    return { state: 'ready', source: lock.source, tag: lock.tag, css, themes: list.themes, groups: list.groups, ...found, lists, hasFonts: contents.has('fonts.css') && Boolean(lists.fonts) };
   } catch (error) {
     return { state: 'refused', reason: error instanceof Refused ? error.message : `it can’t be read (${error.code ?? error.message})` };
   }
