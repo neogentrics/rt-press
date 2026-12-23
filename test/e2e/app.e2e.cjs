@@ -246,20 +246,14 @@ async function startScreen() {
     await editFirstPage();
     assert.match(await window.inputValue('#edit-text'), /^Corrected here\.\n\nThe ferryman/, 'the correction was kept while another book was open');
 
-    // Closing the book over a page with unsaved words asks first.
+    // Closing the book over a half-typed page saves it, without asking.
     await window.fill('#edit-text', 'Not saved yet.');
     await command(window, 'close-book');
-    await visible(window, '#unsaved');
-    await window.click('#unsaved-stay');
-    await gone(window, '#unsaved');
-    assert.equal(await window.inputValue('#edit-text'), 'Not saved yet.');
-    await command(window, 'close-book');
-    await window.click('#unsaved-save');
     await visible(window, '#start');
     await window.locator('#start-recents .start-book', { hasText: 'First Made Up' }).click();
     await isOpen('First Made Up');
     await editFirstPage();
-    assert.equal(await window.inputValue('#edit-text'), 'Not saved yet.', 'Save and close saved it');
+    assert.equal(await window.inputValue('#edit-text'), 'Not saved yet.', 'closing the book saved it');
     await window.click('#edit-cancel');
     assert.deepEqual(errors, []);
   } finally {
@@ -1089,7 +1083,7 @@ async function appLink() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,startInfo,closeBook,openRecent,clearRecent,newBook,storyTrackerHere,filesInfo,backupNow,restoreBackup,findText,replaceText,importChapters,openBookFile,openLockedBook,forgetLockedBook,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,keepPageForNewBooks,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,exportEbook,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,chooseSaveFolder,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,quitSaved,openReleases,onStep,onCommand,onUpdate,onSaveAndQuit,onLinkChanged,onBookSent,sentListening,onAppearance',
+      'status,getState,startInfo,closeBook,openRecent,clearRecent,newBook,storyTrackerHere,filesInfo,backupNow,restoreBackup,findText,replaceText,importChapters,openBookFile,openLockedBook,forgetLockedBook,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,keepPageForNewBooks,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,exportEbook,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,chooseSaveFolder,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,reportUnsaved,openReleases,onStep,onCommand,onUpdate,onClosing,onLinkChanged,onBookSent,sentListening,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');

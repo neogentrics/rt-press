@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { tempDir, writeDocx } = require('../helpers/docx.cjs');
-const { base, command, gone, launch, madeUpChapters, opened, visible } = require('./harness.cjs');
+const { base, command, gone, launch, madeUpChapters, opened, visible, interiorTab } = require('./harness.cjs');
 
 // A second made-up book, with other words, so it is not taken for the first.
 function otherChapters() {
@@ -235,12 +235,11 @@ setTimeout(() => {
     return window.inputValue('#edit-text');
   };
 
-  await step('Keep editing: the window stays, the book is still there, and a later quit still works', async () => {
-    const { app, window } = await openApp({ RTPRESS_TEST_START: '', RTPRESS_TEST_QUIT_ANSWER: 'keep' });
+  await step('Escape and Cancel ask before typed words are thrown away', async () => {
+    const { app, window } = await openApp({ RTPRESS_TEST_START: '' });
     await dismissTour(window);
     await openFirstBook(window);
     await editPage(window, 'Words typed and not saved.');
-    // Escape and Cancel ask before the typed words are thrown away, and Escape on that question keeps them.
     await window.keyboard.press('Escape');
     await visible(window, '#page-discard');
     await window.click('#discard-keep');
@@ -257,50 +256,52 @@ setTimeout(() => {
     assert.notEqual(await readPage(window), 'Words typed and not saved.');
     await window.keyboard.press('Escape');
     await gone(window, '#page-editor');
-    await editPage(window, 'Words typed and not saved.');
-    // Quit is asked for; the answer is Keep editing. The book must still be there afterwards (it used to be put away at once).
-    await quit(app);
-    await new Promise((resolve) => setTimeout(resolve, 1500));
-    assert.equal(await window.inputValue('#edit-text'), 'Words typed and not saved.');
-    const state = await window.evaluate(() => window.rtPress.getState());
-    assert.equal(state.hasBook, true, 'the book is still open after the quit was cancelled');
-    await window.click('#edit-save');
-    await gone(window, '#page-editor');
-    assert.equal(await window.evaluate(async () => (await window.rtPress.getState()).hasBook), true);
     await app.close();
   });
 
-  await step('Quit without saving leaves the unsaved page behind, and keeps everything else', async () => {
-    const { app, window } = await openApp({ RTPRESS_TEST_START: '', RTPRESS_TEST_QUIT_ANSWER: 'leave' });
-    await dismissTour(window);
-    await openFirstBook(window);
-    await window.click('#tab-book');
-    await window.fill('#subtitle', 'Kept Though The Page Was Not');
-    await window.focus('#subtitle');
-    await editPage(window, 'Never saved.');
-    const gone = exited(app);
-    await quit(app);
-    await gone;
+  const reopened = async () => {
     const next = await openApp({ RTPRESS_TEST_START: '' });
     await openFirstBook(next.window);
-    await next.window.click('#tab-book');
-    assert.equal(await next.window.inputValue('#subtitle'), 'Kept Though The Page Was Not');
-    assert.notEqual(await readPage(next.window), 'Never saved.');
-    await next.app.close();
-  });
+    return next;
+  };
 
-  await step('Save and quit saves the page, and then quits', async () => {
-    const { app, window } = await openApp({ RTPRESS_TEST_START: '', RTPRESS_TEST_QUIT_ANSWER: 'save' });
+  for (const [how, close] of [['Quit', (app) => quit(app)], ['Closing the window', (app) => app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].close())]]) {
+    await step(`${how} saves a half-typed page and what is in the boxes, without asking`, async () => {
+      const { app, window } = await openApp({ RTPRESS_TEST_START: '' });
+      await dismissTour(window);
+      await openFirstBook(window);
+      await window.click('#tab-book');
+      await window.fill('#subtitle', `Kept by ${how}`);
+      await editPage(window, `Saved by ${how}.`);
+      const left = exited(app);
+      await close(app);
+      await left;
+      const next = await reopened();
+      await next.window.click('#tab-book');
+      assert.equal(await next.window.inputValue('#subtitle'), `Kept by ${how}`);
+      assert.equal(await readPage(next.window), `Saved by ${how}.`);
+      await next.app.close();
+    });
+  }
+
+  await step('A dialog with something typed asks first, and Keep editing keeps the app open', async () => {
+    const { app, window } = await openApp({ RTPRESS_TEST_START: '' });
     await dismissTour(window);
     await openFirstBook(window);
-    await editPage(window, 'Saved by Save and quit.');
-    const gone = exited(app);
+    await interiorTab(window);
+    await window.evaluate(() => { for (let at = document.getElementById('theme-save'); at; at = at.parentElement) if (at.tagName === 'DETAILS') at.open = true; });
+    await window.click('#theme-save');
+    await window.fill('#theme-name', 'Half a name');
     await quit(app);
-    await gone;
-    const next = await openApp({ RTPRESS_TEST_START: '' });
-    await openFirstBook(next.window);
-    assert.equal(await readPage(next.window), 'Saved by Save and quit.');
-    await next.app.close();
+    await visible(window, '#typed-discard');
+    await window.click('#typed-keep');
+    await gone(window, '#typed-discard');
+    assert.equal(await window.inputValue('#theme-name'), 'Half a name');
+    const left = exited(app);
+    await quit(app);
+    await visible(window, '#typed-discard');
+    await window.click('#typed-away');
+    await left;
   });
 
   console.log('close e2e: all passed');

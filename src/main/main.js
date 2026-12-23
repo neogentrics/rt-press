@@ -23,6 +23,7 @@ const { FOLDER: THEME_FOLDER, readSharedTheme } = require('./theme/loader');
 const { RELEASES_URL, Updater, isPortable } = require('./updater');
 const { ignoreClosedPipe } = require('./crash-guard');
 const { Session, sameBook } = require('./press/session');
+const { createCloseGuard } = require('./core/close-guard/close-guard');
 const { Library } = require('./press/library');
 const { Backups } = require('./press/backups');
 const { freeName } = require('./press/free-name');
@@ -319,6 +320,8 @@ function describeForLink() {
 }
 
 // Looks for newer versions in the installed app only, and by itself only while the setting says so.
+// Holds every close and quit until the window has saved; made once the app is ready.
+let guard = null;
 const updater = new Updater((status) => {
   send('press:update', status);
   rebuildMenu();
@@ -854,12 +857,6 @@ function registerFrame() {
   });
   handle('press:check-updates', () => updater.check());
   handle('press:install-update', () => updater.installNow());
-  // The window saved the page it was asked to (Save and quit): quit now, or, where the page couldn't be saved, stay and cancel the restart.
-  handle('press:quit-saved', (saved) => {
-    if (saved === true) setImmediate(() => app.quit());
-    else updater.cancelRestart();
-    return true;
-  });
   handle('press:open-releases', () => {
     shell.openExternal(updater.status.url ?? RELEASES_URL);
     return true;
@@ -890,28 +887,8 @@ function createWindow() {
     },
   });
   hardenWindow(window, { openExternal: (url) => shell.openExternal(url) });
-  // The window says when something typed isn't saved yet. Closing or quitting then asks; letting go of the event is what closes.
-  // Save and quit asks the window to save the page, and to quit when that has worked; Keep editing leaves everything as it was.
-  window.webContents.on('will-prevent-unload', (event) => {
-    const test = testing() ? process.env.RTPRESS_TEST_QUIT_ANSWER : '';
-    const answer = test || ['save', 'leave', 'keep'][dialog.showMessageBoxSync(window, {
-      type: 'warning',
-      message: words('Save the page you are editing before you quit?'),
-      detail: words('It has changes that aren’t saved yet. Everything else is saved already.'),
-      buttons: [words('Save and quit'), words('Quit without saving'), words('Keep editing')],
-      defaultId: 0,
-      cancelId: 2,
-      noLink: true,
-    })];
-    if (answer === 'leave') {
-      event.preventDefault();
-    } else if (answer === 'save') {
-      send('press:save-and-quit');
-    } else {
-      // Quitting was cancelled, so Restart to update (which quits first) is cancelled with it.
-      updater.cancelRestart();
-    }
-  });
+  // Closing, quitting and Restart to update wait here until the window has saved everything.
+  guard.watch(window);
   // Only a copy that matched its theme.lock gets here, and it is put into the window by the app, never fetched by the page.
   window.webContents.on('did-start-loading', () => { listening = false; });
   window.webContents.on('did-finish-load', () => {
@@ -977,6 +954,7 @@ if (!app.requestSingleInstanceLock()) {
       openPage: (page) => shell.openExternal(page),
       askMs: testing() && Number(process.env.RTPRESS_TEST_LINK_WAIT_MS) > 0 ? Number(process.env.RTPRESS_TEST_LINK_WAIT_MS) : undefined,
     });
+    guard = createCloseGuard({ app, ipcMain, powerMonitor: require('electron').powerMonitor, onCancel: () => updater.cancelRestart() });
     mainWindow = createWindow();
     linking.registerInstalled();
     // Nothing listens unless the person turned App Link on, and a copy that can't start it stays off.

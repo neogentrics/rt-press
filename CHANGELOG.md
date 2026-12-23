@@ -10,6 +10,9 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## 2.1.0
 
+- **Closing never loses work.** Closing a book, the window or the app, and Restart to update, save the page you are
+  editing and what is in the boxes, without asking. There is no longer a "Close without saving" or "Quit without saving".
+  A theme name you have typed but not saved still asks first.
 - **Front cover art** can fill the front or show whole, and can be moved left, right, up or down, so you choose what is cut.
 - **The cover preview fits the window**, with zoom in and out, and can show where the sheet is trimmed and folded.
 

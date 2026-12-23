@@ -1,7 +1,7 @@
 // The window: the book beside, its interior settings, the build, its checks and its pages, inside the suite's frame (toolbar, Go
 // to, Help Center, tutorial, About, Preferences and updates). The menus live in the main process and send their commands here.
 import { prettyShortcut } from '../shared/palette.js';
-import { drawStart, openShortcuts, openStoryTracker, settleEditor } from './start-ui.js';
+import { drawStart, openShortcuts, openStoryTracker } from './start-ui.js';
 import { openAbout } from './about.js';
 import { createAppearance } from './appearance.js';
 import { createCover } from './cover-ui.js';
@@ -11,6 +11,7 @@ import { pageRanges } from '../shared/page-ranges.js';
 import { PAPERS, isLargeTrim } from '../shared/print-rules.js';
 import { printerOf } from '../shared/printers.js';
 import { $, dialogOpen, h, openDialog, toast } from './dom.js';
+import { guardClosing, guardDialog, savePage } from './closing.js';
 import { createHelp } from './help-ui.js';
 import { createUiTranslator } from './i18n-ui.js';
 import { openPages } from './pages-ui.js';
@@ -283,6 +284,7 @@ function saveTheme() {
       problem, h('div', { class: 'actions' }, h('span', { class: 'spacer' }), no, yes),
     ],
   });
+  guardDialog(dialog, '#theme-save-no');
   const keep = async () => {
     const result = await window.rtPress.saveBookTheme(name.value);
     if (result.error) {
@@ -687,7 +689,8 @@ async function leaveBook() {
     toast('Leave the practice book first.');
     return false;
   }
-  if (!(await settleEditor())) return false;
+  // A page being written is saved; where it can't be, the book stays open and the editor says why.
+  if (!(await savePage())) return false;
   for (const open of document.querySelectorAll('dialog[open]')) open.close();
   const kept = await keepTyped();
   if (kept.error) {
@@ -1116,25 +1119,8 @@ function wire() {
     $(place.button).addEventListener('click', () => chooseDrawing(place.slot));
   }
   $('leave-out-empty').addEventListener('click', leaveOutEmpty);
-  // Closing the window: what is typed is kept first (the requests are sent before the window goes), and a page being edited makes the
-  // app ask. Save and quit comes back from the app when that is the answer.
-  window.addEventListener('beforeunload', (event) => {
-    document.activeElement?.blur?.();
-    keepTyped().catch(() => {});
-    const editor = $('page-editor');
-    if (editor?.open && editor.dataset.dirty) event.preventDefault();
-  });
-  window.rtPress.onSaveAndQuit(async () => {
-    const editor = $('page-editor');
-    let saved = true;
-    if (editor?.open && editor.dataset.dirty) {
-      editor.saved = null;
-      $('edit-save').click();
-      saved = Boolean(await editor.saved);
-    }
-    await keepTyped().catch(() => {});
-    window.rtPress.quitSaved(saved);
-  });
+  // Closing and quitting wait until everything typed is saved.
+  guardClosing({ keep: keepTyped });
   $('book-theme').addEventListener('change', () => chooseBookTheme($('book-theme').value));
   $('theme-save').addEventListener('click', saveTheme);
   $('theme-delete').addEventListener('click', deleteTheme);
