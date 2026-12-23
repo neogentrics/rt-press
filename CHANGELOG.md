@@ -23,6 +23,8 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **The contents page no longer lists itself** (#43).
 - **The tutorial** shows the controls it is talking about, and Next builds the book if you have not (#48).
 - **High Contrast** outlines the icon buttons at the top (#50).
+- **What you type in a page stays:** list lines no longer run together, and a typed indent is kept.
+- **Ctrl+B and Ctrl+I** (Cmd on a Mac) make words bold or italic in the page editor.
 - **Google Play Books** takes the EPUB; Press says when it has no cover inside, which Google requires.
 - **A Fedora package.** RT Press now comes as an `.rpm` beside the `.deb` and the AppImage. Like the `.deb`, it tells you when there
   is a new version; you install it yourself.

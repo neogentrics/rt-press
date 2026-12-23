@@ -1,6 +1,8 @@
 'use strict';
 // A page's words as plain text a person can edit, and back again. It is the part of Markdown a book needs:
 //   a blank line ends a paragraph                    *italic*   **bold**   ***both***
+//   - item, or 1. item   begins a paragraph of its own, so a list typed line by line stays line by line
+//   spaces or a tab before a paragraph               kept as its indent (as no-break spaces)
 //   * * *            on its own, a scene break       a line ending in \ keeps its line break
 //   > text           an in-story document (a letter, a log, a sign); a line with only > starts its next paragraph
 //   ## text          a heading inside the page
@@ -14,6 +16,25 @@ const ROLE = /^\{\.([^}\n]{1,60})\}[ \t]?/u;
 const SUBHEADING = /^##[ \t]+/u;
 const ESCAPABLE = /[\\`*_{}[\]()#+\-.!>~|"']/u;
 const BREAK = '\u0000';
+const ITEM = /^\s*(?:[-\u2013\u2022]|\*(?!\*)|\d{1,3}[.)])[ \t]+\S/u;
+const NBSP = '\u00a0';
+
+// What was typed before a paragraph's first word: two or more spaces, or a tab (four), is an indent. One stray space is not.
+function indentOf(line) {
+  const lead = /^[ \t\u00a0]*/u.exec(line)[0];
+  const width = [...lead].reduce((n, c) => n + (c === '\t' ? 4 : 1), 0);
+  return width >= 2 || lead.includes(NBSP) ? NBSP.repeat(width) : '';
+}
+
+// A list's lines each begin a paragraph.
+function atItems(lines) {
+  const out = [];
+  for (const line of lines) {
+    if (!out.length || ITEM.test(line)) out.push([line]);
+    else out.at(-1).push(line);
+  }
+  return out;
+}
 
 // ---- reading ----
 
@@ -103,6 +124,11 @@ function paragraphFrom(lines, options) {
   const role = hashes ? [hashes[0], 'Subheading'] : ROLE.exec(text);
   if (role) text = text.slice(role[0].length);
   const content = parseInline(text, options);
+  const indent = role ? '' : indentOf(lines[0]);
+  if (indent && content.length) {
+    if (content[0].type === 'text' && !content[0].marks) content[0].text = indent + content[0].text;
+    else content.unshift({ type: 'text', text: indent });
+  }
   return { type: 'paragraph', ...(role ? { attrs: { role: role[1] } } : {}), content };
 }
 
@@ -126,11 +152,10 @@ function fromText(text) {
     const flush = () => {
       if (!run.length) return;
       if (kind === 'document') {
-        const inner = groups(run.map((line) => line.replace(/^\s*>[ \t]?/u, '')), (line) => !line.trim()).map((part) => paragraphFrom(part)).filter((p) => p.content.length);
+        const inner = groups(run.map((line) => line.replace(/^\s*>[ \t]?/u, '')), (line) => !line.trim()).flatMap(atItems).map((part) => paragraphFrom(part)).filter((p) => p.content.length);
         if (inner.length) content.push({ type: 'document', content: inner });
       } else {
-        const paragraph = paragraphFrom(run);
-        if (paragraph.content.length) content.push(paragraph);
+        for (const paragraph of atItems(run).map((part) => paragraphFrom(part))) if (paragraph.content.length) content.push(paragraph);
       }
       run = [];
     };
@@ -195,7 +220,8 @@ function paragraphText(node) {
   // What would be read as something else at the start of a paragraph is marked as only itself.
   if (/^(?:>|\{\.)/u.test(text) || SUBHEADING.test(text) || SCENE.test(text) || /^[-_]{3,}/u.test(text)) text = `\\${text}`;
   if (node.attrs?.role === 'Subheading') return `## ${text}`;
-  return node.attrs?.role ? `{.${node.attrs.role}} ${text}` : text;
+  if (node.attrs?.role) return `{.${node.attrs.role}} ${text}`;
+  return `${/^\u00a0*/u.exec(node.content?.[0]?.text ?? '')[0]}${text}`;
 }
 
 function toText(document) {

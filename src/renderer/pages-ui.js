@@ -135,6 +135,13 @@ export function openEditor(page, save, replacePicture = null) {
   const hasText = page.text !== null && !page.generated;
   const text = hasText ? h('textarea', { id: 'edit-text', rows: '18', spellcheck: 'true', translate: 'no' }) : null;
   if (text) text.value = page.text;
+  // Ctrl+B and Ctrl+I (Cmd on a Mac) put the stars round the words, or take them off again.
+  text?.addEventListener('keydown', (event) => {
+    const key = event.key.toLowerCase();
+    if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || (key !== 'b' && key !== 'i')) return;
+    event.preventDefault();
+    starred(text, key === 'b' ? 2 : 1);
+  });
   const folio = page.folio === null ? null : h('input', { id: 'edit-folio', type: 'checkbox', checked: page.folio });
   // A picture page: how far the picture reaches, which side it stands on, and a button for another picture.
   const picture = page.picture ?? null;
@@ -205,4 +212,31 @@ export function openEditor(page, save, replacePicture = null) {
     dialog.close();
     return true;
   }
+}
+
+// Stars round the selection, or round the word the cursor is in: two for bold, one for italic. The box's own undo takes it back.
+function starred(box, stars) {
+  const value = box.value;
+  let [from, to] = [box.selectionStart, box.selectionEnd];
+  const part = (c) => c !== undefined && !/[\s*]/u.test(c);
+  if (from === to) {
+    while (part(value[from - 1])) from -= 1;
+    while (part(value[to])) to += 1;
+  }
+  // Stars and spaces at the ends of what was chosen stay outside the words.
+  while (from < to && /[\s*]/u.test(value[from])) from += 1;
+  while (to > from && /[\s*]/u.test(value[to - 1])) to -= 1;
+  if (from === to) return;
+  let before = 0;
+  while (value[from - 1 - before] === '*') before += 1;
+  let after = 0;
+  while (value[to + after] === '*') after += 1;
+  const there = Math.min(before, after);
+  const on = stars === 2 ? there >= 2 : there % 2 === 1;
+  const inner = value.slice(from, to);
+  const sign = '*'.repeat(stars);
+  box.setSelectionRange(on ? from - stars : from, on ? to + stars : to);
+  box.ownerDocument.execCommand('insertText', false, on ? inner : `${sign}${inner}${sign}`);
+  const start = on ? from - stars : from + stars;
+  box.setSelectionRange(start, start + inner.length);
 }

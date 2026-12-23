@@ -488,7 +488,9 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     return out.join('\n\n');
   }
 
-  function dropCapped(node, section) {
+  function dropCapped(given, section) {
+    // The first paragraph of a chapter isn't indented: an indent typed there gives way to the drop capital.
+    const node = { ...given, content: (given.content ?? []).map((n, i) => (i === 0 && n.type === 'text' ? { ...n, text: n.text.replace(/^\u00a0+/u, '') } : n)).filter((n) => n.type !== 'text' || n.text) };
     const text = (node.content ?? []).map((n) => (n.type === 'text' ? n.text : '\u0000')).join('');
     if (text.includes('\u0000')) return null;
     const cap = DROP_CAP_START.exec(text)?.[0];
