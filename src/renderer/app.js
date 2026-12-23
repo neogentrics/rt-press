@@ -197,7 +197,7 @@ const named = (value, extra) => {
 // A reason a font can't be used, as a sentence of its own: that is the form the other languages have.
 const sentenceCase = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}.`;
 
-function fillFont(id, chosen) {
+function fillFont(id, chosen, none = null) {
   const group = (label, options) => {
     if (!options.length) return null;
     const made = Object.assign(document.createElement('optgroup'), { label });
@@ -210,7 +210,9 @@ function fillFont(id, chosen) {
   const known = [...fontChoices.bundled, ...fontChoices.computer].some((f) => f.family === chosen);
   const select = $(id);
   select.replaceChildren(...[
-    known ? null : fontChoices.bundled.length ? option(chosen, `${chosen} (not on this computer)`) : named(chosen),
+    // An empty choice, where the list has one, stands first and under its own name.
+    none && option('', none),
+    known || (none && !chosen) ? null : fontChoices.bundled.length ? option(chosen, `${chosen} (not on this computer)`) : named(chosen),
     group('Comes with RT Press', bundled),
     group('On this computer', computer),
   ].filter(Boolean));
@@ -222,10 +224,7 @@ function showFonts() {
   fillFont('body-font', state.settings.body_font);
   fillFont('title-font', state.settings.title_font);
   fillFont('subtitle-font', state.settings.subtitle_font);
-  fillFont('pages-font', state.settings.pages_font);
-  const pagesFont = document.getElementById('pages-font');
-  pagesFont.prepend(option('', 'The title font'));
-  pagesFont.value = state.settings.pages_font;
+  fillFont('pages-font', state.settings.pages_font, 'The title font');
 }
 
 // ---- the book theme: the design of the printed pages ----
