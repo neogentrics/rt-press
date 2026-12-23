@@ -40,7 +40,7 @@ test('app settings keep what makes sense, ignore what doesn\'t, and survive a da
     channel: 'stable',
     autoBackup: true,
   };
-  assert.deepEqual(settings.values, { language: 'system', autoUpdate: true, ...look, brand, appLink: false, tutorial: { state: 'new', step: 0 }, ...prefs });
+  assert.deepEqual(settings.values, { language: 'system', autoUpdate: true, ...look, brand, appLink: false, seenVersion: '', tutorial: { state: 'new', step: 0 }, ...prefs });
   settings.save({ language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', crystal: true, font: 'user:My Font.woff2', colorSafe: true, tutorial: { state: 'later', step: 3 }, colour: 'red' });
   const kept = { language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', crystal: true, font: 'user:My Font.woff2', colorSafe: true, brand, appLink: false, tutorial: { state: 'later', step: 3 }, ...prefs };
   assert.deepEqual(new AppSettings(dir).values, kept);

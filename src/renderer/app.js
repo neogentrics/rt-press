@@ -15,6 +15,7 @@ import { $, dialogOpen, h, openDialog, toast } from './dom.js';
 import { guardClosing, guardDialog, restoreTyped, savePage } from './closing.js';
 import { createHelp } from './help-ui.js';
 import { createUiTranslator } from './i18n-ui.js';
+import '../main/core/whats-new/whats-new.js';
 import { openPages } from './pages-ui.js';
 import { createPalette } from './palette.js';
 import { openPreferences } from './prefs.js';
@@ -1094,10 +1095,21 @@ const COMMANDS = {
   tutorial: () => tour.offer(),
   'check-updates': () => checkForUpdates(info.version),
   about: openAbout,
+  'whats-new': () => showWhatsNew(false),
   'customize-theme': () => openCustomize(appearance),
 };
 // These open a window of their own, so they work while another is open; the rest wait until it is closed.
-const OVER_A_DIALOG = new Set(['close-book', 'keyboard-shortcuts', 'preferences', 'go-to', 'command-palette', 'help-center', 'about', 'check-updates', 'tutorial', 'customize-theme']);
+// The suite's "What's new" window (recon-core's whats-new): the notes come from the CHANGELOG the app carries.
+let whatsNew = null;
+async function showWhatsNew(onStart) {
+  const notes = await window.rtPress.whatsNew({ onStart });
+  if (onStart && !notes) return false;
+  whatsNew ??= window.RTWhatsNew.create({ openOnline: () => window.rtPress.openReleases() });
+  whatsNew.show({ heading: `What’s new in RT Press ${(await window.rtPress.about()).version}`, entries: notes?.entries ?? [] });
+  return true;
+}
+
+const OVER_A_DIALOG = new Set(['close-book', 'keyboard-shortcuts', 'preferences', 'go-to', 'command-palette', 'help-center', 'about', 'whats-new', 'check-updates', 'tutorial', 'customize-theme']);
 
 function run(command) {
   if (dialogOpen() && !OVER_A_DIALOG.has(command)) return;
@@ -1213,7 +1225,8 @@ async function start() {
     document.body.dataset.state = 'ready';
     // The tutorial is offered until it has been finished or refused; people who update from an older version are offered it too.
     // Not over a book that is waiting for its password: the tour is offered next time.
-    if ((await window.rtPress.appSettings()).tutorial.state === 'new' && !dialogOpen()) tour.offer();
+    // What changed since the last version comes first; the tour, if it is still owed, is offered next time.
+    if (!dialogOpen() && !(await showWhatsNew(true)) && (await window.rtPress.appSettings()).tutorial.state === 'new' && !dialogOpen()) tour.offer();
   } catch (error) {
     set('step', `Could not start: ${error.message}`);
     document.body.dataset.state = 'error';

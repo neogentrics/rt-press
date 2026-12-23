@@ -12,7 +12,7 @@ test('the app says what it is', () => {
   assert.equal(pkg.name, 'rt-press');
   assert.equal(pkg.productName, 'RT Press');
   assert.equal(pkg.build.appId, 'com.recontowers.press');
-  assert.equal(pkg.version, '2.4.0');
+  assert.equal(pkg.version, '2.5.0');
   assert.equal(pkg.license, 'SEE LICENSE IN LICENSE');
   assert.equal(pkg.build.publish[0].repo, 'rt-press');
 });
@@ -30,7 +30,7 @@ test('every platform lists the files that go in the app, because its own list re
     assert.ok(files.includes('src/main/**') && files.includes('dist/renderer/**'));
   }
   for (const pattern of shared) assert.equal(/^(test|vendor|docs|release|build\/(?!icon\.png$))/.test(pattern), false, `${pattern} would put the tests, the downloads or the docs in the app`);
-  assert.ok(shared.every((p) => p.startsWith('!') || p === 'build/icon.png' || /^(src|dist|help|package\.json|LICENSE)/.test(p)), 'only what the app needs is named');
+  assert.ok(shared.every((p) => p.startsWith('!') || p === 'build/icon.png' || /^(src|dist|help|package\.json|LICENSE|CHANGELOG\.md)/.test(p)), 'only what the app needs is named');
 });
 
 test('the typesetter and the fonts are copied beside the app on every platform', () => {

@@ -21,7 +21,6 @@ Cover PDF…	PDF de la cubierta…	PDF de la couverture…	Umschlag-PDF…
 Template for a Cover Artist…	Plantilla para quien ilustra la cubierta…	Gabarit pour l’illustrateur de couverture…	Vorlage für die Umschlaggestaltung…
 Ebook (EPUB)…	Libro electrónico (EPUB)…	Livre numérique (EPUB)…	E-Book (EPUB)…
 Keyboard Shortcuts	Atajos de teclado	Raccourcis clavier	Tastenkürzel
-Recent Changes	Cambios recientes	Changements récents	Neuerungen
 Report a Problem	Informar de un problema	Signaler un problème	Problem melden
 Open a book file exported for RT Press…	Abrir un archivo de libro exportado para RT Press…	Ouvrir un fichier de livre exporté pour RT Press…	Eine für RT Press exportierte Buchdatei öffnen…
 Open RT Story Tracker	Abrir RT Story Tracker	Ouvrir RT Story Tracker	RT Story Tracker öffnen
@@ -38,3 +37,5 @@ Take this book off the list	Quitar este libro de la lista	Retirer ce livre de la
 Taken off the list. The book is still saved.	Quitado de la lista. El libro sigue guardado.	Retiré de la liste. Le livre reste enregistré.	Aus der Liste genommen. Das Buch bleibt gespeichert.
 The list is cleared. No book was deleted.	La lista está vacía. No se borró ningún libro.	La liste est vide. Aucun livre n’a été supprimé.	Die Liste ist geleert. Kein Buch wurde gelöscht.
 The list could not be changed.	No se pudo cambiar la lista.	La liste n’a pas pu être modifiée.	Die Liste konnte nicht geändert werden.
+What’s New	Novedades	Nouveautés	Neuigkeiten
+What’s new in RT Press {0}	Novedades de RT Press {0}	Nouveautés de RT Press {0}	Neu in RT Press {0}
