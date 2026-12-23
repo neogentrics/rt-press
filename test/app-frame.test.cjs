@@ -42,7 +42,7 @@ test('app settings keep what makes sense, ignore what doesn\'t, and survive a da
   };
   assert.deepEqual(settings.values, { language: 'system', autoUpdate: true, ...look, brand, appLink: false, seenVersion: '', tutorial: { state: 'new', step: 0 }, ...prefs });
   settings.save({ language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', crystal: true, font: 'user:My Font.woff2', colorSafe: true, tutorial: { state: 'later', step: 3 }, colour: 'red' });
-  const kept = { language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', crystal: true, font: 'user:My Font.woff2', colorSafe: true, brand, appLink: false, tutorial: { state: 'later', step: 3 }, ...prefs };
+  const kept = { language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', crystal: true, font: 'user:My Font.woff2', colorSafe: true, brand, appLink: false, seenVersion: '', tutorial: { state: 'later', step: 3 }, ...prefs };
   assert.deepEqual(new AppSettings(dir).values, kept);
   settings.save({ language: 'xx', autoUpdate: 'no', theme: 'Not A Name!', surface: 7, crystal: 'yes', font: 'user:../x.woff2', colorSafe: 'yes', tutorial: { state: 'maybe' } });
   settings.save({ font: 'user:a/b.ttf' });
