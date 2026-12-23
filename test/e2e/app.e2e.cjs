@@ -776,6 +776,8 @@ async function coverTab() {
     assert.equal(await window.isVisible('#preview'), false);
     assert.match(await window.textContent('#cover-spine'), /follows the book’s page count/);
     assert.equal(await window.isDisabled('#cover-export'), true);
+    assert.match(await window.textContent('#cover-export-why'), /before saving/);
+    assert.equal(await window.isVisible('.cover-figure'), false, 'no empty card before a cover exists');
 
     // Before the book is built the page count is the author's.
     await window.fill('#cover-pages', '300');
@@ -792,6 +794,7 @@ async function coverTab() {
     const shape = await window.evaluate(() => { const img = document.getElementById('cover-picture'); return img.naturalWidth / img.naturalHeight; });
     assert.ok(Math.abs(shape - (13 / 9.25)) < 0.05, `the picture is the shape of the wrap: ${shape}`);
     assert.equal(await window.isDisabled('#cover-export'), false);
+    assert.equal(await window.isVisible('#cover-export-why'), false);
     assert.equal(await window.locator('#cover-checks li.fail').count(), 0);
 
     // A change makes the cover out of date, and out of date it can't be saved.

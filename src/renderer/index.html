@@ -315,8 +315,9 @@
           </details>
           <p class="row">
             <button type="button" id="cover-make" class="primary">Make the cover</button>
-            <button type="button" id="cover-export" disabled>Save the cover…</button>
+            <button type="button" id="cover-export" aria-describedby="cover-export-why" disabled>Save the cover…</button>
           </p>
+          <p id="cover-export-why" class="hint" hidden></p>
           <p><button type="button" id="cover-template">Save a template for a cover artist…</button></p>
           <p id="cover-error" class="problem" role="alert" hidden></p>
         </section>

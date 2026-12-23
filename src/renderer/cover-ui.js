@@ -81,6 +81,12 @@ export function createCover({ getState, taken, say }) {
     const build = c.build;
     const stale = !build || build.stale;
     $('cover-export').disabled = busy || !build?.ok || !build.ready || stale;
+    // A greyed button says why, beside it.
+    const why = !c.supported ? '' : !build ? 'Make the cover before saving it.'
+      : stale ? 'Make the cover again before saving it.'
+        : !build.ok || !build.ready ? 'It can be saved once every check passes. The checks are beside the preview.' : '';
+    $('cover-export-why').hidden = !why || busy;
+    said($('cover-export-why'), why ? [why] : []);
     $('cover-make').disabled = busy || !c.supported;
     $('cover-template').disabled = busy || !c.supported || c.spine_in === null;
     const list = $('cover-checks');

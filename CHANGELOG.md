@@ -8,6 +8,13 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 2.0.1 (23 December 2026)
+
+- A greyed **Save the cover** now says why, beside the button.
+- The cover screen no longer shows an empty white card before a cover has been made.
+- The art sharpness check now measures the side that had to be enlarged more. A picture that is cropped to fit could pass
+  at under 300 pixels per inch; it no longer does.
+
 ## 2.0.0 (23 December 2026)
 
 - **More than KDP.** Choose a print site on the Interior tab: KDP, Lulu, IngramSpark or B&N Press. Sizes, page limits, margins,

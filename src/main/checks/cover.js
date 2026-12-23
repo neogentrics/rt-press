@@ -41,7 +41,7 @@ function coverChecks({ wrap, paper, design, art, fits = [], isbn = '', blurb = '
     // The picture is fitted to cover the region, so what shows is the part that fits: how much of it is cut off.
     const scale = Math.max(region.width_in / region.pixels.width, region.height_in / region.pixels.height);
     const cropped = 1 - Math.min(region.width_in / (region.pixels.width * scale), region.height_in / (region.pixels.height * scale));
-    const actual = Math.round(Math.max(region.pixels.width / region.width_in, region.pixels.height / region.height_in));
+    const actual = Math.round(1 / scale);
     check(`art-${region.name}-ppi`, ART_TITLES[region.name].sharp, actual >= MIN_PPI, actual >= MIN_PPI ? `${actual} pixels per inch over ${inch(region.width_in)} × ${inch(region.height_in)}` : `${actual} pixels per inch over ${inch(region.width_in)} × ${inch(region.height_in)}; ${MIN_PPI} is wanted`);
     const trimmed = Math.round(cropped * 100);
     check(`art-${region.name}-fit`, ART_TITLES[region.name].fits, true, trimmed > 5 ? `${trimmed}% of the picture is cut off to fit` : 'it fits the shape, with no more than 5% cut off', trimmed > 5);
