@@ -139,6 +139,20 @@ test('a picture too small for the wrap fails its check, and the cover is not sav
   assert.equal(one.removeCoverArt('full').cover.art.full, null);
 });
 
+test('sharpness is measured on the side that had to stretch further', { skip }, async () => {
+  const one = session();
+  one.setSettings({ ...one.settings, format: 'paperback', trim: { width_in: 6, height_in: 9 }, paper: 'black-white' });
+  one.setDetails({ title: 'Made Up', author: 'A. Writer' });
+  one.setCover({ pages: 120 });
+  const file = path.join(scratch, 'tall.png');
+  // 1800 px over a 6.125 in front is 294 per inch, though its height alone would give 389.
+  fs.writeFileSync(file, grey(1800, 3600));
+  one.setCoverArt('front', file);
+  one.setCover({ art_mode: 'split' });
+  const built = await one.buildCover();
+  assert.equal(built.checks.find((c) => c.id === 'art-front-ppi').ok, false);
+});
+
 test('the template for a cover artist is the same page, as a PDF or a 300 ppi PNG', { skip }, async () => {
   const one = session();
   one.setSettings({ ...one.settings, format: 'paperback', trim: { width_in: 5.5, height_in: 8.5 }, paper: 'black-white' });
