@@ -8,6 +8,13 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 2.4.0 (23 December 2026)
+
+- **Contents page styles** (Interior tab, Contents and front pages): dots, no dots, centred, chapter number over its
+  title, or with an ornament between entries, with the text's size and spacing.
+- **Title page and other front and back pages**: a font, size, starting height and ornament of their own, apart from the
+  book theme.
+
 ## 2.3.0 (23 December 2026)
 
 - **Paperback and hardcover together** (Interior tab): tick the editions, give each its size and ISBN, and one button builds,

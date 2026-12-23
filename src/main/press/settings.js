@@ -41,6 +41,15 @@ const DEFAULT_SETTINGS = Object.freeze({
   half_title_edition: false,
   author_line: 'none',
   contents: false,
+  // How the contents page and the other pages of front and back matter look, apart from the book's theme. An empty font is
+  // the title font, and an empty ornament leaves a page with only the mark it was given itself.
+  contents_style: 'leaders',
+  contents_size: 'normal',
+  contents_spacing: 'normal',
+  pages_font: '',
+  pages_size: 'normal',
+  pages_drop: 'normal',
+  pages_ornament: '',
   pin_pages: null,
   inside_in: null,
   page_turns: 'keep',
@@ -58,6 +67,12 @@ const DEFAULT_SETTINGS = Object.freeze({
 const PAGE_TURNS = ['off', 'keep', 'grow'];
 
 const AUTHOR_LINES = ['none', 'by', 'written-by'];
+const CONTENTS_STYLES = ['leaders', 'plain', 'centred', 'two-lines', 'ornament'];
+// What a choice of size or place multiplies by.
+const CONTENTS_SIZE = { small: 0.88, normal: 1, large: 1.15 };
+const CONTENTS_SPACING = { close: 0.3, normal: 0.65, open: 1.2 };
+const PAGES_SIZE = { small: 0.8, normal: 1, large: 1.25 };
+const PAGES_DROP = { high: 0.45, normal: 1, low: 1.6 };
 
 const PAPER_NAMES = {
   'black-white': 'Black ink, white paper',
@@ -120,6 +135,10 @@ function validateSettings(settings) {
   for (const problem of validateDesign(designOf(settings))) problems.push(problem);
   need('book_theme', typeof settings.book_theme === 'string' && settings.book_theme.length <= 60, 'a book theme is a name');
   need('language', BOOK_LANGUAGES.some((l) => l.code === settings.language), 'the book’s language is one of those listed');
+  need('contents_style', CONTENTS_STYLES.includes(settings.contents_style), 'the contents page’s style is one of those listed');
+  for (const [key, table] of [['contents_size', CONTENTS_SIZE], ['contents_spacing', CONTENTS_SPACING], ['pages_size', PAGES_SIZE], ['pages_drop', PAGES_DROP]]) need(key, Object.hasOwn(table, settings[key]), 'the choice is one of those listed');
+  need('pages_font', typeof settings.pages_font === 'string' && settings.pages_font.length <= 120, 'a font family is a name');
+  need('pages_ornament', typeof settings.pages_ornament === 'string' && [...settings.pages_ornament].length <= 9, 'an ornament is at most 9 characters');
   for (const [key, what] of [['hyphenate', 'hyphenation'], ['titles_on_right', 'titles on right-hand pages'], ['end_blank_even', 'ending on a blank even page'], ['blank_folios', 'page numbers on blank pages'], ['frame_on_blank', 'the frame on blank pages'], ['dash_stays', 'keeping a dash with its word']]) {
     need(key, typeof settings[key] === 'boolean', `${what} is on or off`);
   }
@@ -221,7 +240,7 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
     margins: { inside_in: s.inside_in ?? Math.max(automaticInside(count, s.printer), room.inside_in), outside_in: Math.max(OUTSIDE_IN, room.outside_in), top_in: Math.max(TOP_IN, room.top_in), bottom_in: Math.max(bottomFor(s), room.bottom_in) },
     frame,
     // The large first letter goes with the titles, as in the owner's books.
-    fonts: { body: s.body_font, title: s.title_font, subtitle: s.subtitle_font, ornament: ORNAMENT_FAMILY, dropcap: s.title_font },
+    fonts: { body: s.body_font, title: s.title_font, subtitle: s.subtitle_font, ornament: ORNAMENT_FAMILY, dropcap: s.title_font, ...(s.pages_font ? { pages: s.pages_font } : {}) },
     body: { size_pt: s.body_pt, line_height: s.line_height, first_line_indent_in: Math.round((s.body_pt * 1.4) / 72 * 100) / 100, justify: true, hyphenate: s.hyphenate },
     title: { size_pt: Math.round(s.body_pt * s.title_scale), color: '#000000', space_before_pt: Math.round(pitch * s.title_sink), space_after_pt: Math.round(pitch * s.title_gap), letter_spacing_pt: s.title_caps ? 1 : 0, uppercase: s.title_caps, align: s.title_align },
     subtitle: { size_pt: small(1.05), color: '#000000', italic: s.subtitle_italic, space_before_pt: Math.round(pitch * 0.25) },
@@ -231,7 +250,8 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
     dropCap: { enabled: s.drop_cap, lines, size_pt: capSize, color: '#000000' },
     sceneBreak: { text: s.scene_break.trim(), size_pt: s.body_pt, color: '#000000', space_before_pt: pitch / 2, space_after_pt: pitch / 2, ...ornament(s, 'scene') },
     folio: { place: s.folio, text: s.folio_dashes ? '— {n} —' : '{n}', size_pt: small(0.8, 8), onBlank: s.blank_folios },
-    matterTitle: { size_pt: Math.round(s.body_pt * 1.9), space_before_pt: Math.round(pitch * 6), space_after_pt: Math.round(pitch * 1.2) },
+    matterTitle: { size_pt: Math.round(s.body_pt * 1.9 * PAGES_SIZE[s.pages_size]), space_before_pt: Math.round(pitch * 6 * PAGES_DROP[s.pages_drop]), space_after_pt: Math.round(pitch * 1.2), ornament: s.pages_ornament.trim(), ownFont: Boolean(s.pages_font) },
+    contents: { style: s.contents_style, size_pt: Math.round(s.body_pt * CONTENTS_SIZE[s.contents_size] * 10) / 10, gap_em: CONTENTS_SPACING[s.contents_spacing], ornament: s.pages_ornament.trim() || s.scene_break.trim() },
     part: { caption: '', size_pt: Math.round(s.body_pt * 2), space_before_pt: Math.round(pitch * 8), space_after_pt: 0, caption_size_pt: s.body_pt, caption_color: '#000000', caption_space_before_pt: 12, frame: s.frame_part_style, ...ornament(s, 'part') },
     document: { indent_in: 0.3, italic: s.documents_italic, space_before_pt: 6, space_after_pt: 6 },
     matterLooks: {
@@ -241,9 +261,9 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
       'stay-connected': centred,
     },
     roles: {
-      Title: { align: 'center', size_pt: Math.round(s.body_pt * 2.6), font: 'title', space_before_pt: Math.round(pitch * 6), space_after_pt: Math.round(pitch * 1.2), letter_spacing_pt: 1.5, line_pt: Math.round(s.body_pt * 3.2) },
-      Subtitle: { align: 'center', size_pt: Math.round(s.body_pt * 1.4), font: 'subtitle', italic: s.subtitle_italic, space_after_pt: Math.round(pitch * 0.5), line_pt: Math.round(s.body_pt * 1.9) },
-      Author: { align: 'center', size_pt: Math.round(s.body_pt * 1.3), font: 'title', space_before_pt: Math.round(pitch * 1.5), letter_spacing_pt: 1, line_pt: Math.round(s.body_pt * 1.8) },
+      Title: { align: 'center', size_pt: Math.round(s.body_pt * 2.6 * PAGES_SIZE[s.pages_size]), font: s.pages_font ? 'pages' : 'title', space_before_pt: Math.round(pitch * 6 * PAGES_DROP[s.pages_drop]), space_after_pt: Math.round(pitch * 1.2), letter_spacing_pt: 1.5, line_pt: Math.round(s.body_pt * 3.2 * PAGES_SIZE[s.pages_size]) },
+      Subtitle: { align: 'center', size_pt: Math.round(s.body_pt * 1.4 * PAGES_SIZE[s.pages_size]), font: 'subtitle', italic: s.subtitle_italic, space_after_pt: Math.round(pitch * 0.5), line_pt: Math.round(s.body_pt * 1.9 * PAGES_SIZE[s.pages_size]) },
+      Author: { align: 'center', size_pt: Math.round(s.body_pt * 1.3 * PAGES_SIZE[s.pages_size]), font: s.pages_font ? 'pages' : 'title', space_before_pt: Math.round(pitch * 1.5), letter_spacing_pt: 1, line_pt: Math.round(s.body_pt * 1.8 * PAGES_SIZE[s.pages_size]) },
       // What a book brought in from a file or from RT Story Tracker can hold besides the story's paragraphs. A subheading
       // stands where the chapter titles do, a line clear above it, and stays with what it heads: two lines in all.
       Subheading: { align: s.title_align, size_pt: Math.round(s.body_pt * 1.15), font: 'title', space_before_pt: pitch, line_pt: pitch, first_line_indent_in: 0, keep_with_next: true },

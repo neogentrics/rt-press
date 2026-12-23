@@ -277,3 +277,17 @@ test('leaving waits for a preview being made, throws its result away, and lets n
   assert.deepEqual(await making, { ok: false, reason: 'out-of-date' });
   assert.deepEqual(await s.preview(), { ok: false, reason: 'busy' });
 });
+
+test('every contents style and the front pages’ own choices build, and a wrong one is refused', { skip }, async () => {
+  assert.deepEqual(validateSettings(withDefaultSettings({ contents_style: 'wavy', pages_size: 'huge' })).map((p) => p.path).sort(), ['contents_style', 'pages_size']);
+  const one = session();
+  one.importFolder(folderOfChapters(3));
+  one.setDetails({ title: 'Made Up', author: 'A. Writer' });
+  for (const contents_style of ['leaders', 'plain', 'centred', 'two-lines', 'ornament']) {
+    one.setSettings({ ...one.settings, contents: true, contents_style, contents_size: 'large', contents_spacing: 'open', pages_size: 'large', pages_drop: 'low', pages_ornament: '* * *' });
+    const built = await one.build();
+    assert.equal(built.ok, true, `${contents_style}: ${built.messages}`);
+  }
+  one.setSettings({ ...one.settings, pages_font: one.settings.body_font });
+  assert.equal((await one.build()).ok, true);
+});

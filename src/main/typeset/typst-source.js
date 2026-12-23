@@ -261,7 +261,7 @@ function roleLook(theme, name, fonts, map) {
   const base = lookSpec(theme, name);
   if (!base) return null;
   const size = base.size_pt ?? theme.body.size_pt;
-  const jobs = { body: theme.fonts.body, title: theme.fonts.title, subtitle: theme.fonts.subtitle, ornament: theme.fonts.ornament };
+  const jobs = { body: theme.fonts.body, title: theme.fonts.title, subtitle: theme.fonts.subtitle, ornament: theme.fonts.ornament, pages: theme.fonts.pages ?? theme.fonts.title };
   return lookCode({
     align: base.align ?? 'justify',
     size,
@@ -367,6 +367,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     subtitle: fontList(theme.fonts.subtitle, fontMap),
     ornament: fontList(theme.fonts.ornament, fontMap),
     dropcap: fontList(theme.fonts.dropcap, fontMap),
+    pages: fontList(theme.fonts.pages ?? theme.fonts.title, fontMap),
   };
 
   // --- the page and the text ---
@@ -612,8 +613,9 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   function matterHeading(section) {
     if (!section.title) return '';
     const where = section.title;
-    const mark = section.ornament ? { ...markLine(section.ornament, 0), align: 'center' } : null;
-    const lines = [titleLine(section.title, theme.matterTitle.size_pt)];
+    const own = section.ornament || theme.matterTitle.ornament;
+    const mark = own ? { ...markLine(own, 0), align: 'center' } : null;
+    const lines = [{ ...titleLine(section.title, theme.matterTitle.size_pt), ...(theme.matterTitle.ownFont ? { job: 'pages' } : {}) }];
     if (section.subtitle) lines.push(subtitleLine(section.subtitle));
     if (mark) {
       lines.unshift(mark);
@@ -621,6 +623,23 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
       lines.push({ ...mark, before: 4 });
     }
     return stack(lines, { before: theme.matterTitle.space_before_pt, after: theme.matterTitle.space_after_pt, where, wholeLines: true });
+  }
+
+  // The contents page's list, in the style chosen for it. The default is the typesetter's own: the title, dots, the number.
+  function contentsList() {
+    const chosen = theme.contents ?? { style: 'leaders', size_pt: theme.body.size_pt, gap_em: 0.65, ornament: '' };
+    const set = [`set text(size: ${pt(chosen.size_pt)})`, `show outline.entry: set block(above: ${chosen.gap_em}em)`];
+    const open = 'link(it.element.location(), ';
+    if (chosen.style === 'plain') set.push('set outline.entry(fill: none)');
+    if (chosen.style === 'centred') set.push(`show outline.entry: it => block(width: 100%, align(center, ${open}[#it.body()#h(0.6em)·#h(0.6em)#it.page()])))`);
+    // A chapter's number stands on its own line over its title; an entry with no number keeps to one.
+    if (chosen.style === 'two-lines') set.push(`show outline.entry: it => block(width: 100%, align(center, ${open}[#if it.element.supplement != [] and it.element.supplement != auto { text(size: 0.8em, tracking: 1pt, it.element.supplement); linebreak() }#it.body()#h(0.6em)·#h(0.6em)#it.page()])))`);
+    if (chosen.style === 'ornament') {
+      const mark = chosen.ornament || '* * *';
+      uses('ornament', 'regular', mark, 'the contents page');
+      set.push(`show outline.entry: it => block(width: 100%, align(center, ${open}[#it.body() \\ #text(size: 0.85em)[#it.page()] \\ #text(font: ${fonts.ornament}, size: 0.8em, ${str(mark)})])))`);
+    }
+    return `#[\n${set.map((rule) => `#${rule}`).join('\n')}\n#outline(title: none, depth: 2, indent: 0.2in)\n]`;
   }
 
   // --- sections ---
@@ -647,7 +666,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     return `#mark(${str(section.id)}, ${str(kind)}, ${str(title)}, ${headed})`;
   };
   const markEnd = (section) => `#mark-end(${str(section.id)})`;
-  const heading = (level, title, outlined = true) => `#heading(level: ${level}, outlined: ${outlined}, bookmarked: true, numbering: none)[#${str(title)}]`;
+  const heading = (level, title, outlined = true, label = '') => `#heading(level: ${level}, outlined: ${outlined}, bookmarked: true, numbering: none, supplement: [${label ? `#${str(label)}` : ''}])[#${str(title)}]`;
 
   for (const section of book.sections) {
     out.push(`// section ${units.length + 1}`);
@@ -689,7 +708,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
       const number = section.type === 'chapter' ? (chapterNumber += 1) : 0;
       const lines = begin(section, section.title, section.type === 'chapter' ? 2 : 3);
       lines.push(marker(section, section.title));
-      if (section.title) lines.push(heading(section.type === 'chapter' ? 2 : 1, section.title));
+      if (section.title) lines.push(heading(section.type === 'chapter' ? 2 : 1, section.title, true, number ? chapterLabel(theme.chapterLabel.format, number, book.language) || chapterLabel('chapter-number', number, book.language) : ''));
       lines.push(chapterHeading(section, number), body(section, { dropCap: true }), markEnd(section));
       out.push(lines.join('\n'));
     } else {
@@ -699,7 +718,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
       if (section.title) content.push(heading(1, section.title, section.kind !== 'contents'), matterHeading(section));
       // A dedication with no heading still stands well down its page.
       else if (section.kind === 'dedication') content.push(`#v(${pt(theme.matterTitle.space_before_pt)})`);
-      if (section.kind === 'contents') content.push('#outline(title: none, depth: 2, indent: 0.2in)');
+      if (section.kind === 'contents') content.push(contentsList());
       content.push(body(section, { dropCap: false }), markEnd(section));
       const text = content.join('\n');
       lines.push(section.folio === false ? `#page(footer: none, header: none)[\n${text}\n]` : text);
