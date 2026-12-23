@@ -1,0 +1,50 @@
+en	es	fr	de
+Typeface	Tipo de letra	Police	Schriftart
+The colours of the whole app. Any look works over any of them.	Los colores de toda la aplicación. Cualquier aspecto funciona con cualquiera de ellos.	Les couleurs de toute l’application. Chaque apparence fonctionne avec chacune d’elles.	Die Farben der ganzen App. Jede Optik passt zu jeder davon.
+How bars, panels and screens are finished. It does not change the colours.	Cómo se ven las barras, los paneles y las pantallas. No cambia los colores.	L’aspect des barres, des panneaux et des écrans. Cela ne change pas les couleurs.	Wie Leisten, Felder und Bildschirme gestaltet sind. Die Farben ändern sich dabei nicht.
+High Contrast is always flat, whichever look is chosen.	Alto contraste siempre es plano, sea cual sea el aspecto elegido.	Contraste élevé reste toujours uni, quelle que soit l’apparence choisie.	Hoher Kontrast bleibt immer flach, egal welche Optik gewählt ist.
+The typeface for reading. The three first ones are the app’s own.	La letra para leer. Las tres primeras son las propias de la aplicación.	La police de lecture. Les trois premières sont celles de l’application.	Die Schrift zum Lesen. Die ersten drei sind die der App selbst.
+The theme’s own	La del tema	Celle du thème	Die des Themas
+Whatever the theme sets.	La que fije el tema.	Celle que le thème définit.	Was das Thema vorgibt.
+Easier to read	Más fácil de leer	Plus facile à lire	Leichter lesbar
+Your fonts	Tus fuentes	Vos polices	Deine Schriften
+Add a font…	Añadir una fuente…	Ajouter une police…	Schrift hinzufügen …
+You are responsible for the licence of any font you add.	Eres responsable de la licencia de cualquier fuente que añadas.	Vous êtes responsable de la licence de toute police que vous ajoutez.	Du bist für die Lizenz jeder Schrift verantwortlich, die du hinzufügst.
+Add a font file: woff2, woff, ttf or otf (not font collections such as .ttc). The file is kept in this app’s own data folder on this computer and is never uploaded. You are responsible for the font’s licence: only add fonts you are allowed to use.	Añade un archivo de fuente: woff2, woff, ttf u otf (no colecciones de fuentes como .ttc). El archivo se guarda en la carpeta de datos de esta aplicación, en este equipo, y nunca se sube. Eres responsable de la licencia de la fuente: añade solo fuentes que puedas usar.	Ajoutez un fichier de police : woff2, woff, ttf ou otf (pas de collections de polices comme .ttc). Le fichier est conservé dans le dossier de données de cette application, sur cet ordinateur, et n’est jamais envoyé. Vous êtes responsable de la licence de la police : n’ajoutez que des polices que vous avez le droit d’utiliser.	Füge eine Schriftdatei hinzu: woff2, woff, ttf oder otf (keine Schriftsammlungen wie .ttc). Die Datei wird im Datenordner dieser App auf diesem Computer gespeichert und nie hochgeladen. Du bist für die Lizenz der Schrift verantwortlich: Füge nur Schriften hinzu, die du verwenden darfst.
+Selected	Seleccionado	Sélectionné	Ausgewählt
+Plain, flat colour. Nothing added.	Color liso y plano. Sin añadidos.	Couleur unie et plate. Rien d’ajouté.	Schlichte, flache Farbe. Nichts hinzugefügt.
+Brushed metal bars and panels with a bright edge.	Barras y paneles de metal cepillado con un borde brillante.	Barres et panneaux en métal brossé avec un bord brillant.	Leisten und Felder aus gebürstetem Metall mit hellem Rand.
+Frosted, see-through panels over a colourful backdrop.	Paneles esmerilados y translúcidos sobre un fondo colorido.	Panneaux dépolis et translucides sur un fond coloré.	Mattierte, durchscheinende Felder über einem bunten Hintergrund.
+Cut and bright: facets of light, each layer turned a little in colour.	Tallado y brillante: facetas de luz, cada capa con un ligero cambio de color.	Taillé et brillant : des facettes de lumière, chaque couche légèrement décalée en couleur.	Geschliffen und hell: Lichtfacetten, jede Ebene leicht in der Farbe verschoben.
+Blue version	Versión azul	Version bleue	Blaue Version
+Blue with orange buttons. Easier to tell apart for some colour-blind readers.	Azul con botones naranja. Más fácil de distinguir para algunos lectores daltónicos.	Bleu avec des boutons orange. Plus facile à distinguer pour certains lecteurs daltoniens.	Blau mit orangefarbenen Schaltflächen. Für manche farbenblinde Leser leichter zu unterscheiden.
+Edge-lit panels with a glowing line.	Paneles iluminados por el borde con una línea brillante.	Panneaux éclairés sur le bord, avec un trait lumineux.	Felder mit leuchtendem Rand und glühender Linie.
+Soft, dull and calm.	Suave, apagado y tranquilo.	Doux, mat et calme.	Weich, matt und ruhig.
+An old monitor: scan lines and a gentle glow.	Un monitor antiguo: líneas de barrido y un suave resplandor.	Un vieil écran : lignes de balayage et lueur douce.	Ein alter Monitor: Zeilenraster und sanftes Leuchten.
+A shifting rainbow sheen.	Un brillo de arcoíris cambiante.	Un chatoiement d’arc-en-ciel changeant.	Ein wechselnder Regenbogenschimmer.
+Dark woven fibre with a quiet shine.	Fibra tejida oscura con un brillo discreto.	Fibre tissée sombre avec un éclat discret.	Dunkle Fasergewebe mit dezentem Glanz.
+Sans serif	Sin serifa	Sans empattement	Serifenlos
+Serif	Con serifa	Avec empattement	Mit Serifen
+Monospace	Monoespaciada	Chasse fixe	Festbreite
+Atkinson Hyperlegible Next	Atkinson Hyperlegible Next	Atkinson Hyperlegible Next	Atkinson Hyperlegible Next
+Made by the Braille Institute so that letters are easy to tell apart.	Creada por el Braille Institute para que las letras se distingan con facilidad.	Créée par le Braille Institute pour que les lettres se distinguent facilement.	Vom Braille Institute entworfen, damit sich Buchstaben leicht unterscheiden lassen.
+Lexend	Lexend	Lexend	Lexend
+Designed to make reading smoother and quicker.	Diseñada para que la lectura sea más fluida y rápida.	Conçue pour rendre la lecture plus fluide et plus rapide.	Entworfen, damit das Lesen flüssiger und schneller geht.
+OpenDyslexic	OpenDyslexic	OpenDyslexic	OpenDyslexic
+Weighted letter bottoms. Some readers find it helps; many do not, so it is one choice among several.	Letras con la base más pesada. A algunos lectores les ayuda y a muchos no, así que es una opción entre varias.	Bas des lettres alourdi. Certains lecteurs s’en trouvent aidés, beaucoup non : c’est un choix parmi d’autres.	Buchstaben mit beschwerter Unterkante. Manchen Lesern hilft das, vielen nicht – es ist also eine Wahl unter mehreren.
+Inter	Inter	Inter	Inter
+A clean typeface made for reading on screens.	Una letra limpia hecha para leer en pantalla.	Une police nette faite pour la lecture sur écran.	Eine klare Schrift fürs Lesen am Bildschirm.
+Literata	Literata	Literata	Literata
+A serif made for long reading on screens.	Una letra con serifa hecha para leer mucho tiempo en pantalla.	Une police à empattement faite pour la lecture prolongée sur écran.	Eine Serifenschrift fürs lange Lesen am Bildschirm.
+JetBrains Mono	JetBrains Mono	JetBrains Mono	JetBrains Mono
+A monospace with tall letters and clear differences between look-alike characters.	Una monoespaciada con letras altas y diferencias claras entre caracteres parecidos.	Une police à chasse fixe aux lettres hautes, qui distingue nettement les caractères qui se ressemblent.	Eine Festbreitenschrift mit hohen Buchstaben und klaren Unterschieden zwischen ähnlichen Zeichen.
+That is a font collection (several fonts in one file). Add one font at a time: woff2, woff, ttf or otf.	Eso es una colección de fuentes (varias fuentes en un archivo). Añade una fuente cada vez: woff2, woff, ttf u otf.	C’est une collection de polices (plusieurs polices dans un fichier). Ajoutez une police à la fois : woff2, woff, ttf ou otf.	Das ist eine Schriftsammlung (mehrere Schriften in einer Datei). Füge jeweils eine Schrift hinzu: woff2, woff, ttf oder otf.
+That file is not one we can use. Add a woff2, woff, ttf or otf file.	Ese archivo no se puede usar. Añade un archivo woff2, woff, ttf u otf.	Ce fichier ne peut pas être utilisé. Ajoutez un fichier woff2, woff, ttf ou otf.	Diese Datei lässt sich nicht verwenden. Füge eine woff2-, woff-, ttf- oder otf-Datei hinzu.
+That file is empty.	Ese archivo está vacío.	Ce fichier est vide.	Diese Datei ist leer.
+That font is larger than 5 MB.	Esa fuente pesa más de 5 MB.	Cette police dépasse 5 Mo.	Diese Schrift ist größer als 5 MB.
+That file could not be read.	No se pudo leer ese archivo.	Ce fichier n’a pas pu être lu.	Diese Datei konnte nicht gelesen werden.
+You can add up to 40 fonts. Remove one first.	Puedes añadir hasta 40 fuentes. Quita una primero.	Vous pouvez ajouter jusqu’à 40 polices. Retirez-en une d’abord.	Du kannst bis zu 40 Schriften hinzufügen. Entferne zuerst eine.
+That file could not be read as a font. It may be damaged.	Ese archivo no se pudo leer como fuente. Puede estar dañado.	Ce fichier n’a pas pu être lu comme une police. Il est peut-être endommagé.	Diese Datei ließ sich nicht als Schrift lesen. Sie ist vielleicht beschädigt.
+That is not the name of an added font.	Ese no es el nombre de una fuente añadida.	Ce n’est pas le nom d’une police ajoutée.	Das ist nicht der Name einer hinzugefügten Schrift.
+Too many added fonts.	Demasiadas fuentes añadidas.	Trop de polices ajoutées.	Zu viele hinzugefügte Schriften.
+Added fonts need the theme’s typefaces, which this copy doesn’t carry.	Las fuentes añadidas necesitan las letras del tema, que esta copia no incluye.	Les polices ajoutées ont besoin des polices du thème, que cette copie ne contient pas.	Hinzugefügte Schriften brauchen die Schriften des Themas, die diese Kopie nicht enthält.

@@ -30,7 +30,7 @@ test('the copied details name the versions and the system, and nothing about the
 test('app settings keep what makes sense, ignore what doesn\'t, and survive a damaged file', () => {
   const dir = path.join(scratch, 'settings');
   const settings = new AppSettings(dir);
-  const look = { theme: 'system', surface: 'solid', colorSafe: false };
+  const look = { theme: 'system', surface: 'solid', crystal: false, font: 'theme', colorSafe: false };
   const brand = { accent: '', panel: '', background: '', bodyFont: '', headingFont: '', codeFont: '' };
   const prefs = {
     backPages: [], newBooks: { on: false, author: '', trim: { width_in: 6, height_in: 9 }, paper: 'black-white', bleed: true, book_theme: 'classic', titles_on_right: true, inside_in: null, body_pt: null },
@@ -41,10 +41,12 @@ test('app settings keep what makes sense, ignore what doesn\'t, and survive a da
     autoBackup: true,
   };
   assert.deepEqual(settings.values, { language: 'system', autoUpdate: true, ...look, brand, appLink: false, tutorial: { state: 'new', step: 0 }, ...prefs });
-  settings.save({ language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', colorSafe: true, tutorial: { state: 'later', step: 3 }, colour: 'red' });
-  const kept = { language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', colorSafe: true, brand, appLink: false, tutorial: { state: 'later', step: 3 }, ...prefs };
+  settings.save({ language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', crystal: true, font: 'user:My Font.woff2', colorSafe: true, tutorial: { state: 'later', step: 3 }, colour: 'red' });
+  const kept = { language: 'fr', autoUpdate: false, theme: 'sepia', surface: 'glass', crystal: true, font: 'user:My Font.woff2', colorSafe: true, brand, appLink: false, tutorial: { state: 'later', step: 3 }, ...prefs };
   assert.deepEqual(new AppSettings(dir).values, kept);
-  settings.save({ language: 'xx', autoUpdate: 'no', theme: 'Not A Name!', surface: 7, colorSafe: 'yes', tutorial: { state: 'maybe' } });
+  settings.save({ language: 'xx', autoUpdate: 'no', theme: 'Not A Name!', surface: 7, crystal: 'yes', font: 'user:../x.woff2', colorSafe: 'yes', tutorial: { state: 'maybe' } });
+  settings.save({ font: 'user:a/b.ttf' });
+  settings.save({ font: 'Lexend; evil' });
   assert.deepEqual(settings.values, kept);
   settings.save({ appLink: true });
   assert.equal(new AppSettings(dir).values.appLink, true, 'the switch is kept');

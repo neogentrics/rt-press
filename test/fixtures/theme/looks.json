@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "note": "Made up for the tests: the looks the made-up stylesheets define.",
+  "looks": [
+    { "id": "solid", "label": "Solid", "file": null, "since": "0.1.0", "blurb": "Plain, flat colour. Nothing added." },
+    { "id": "metallic", "label": "Metallic", "file": "looks.css", "since": "0.1.0", "blurb": "Brushed metal bars and panels with a bright edge." },
+    { "id": "glass", "label": "Glass", "file": "looks.css", "since": "0.1.0", "blurb": "Frosted, see-through panels over a colourful backdrop." }
+  ]
+}

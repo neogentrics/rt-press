@@ -38,6 +38,8 @@ Their terms are in `licenses/Typst-NOTICE.txt`.
 Every font file ships exactly as it was published, with its licence in the app's `fonts/licences` folder. None is sold on its
 own, and no name is changed.
 
+The window typefaces (Atkinson Hyperlegible Next, Lexend, OpenDyslexic, Inter, Literata and JetBrains Mono) come with the shared theme, recon-theme v0.7.0, under the SIL Open Font License 1.1. Each ships with its licence in src/theme/fonts/. They set the app window only and never go into a book.
+
 The fonts under the SIL Open Font License come from the `@expo-google-fonts` packages on npm, pinned to exact versions, which
 carry Google Fonts' files whole. Each licence file there has that font's own copyright statement.
 

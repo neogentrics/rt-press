@@ -8,6 +8,14 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 1.9.2 (22 December 2026)
+
+- **A typeface for the window.** The theme button now offers six typefaces that come with Press: Atkinson Hyperlegible Next, Lexend,
+  OpenDyslexic, Inter, Literata and JetBrains Mono. They set the app around your book, never the printed pages.
+- **Add a font of your own** for the window (woff2, woff, ttf or otf, up to 5 MB, 40 at most), and take it away again. You are
+  responsible for the licence of any font you add.
+- **The suite's shared theme picker** takes the place of Press's own, with a line on what each look does (recon-theme v0.7.0).
+
 ## 1.9.1 (22 December 2026)
 
 - **The look reaches the whole window.** Crystal, Metallic, Glass and the other looks stopped at the toolbar: the start screen and the

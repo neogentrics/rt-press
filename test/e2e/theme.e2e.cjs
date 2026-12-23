@@ -351,18 +351,20 @@ async function fixtureThemes(chapters) {
     assert.deepEqual([await window.getAttribute('#btn-theme', 'title'), await window.getAttribute('#btn-theme', 'aria-label')], ['Theme & layout', 'Theme and layout']);
     await window.click('#btn-theme');
     await visible(window, '#theme-menu');
-    const row = (name) => window.locator(`#theme-menu [aria-labelledby="pop-${name}-label"] button`);
-    assert.deepEqual(await window.locator('#theme-menu .theme-list button').allTextContents(), ['Auto', 'Paper', 'Night', 'High Contrast', 'Unreadable']);
-    assert.deepEqual(await window.locator('#theme-menu .pop-group').allTextContents(), ['More light themes'], 'the shared ten sit under Theme, as in RT Markdown Reader, and the other groups under their headings');
-    assert.equal(await window.locator('#theme-menu .theme-list .swatch').count(), 1, 'the themes beyond the ten show their colours');
-    assert.deepEqual(await row('look').allTextContents(), ['Solid', 'Metallic', 'Glass']);
-    assert.equal(await window.getAttribute('#theme-menu button[data-value="system"]', 'aria-pressed'), 'true');
+    // The suite's one picker (recon-theme v0.7.0): colours, look and, where the theme carries them, typefaces, each its own section.
+    const row = (section) => window.locator(`#theme-menu [data-sec="${section}"] [role="radio"] .rt-name`);
+    assert.deepEqual(await row('colours').allTextContents(), ['Auto', 'Paper', 'Night', 'High Contrast', 'Unreadable']);
+    assert.deepEqual(await window.locator('#theme-menu [data-sec="colours"] .rt-group').allTextContents(), ['The shared ten', 'More light themes'], 'each group of themes has its heading');
+    assert.equal(await window.locator('#theme-menu [data-sec="colours"] .rt-chip').count(), 4, 'every theme shows its colours');
+    assert.deepEqual(await row('looks').allTextContents(), ['Solid', 'Metallic', 'Glass']);
+    assert.equal(await window.locator('#theme-menu [data-sec="fonts"]').count(), 0, 'the made-up themes carry no typefaces, so there is no section for them');
+    assert.equal(await window.getAttribute('#theme-menu [role="radio"][data-value="system"]', 'aria-checked'), 'true');
     assert.deepEqual(await unnamed(window), []);
-    await window.click('#theme-menu button[data-value="dark"]');
+    await window.click('#theme-menu [role="radio"][data-value="dark"]');
     await rootIs(window, 'dark', 'solid');
-    assert.equal(await window.getAttribute('#theme-menu button[data-value="dark"]', 'aria-pressed'), 'true');
+    assert.equal(await window.getAttribute('#theme-menu [role="radio"][data-value="dark"]', 'aria-checked'), 'true');
     assert.equal(await window.evaluate(() => document.activeElement?.dataset.value), 'dark', 'the keyboard stays where it was');
-    await window.click('#theme-menu button[data-value="metallic"]');
+    await window.click('#theme-menu [role="radio"][data-value="metallic"]');
     await rootIs(window, 'dark', 'metallic');
     await window.check('#pop-colorsafe');
     await rootIs(window, 'dark', 'metallic', true);
@@ -374,12 +376,13 @@ async function fixtureThemes(chapters) {
     assert.deepEqual(await ticked(app), ['theme-dark'], 'one theme is ticked, in whatever part of the menu');
     await command(window, 'preferences');
     await visible(window, '#preferences');
-    assert.deepEqual([await window.inputValue('#pref-theme'), await window.inputValue('#pref-surface'), await window.isChecked('#pref-colorsafe')], ['dark', 'metallic', true]);
-    assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System', 'Paper', 'Night', 'High Contrast', 'Unreadable']);
-    assert.deepEqual(await window.$$eval('#pref-theme optgroup', (groups) => groups.map((g) => g.label)), ['The shared ten', 'More light themes']);
     await window.click('#prefs-tab-appearance');
-    await window.selectOption('#pref-theme', 'light');
-    await window.selectOption('#pref-surface', 'glass');
+    const on = (value) => window.getAttribute(`#prefs-appearance [role="radio"][data-value="${value}"]`, 'aria-checked');
+    assert.deepEqual([await on('dark'), await on('metallic'), await window.isChecked('#pref-colorsafe')], ['true', 'true', true]);
+    assert.deepEqual(await window.locator('#prefs-appearance [data-sec="colours"] [role="radio"] .rt-name').allTextContents(), ['Auto', 'Paper', 'Night', 'High Contrast', 'Unreadable']);
+    assert.deepEqual(await window.locator('#prefs-appearance [data-sec="colours"] .rt-group').allTextContents(), ['The shared ten', 'More light themes']);
+    await window.click('#prefs-appearance [role="radio"][data-value="light"]');
+    await window.click('#prefs-appearance [role="radio"][data-value="glass"]');
     await window.uncheck('#pref-colorsafe');
     await rootIs(window, 'light', 'glass');
     await window.click('#prefs-done');
@@ -427,12 +430,13 @@ async function fixtureThemes(chapters) {
     await command(window, 'preferences');
     await window.selectOption('#pref-language', 'es');
     await textIs(window, '#prefs-title', /^Preferencias$/);
-    assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Igual que el sistema', 'Papel', 'Noche', 'Alto contraste', 'Unreadable']);
-    assert.deepEqual(await window.$$eval('#pref-theme optgroup', (groups) => groups.map((g) => g.label)), ['Los diez comunes', 'Más temas claros']);
+    await window.click('#prefs-tab-appearance');
+    assert.deepEqual(await window.locator('#prefs-appearance [data-sec="colours"] [role="radio"] .rt-name').allTextContents(), ['Automático', 'Papel', 'Noche', 'Alto contraste', 'Unreadable']);
+    assert.deepEqual(await window.locator('#prefs-appearance [data-sec="colours"] .rt-group').allTextContents(), ['Los diez comunes', 'Más temas claros']);
     await window.click('#prefs-done');
     await window.click('#btn-theme');
-    await textIs(window, '#pop-theme-label', /^Tema$/);
-    assert.deepEqual(await row('look').allTextContents(), ['Sólido', 'Metálico', 'Cristal']);
+    await textIs(window, '#theme-menu [data-sec="colours"] h3', /^Colores$/);
+    assert.deepEqual(await row('looks').allTextContents(), ['Sólido', 'Metálico', 'Cristal']);
     assert.deepEqual((await window.evaluate(() => window.rtPressUntranslated())).filter((t) => t !== 'Unreadable'), [], 'nothing was left in English');
     await window.keyboard.press('Escape');
     await set(window, { language: 'en', theme: 'dark', surface: 'metallic', colorSafe: true });
@@ -473,6 +477,52 @@ async function fixtureThemes(chapters) {
   console.log('themes: the plumbing passed with the made-up themes');
 }
 
+// The typefaces: one that comes with the theme, and one a person adds (a made-up copy of a bundled one under another name, and a text
+// file that only claims to be a font). Nothing of a person's own is used.
+async function typefaces(window, profile) {
+  const bodyFont = () => window.evaluate(() => [document.documentElement.dataset.font ?? null, getComputedStyle(document.body).fontFamily.split(',')[0].replaceAll('"', '')]);
+  const saved = () => window.evaluate(async () => (await window.rtPress.appearance()).settings.font);
+  const open = async () => { await window.click('#btn-theme'); await visible(window, '#theme-menu'); };
+  const radio = (value) => `#theme-menu [data-sec="fonts"] [role="radio"][data-value="${value}"]`;
+  await open();
+  await window.click(radio('lexend'));
+  await window.waitForFunction(() => document.documentElement.dataset.font === 'lexend');
+  assert.deepEqual(await bodyFont(), ['lexend', 'Lexend'], 'the whole window is set in the typeface chosen');
+  assert.equal(await window.evaluate(() => document.fonts.check('16px Lexend')), true, 'and it was loaded from the app\'s own files');
+  assert.equal(await saved(), 'lexend');
+  await window.click(radio('theme'));
+  await window.waitForFunction(() => !document.documentElement.dataset.font);
+  assert.equal(await saved(), 'theme');
+
+  // A font a person adds is kept in the app's own data folder, put back when the window is opened again, and can be taken away.
+  const mine = path.join(base, 'Test Face.woff2');
+  fs.copyFileSync(path.join(FOLDER, 'fonts', 'inter', 'inter-latin-wght-normal.woff2'), mine);
+  const fake = path.join(base, 'Not A Font.ttf');
+  fs.writeFileSync(fake, 'this is only text');
+  const kept = path.join(profile, 'fonts');
+  await window.setInputFiles('#theme-menu .rt-file', fake);
+  await window.waitForSelector('#theme-menu .rt-error:not([hidden])');
+  assert.equal(fs.existsSync(path.join(kept, 'Not A Font.ttf')), false, 'a file that is not a font is not kept');
+  await window.setInputFiles('#theme-menu .rt-file', mine);
+  await window.waitForFunction(() => document.documentElement.dataset.font === 'user');
+  assert.equal(fs.existsSync(path.join(kept, 'Test Face.woff2')), true, 'the font is kept in the data folder');
+  assert.deepEqual(await bodyFont(), ['user', 'Test Face']);
+  assert.equal(await saved(), 'user:Test Face.woff2');
+  assert.match(await window.textContent('#theme-menu .rt-userfonts'), /Test Face/);
+  await window.keyboard.press('Escape');
+  await window.reload();
+  await window.waitForSelector('body[data-state="ready"]');
+  if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
+  await window.waitForFunction(() => document.documentElement.dataset.font === 'user');
+  assert.deepEqual(await bodyFont(), ['user', 'Test Face'], 'put back when the app is opened again');
+  await open();
+  await window.click('#theme-menu .rt-remove');
+  await window.waitForFunction(() => !document.documentElement.dataset.font);
+  assert.equal(fs.existsSync(path.join(kept, 'Test Face.woff2')), false, 'taking it away removes the file');
+  assert.equal(await saved(), 'theme');
+  await window.keyboard.press('Escape');
+}
+
 // The suite's own themes, when this build carries them.
 async function suiteThemes(chapters) {
   const offered = readSharedTheme(FOLDER);
@@ -503,22 +553,25 @@ async function suiteThemes(chapters) {
     // The picker holds the whole list under its headings, and a theme chosen far down it stays in sight there.
     await window.click('#btn-theme');
     await visible(window, '#theme-menu');
-    assert.equal(await window.locator('#theme-menu .theme-list button').count(), offered.themes.length + 1);
-    assert.deepEqual(await window.locator('#theme-menu .pop-group').allTextContents(), offered.groups.slice(1).map((g) => g.label));
+    assert.equal(await window.locator('#theme-menu [data-sec="colours"] [role="radio"]').count(), offered.themes.length + 1);
+    assert.deepEqual(await window.locator('#theme-menu [data-sec="colours"] .rt-group').allTextContents(), offered.groups.map((g) => g.label));
+    assert.deepEqual(await window.locator('#theme-menu [data-sec="looks"] [role="radio"]').count(), offered.lists.looks.looks.length);
+    assert.equal(await window.locator('#theme-menu [data-sec="fonts"] [role="radio"]').count(), offered.lists.fonts.defaults.length + 1 + offered.lists.fonts.families.length, 'the app\'s three, the theme\'s own and the six that come with the theme');
     const last = offered.themes.at(-1).id;
-    await window.click(`#theme-menu button[data-value="${last}"]`);
+    await window.click(`#theme-menu [role="radio"][data-value="${last}"]`);
     await rootIs(window, last, 'solid');
-    // One plain list, as in RT Markdown Reader: the pop-up is the only box that scrolls, with no scroll box inside it, and a choice
-    // made far down leaves the pop-up where it was.
+    // One plain list: the pop-up is the only box that scrolls, with no scroll box inside it, and a choice made far down leaves the
+    // pop-up where it was.
     assert.deepEqual(await window.evaluate(() => [...document.querySelectorAll('#theme-menu *')].filter((e) => ['auto', 'scroll'].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => e.className || e.tagName)), [], 'no scroll box inside the pop-up');
     assert.equal(await window.evaluate((id) => {
       const menu = document.querySelector('#theme-menu').getBoundingClientRect();
-      const button = document.querySelector(`#theme-menu button[data-value="${id}"]`).getBoundingClientRect();
+      const button = document.querySelector(`#theme-menu [role="radio"][data-value="${id}"]`).getBoundingClientRect();
       return button.top >= menu.top - 1 && button.bottom <= menu.bottom + 1;
     }, last), true, 'the chosen theme is in sight in the pop-up');
     await window.keyboard.press('Escape');
     await window.waitForSelector('#theme-menu', { state: 'hidden' });
     assert.deepEqual(await ticked(app), [`theme-${last}`]);
+    await typefaces(window, path.join(base, 'suite-profile'));
     const all = await matrix(app, window, offered, { windows: ['help-center', 'go-to', 'about', 'book-pages'], hinted: true });
     assert.deepEqual(all.short, [], 'every one of the suite\'s themes meets WCAG AA with every look');
     await customizing(app, window, pick);
