@@ -148,3 +148,21 @@ Series and book number on the front	Serie y número del libro en la portada	Sér
 Book number on the spine	Número del libro en el lomo	Numéro du livre sur le dos	Bandnummer auf dem Buchrücken
 The title sits at the top, the middle or the bottom.	El título va arriba, en el centro o abajo.	Le titre se place en haut, au milieu ou en bas.	Der Titel steht oben, in der Mitte oder unten.
 The author sits at the top or the bottom.	El autor va arriba o abajo.	L’auteur se place en haut ou en bas.	Der Autor steht oben oder unten.
+Headline on the back	Titular de la contraportada	Accroche au dos	Überschrift auf der Rückseite
+Centre the words on the back	Centrar el texto de la contraportada	Centrer le texte du dos	Text auf der Rückseite zentrieren
+Website line	Línea del sitio web	Ligne du site web	Webseitenzeile
+Author font	Fuente del autor	Police de l’auteur	Schrift des Autors
+The book’s title font	La fuente de título del libro	La police de titre du livre	Die Titelschrift des Buchs
+The title has its own colour	El título tiene su propio color	Le titre a sa propre couleur	Der Titel hat eine eigene Farbe
+Title colour	Color del título	Couleur du titre	Farbe des Titels
+The author has its own colour	El autor tiene su propio color	L’auteur a sa propre couleur	Der Autor hat eine eigene Farbe
+Author colour	Color del autor	Couleur de l’auteur	Farbe des Autors
+Outline the front lettering	Contornear las letras de la portada	Contourner le lettrage de la première	Schrift der Vorderseite umranden
+Outline colour	Color del contorno	Couleur du contour	Farbe des Umrisses
+Shadow under the front lettering	Sombra bajo las letras de la portada	Ombre sous le lettrage de la première	Schatten unter der Schrift der Vorderseite
+Shadow colour	Color de la sombra	Couleur de l’ombre	Farbe des Schattens
+The headline on the back is at most 200 characters.	El titular de la contraportada tiene como máximo 200 caracteres.	L’accroche au dos compte au plus 200 caractères.	Die Überschrift auf der Rückseite hat höchstens 200 Zeichen.
+The website line is at most 120 characters.	La línea del sitio web tiene como máximo 120 caracteres.	La ligne du site web compte au plus 120 caractères.	Die Webseitenzeile hat höchstens 120 Zeichen.
+A lettering colour is six hex digits, or empty.	Un color de letra son seis dígitos hexadecimales, o vacío.	Une couleur de lettrage a six chiffres hexadécimaux, ou rien.	Eine Schriftfarbe hat sechs Hex-Ziffern oder ist leer.
+That font can’t be used.	No se puede usar esa fuente.	Cette police ne peut pas être utilisée.	Diese Schrift kann nicht verwendet werden.
+The back words are centred or not.	El texto de la contraportada se centra o no.	Le texte du dos est centré ou non.	Der Text der Rückseite ist zentriert oder nicht.

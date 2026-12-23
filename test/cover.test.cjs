@@ -182,6 +182,20 @@ test('the title and author can be moved, and the series shown on the front and s
   assert.match(draw({ author_at: 'top' }), /align\(center \+ top, text/);
 });
 
+test('front lettering can have its own font, colour, outline and shadow, and the back a headline and website', () => {
+  const wrap = wrapFor({ trim: { width_in: 6, height_in: 9 }, pages: 300, paper: 'black-white' });
+  const draw = (design, more = {}) => generateCoverTypst({ wrap, details: { title: 'Made Up', author: 'A. Writer' }, design: { ...DEFAULT_COVER.design, ...design }, fonts: { title: 'A', body: 'B', coverTitle: 'T', coverAuthor: 'W' }, ...more }).source;
+  assert.match(draw({}), /font: "T", size: 44pt/);
+  assert.match(draw({}), /font: "W", size: 20pt/);
+  assert.match(draw({ title_color: '#aa0000' }), /fill: rgb\("#aa0000"\)/);
+  assert.match(draw({ outline_color: '#00aa00' }), /stroke: 0\.6pt \+ rgb\("#00aa00"\)/);
+  assert.match(draw({ shadow_color: '#0000aa' }), /fill: rgb\("#0000aa"\)/);
+  const back = draw({ back_center: true }, { headline: 'A headline', website: 'example.test' });
+  assert.match(back, /"A headline"/);
+  assert.match(back, /"example\.test"/);
+  assert.match(back, /align\(center, \{/);
+});
+
 test('the template for a cover artist is the same page, as a PDF or a 300 ppi PNG', { skip }, async () => {
   const one = session();
   one.setSettings({ ...one.settings, format: 'paperback', trim: { width_in: 5.5, height_in: 8.5 }, paper: 'black-white' });

@@ -8,6 +8,9 @@ const NUMBERS = [['title_pt', 'cover-title-pt'], ['subtitle_pt', 'cover-subtitle
 const FRONT = [['front_title', 'cover-front-title'], ['front_subtitle', 'cover-front-subtitle'], ['front_author', 'cover-front-author'], ['front_series', 'cover-front-series'], ['spine_series', 'cover-spine-series']];
 const COLOURS = [['background', 'cover-background'], ['text', 'cover-text']];
 const PLACES = [['title_at', 'cover-title-at'], ['author_at', 'cover-author-at']];
+// A colour a line may have of its own: the tick box, the row that shows with it, the colour, and what it starts as.
+const OWN = [['title_color', 'cover-title-color', '#000000'], ['author_color', 'cover-author-color', '#000000'], ['outline_color', 'cover-outline', '#ffffff'], ['shadow_color', 'cover-shadow', '#555555']];
+const FONTS = [['title_font', 'cover-title-font'], ['author_font', 'cover-author-font']];
 const SLOTS = ['full', 'front', 'back'];
 
 function checkRow(check) {
@@ -25,6 +28,13 @@ export function createCover({ getState, taken, say }) {
   let busy = false;
 
   const cover = () => getState()?.cover;
+
+  // The fonts that can letter a cover: the ones that come with Press, and the computer's own that may be put in a PDF.
+  let listed = null;
+  const listFonts = () => (listed ??= window.rtPress.fontChoices().then(({ bundled, computer }) => {
+    const names = [...bundled.map((f) => f.family), ...computer.filter((f) => !f.reason).map((f) => f.family)];
+    for (const [, id] of FONTS) $(id).append(...names.map((name) => h('option', { value: name, translate: 'no' }, name)));
+  }).catch(() => { listed = null; }));
 
   // Each sentence is its own piece of text, so each is translated whole.
   const said = (box, sentences) => box.replaceChildren(...sentences.filter(Boolean).flatMap((sentence) => [h('span', null, sentence), ' ']));
@@ -93,6 +103,16 @@ export function createCover({ getState, taken, say }) {
     $('cover-spine-text').checked = c.cover.design.spine_text;
     for (const [key, id] of FRONT) $(id).checked = c.cover.design[key] !== false;
     for (const [key, id] of PLACES) put(id, c.cover.design[key]);
+    for (const [key, id, start] of OWN) {
+      const colour = c.cover.design[key];
+      $(`${id}-on`).checked = Boolean(colour);
+      $(`${id}-row`).hidden = !colour;
+      put(id, colour || start);
+    }
+    listFonts().then(() => { for (const [key, id] of FONTS) $(id).value = c.cover.design[key]; });
+    put('cover-headline', c.cover.headline);
+    put('cover-website', c.cover.website);
+    $('cover-back-center').checked = c.cover.design.back_center;
   }
 
   function showBuild(c) {
@@ -260,6 +280,14 @@ export function createCover({ getState, taken, say }) {
     for (const [key, id] of NUMBERS) $(id).addEventListener('change', () => change({ design: { [key]: Number($(id).value) } }));
     $('cover-spine-match').addEventListener('change', () => change({ design: { spine_background: $('cover-spine-match').checked ? '' : $('cover-background').value } }));
     $('cover-spine-background').addEventListener('change', () => change({ design: { spine_background: $('cover-spine-background').value } }));
+    for (const [key, id, start] of OWN) {
+      $(`${id}-on`).addEventListener('change', () => change({ design: { [key]: $(`${id}-on`).checked ? $(id).value || start : '' } }));
+      $(id).addEventListener('change', () => change({ design: { [key]: $(id).value } }));
+    }
+    for (const [key, id] of FONTS) $(id).addEventListener('change', () => change({ design: { [key]: $(id).value } }));
+    $('cover-headline').addEventListener('change', () => change({ headline: $('cover-headline').value.trim() }));
+    $('cover-website').addEventListener('change', () => change({ website: $('cover-website').value.trim() }));
+    $('cover-back-center').addEventListener('change', () => change({ design: { back_center: $('cover-back-center').checked } }));
     for (const [key, id] of PLACES) $(id).addEventListener('change', () => change({ design: { [key]: $(id).value } }));
     for (const [key, id] of FRONT) $(id).addEventListener('change', () => change({ design: { [key]: $(id).checked } }));
     $('cover-spine-text').addEventListener('change', () => change({ design: { spine_text: $('cover-spine-text').checked } }));

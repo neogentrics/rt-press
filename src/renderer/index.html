@@ -262,7 +262,10 @@
           <p id="cover-spine-moved" class="problem" role="status" hidden></p>
           <label id="cover-pages-row">Page count for the spine <input id="cover-pages" type="number" min="18" max="900" step="1" placeholder="From the built book" /></label>
           <label id="cover-spine-in-row" hidden>Spine width from the site’s cover template (in) <input id="cover-spine-in" type="number" min="0.02" max="3" step="0.001" /></label>
+          <label>Headline on the back <input id="cover-headline" type="text" maxlength="200" autocomplete="off" /></label>
           <label>Words on the back <textarea id="cover-blurb" rows="8" maxlength="4000"></textarea></label>
+          <label class="check"><input id="cover-back-center" type="checkbox" /> Centre the words on the back</label>
+          <label>Website line <input id="cover-website" type="text" maxlength="120" autocomplete="off" /></label>
           <label>ISBN <input id="cover-isbn" type="text" maxlength="40" autocomplete="off" placeholder="978… (for the barcode)" /></label>
           <label>Cover art
             <select id="cover-art-mode">
@@ -308,6 +311,18 @@
             </div>
             <label class="check"><input id="cover-spine-match" type="checkbox" /> The spine is the cover’s colour</label>
             <label id="cover-spine-colour-row">Spine colour <input id="cover-spine-background" type="color" /></label>
+            <div class="pair">
+              <label>Title font <select id="cover-title-font"><option value="">The book’s title font</option></select></label>
+              <label>Author font <select id="cover-author-font"><option value="">The book’s title font</option></select></label>
+            </div>
+            <label class="check"><input id="cover-title-color-on" type="checkbox" /> The title has its own colour</label>
+            <label id="cover-title-color-row">Title colour <input id="cover-title-color" type="color" /></label>
+            <label class="check"><input id="cover-author-color-on" type="checkbox" /> The author has its own colour</label>
+            <label id="cover-author-color-row">Author colour <input id="cover-author-color" type="color" /></label>
+            <label class="check"><input id="cover-outline-on" type="checkbox" /> Outline the front lettering</label>
+            <label id="cover-outline-row">Outline colour <input id="cover-outline" type="color" /></label>
+            <label class="check"><input id="cover-shadow-on" type="checkbox" /> Shadow under the front lettering</label>
+            <label id="cover-shadow-row">Shadow colour <input id="cover-shadow" type="color" /></label>
             <div class="pair">
               <label>Title (pt) <input id="cover-title-pt" type="number" min="12" max="120" step="1" /></label>
               <label>Subtitle (pt) <input id="cover-subtitle-pt" type="number" min="8" max="60" step="1" /></label>
