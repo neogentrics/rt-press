@@ -282,6 +282,16 @@
               <span id="cover-art-front-name" translate="no"></span>
               <button type="button" id="cover-art-front-remove" hidden>Remove</button>
             </div>
+            <div id="cover-front-place" hidden>
+              <label>Front picture
+                <select id="cover-front-fit">
+                  <option value="fill">Fill the front, trimming the edges</option>
+                  <option value="fit">Show the whole picture</option>
+                </select>
+              </label>
+              <label>Move left or right <input id="cover-front-across" type="range" min="-100" max="100" step="5" /></label>
+              <label>Move up or down <input id="cover-front-down" type="range" min="-100" max="100" step="5" /></label>
+            </div>
             <div class="drawing">
               <button type="button" id="cover-art-back-choose">Choose the back’s picture…</button>
               <span id="cover-art-back-name" translate="no"></span>
@@ -306,11 +316,21 @@
               <label>Author (pt) <input id="cover-author-pt" type="number" min="8" max="60" step="1" /></label>
               <label>Back words (pt) <input id="cover-blurb-pt" type="number" min="7" max="20" step="0.5" /></label>
             </div>
+            <div class="pair">
+              <label>Title sits
+                <select id="cover-title-at"><option value="top">At the top</option><option value="middle">In the middle</option><option value="bottom">At the bottom</option></select>
+              </label>
+              <label>Author sits
+                <select id="cover-author-at"><option value="top">At the top</option><option value="bottom">At the bottom</option></select>
+              </label>
+            </div>
             <label class="check"><input id="cover-front-title" type="checkbox" /> Title on the front</label>
             <label class="check"><input id="cover-front-subtitle" type="checkbox" /> Subtitle on the front</label>
             <label class="check"><input id="cover-front-author" type="checkbox" /> Author on the front</label>
+            <label class="check"><input id="cover-front-series" type="checkbox" /> Series and book number on the front</label>
             <p class="hint">Turn these off where the front art already has the lettering.</p>
             <label class="check"><input id="cover-spine-text" type="checkbox" /> Title and author on the spine</label>
+            <label class="check"><input id="cover-spine-series" type="checkbox" /> Book number on the spine</label>
             <label>Spine type (pt) <input id="cover-spine-pt" type="number" min="6" max="48" step="1" /></label>
           </details>
           <p class="row">
@@ -360,15 +380,24 @@
         </section>
 
         <section id="cover-view" class="cover-view" hidden>
+          <figure class="cover-figure page card">
+            <div class="row cover-tools">
+              <button type="button" id="cover-zoom-out" aria-label="Zoom out" disabled>−</button>
+              <button type="button" id="cover-zoom-fit">Fit to window</button>
+              <button type="button" id="cover-zoom-in" aria-label="Zoom in">+</button>
+              <label class="check"><input id="cover-show-trim" type="checkbox" /> Show where it is trimmed and folded</label>
+            </div>
+            <div class="cover-scroll"><div class="cover-frame">
+              <img id="cover-picture" alt="The cover wrap: the back, the spine and the front" hidden />
+              <div id="cover-trim" class="cover-trim" aria-hidden="true" hidden><span id="cover-trim-edge"></span><span id="cover-trim-spine"></span></div>
+            </div></div>
+            <figcaption id="cover-caption" class="hint"></figcaption>
+          </figure>
           <section class="page card">
             <h2 id="cover-title">The cover</h2>
             <p id="cover-summary" role="status"></p>
             <ul id="cover-checks" class="checks" aria-label="Cover checks"></ul>
           </section>
-          <figure class="cover-figure page card">
-            <img id="cover-picture" alt="The cover wrap: the back, the spine and the front" hidden />
-            <figcaption id="cover-caption" class="hint"></figcaption>
-          </figure>
         </section>
 
         <div id="unbuilt" class="empty page card" hidden>

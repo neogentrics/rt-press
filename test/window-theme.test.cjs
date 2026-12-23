@@ -267,9 +267,10 @@ test('the window\'s stylesheet takes every colour from the suite\'s tokens', () 
   // Two variables are measures, not colours: the printed page's width to its height, which the window sets from the page itself,
   // and how large the person has made the page preview.
   for (const [, name] of rest.matchAll(/var\((--[a-z0-9-]+)/g)) assert.ok(TOKENS.includes(name) || name === '--page-ratio' || name === '--preview-zoom' || /^--font-(sans|serif|mono|reading)$/.test(name), `${name} is not one of the suite's tokens`);
-  // The one colour written out is the paper under the picture of a printed page.
+  // The colours written out are on the printed page, which no theme colours: the paper under its picture, and the two dashed
+  // lines that show where a cover is trimmed and folded, one dark and one light so that they show on any art.
   const literal = [...rest.matchAll(/#[0-9a-fA-F]{3,8}\b(?![^{};]*\{)|\b(?:rgba?|hsla?|oklch|oklab)\(|\b(?:Canvas|CanvasText|Mark)\b/g)].map((m) => m[0]);
-  assert.deepEqual(literal, ['#fff']);
+  assert.deepEqual(literal, ['#fff', '#d1004b', '#ffffff']);
 });
 
 // ---- taking a copy in ----

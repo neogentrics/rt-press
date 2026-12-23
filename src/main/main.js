@@ -23,6 +23,7 @@ const { FOLDER: THEME_FOLDER, readSharedTheme } = require('./theme/loader');
 const { RELEASES_URL, Updater, isPortable } = require('./updater');
 const { ignoreClosedPipe } = require('./crash-guard');
 const { Session, sameBook } = require('./press/session');
+const { createCloseGuard } = require('./core/close-guard/close-guard');
 const { Library } = require('./press/library');
 const { Backups } = require('./press/backups');
 const { freeName } = require('./press/free-name');
@@ -319,6 +320,8 @@ function describeForLink() {
 }
 
 // Looks for newer versions in the installed app only, and by itself only while the setting says so.
+// Holds every close and quit until the window has saved; made once the app is ready.
+let guard = null;
 const updater = new Updater((status) => {
   send('press:update', status);
   rebuildMenu();
@@ -338,7 +341,8 @@ function startSession() {
     current = library.last();
     session = openBook(library.dir(current), path.join(userData, 'work'));
     // Press opens on the start screen. A test of something else asks for the book straight away.
-    atStart = process.env.RTPRESS_TEST_START !== 'workspace';
+    // A book with typing left over from a sign-out opens straight away, so that it is saved.
+    atStart = process.env.RTPRESS_TEST_START !== 'workspace' && !session.typedCopy();
     listRecents();
   } catch (error) {
     sessionError = error;
@@ -500,6 +504,17 @@ function handleBook(channel, fn) {
 // A test sets these so no real dialog opens; they are not a setting a person has.
 const pickFolder = async () => {
   if (process.env.RTPRESS_TEST_PICK_FOLDER) return process.env.RTPRESS_TEST_PICK_FOLDER;
+  // Windows and Linux have no chooser that takes a folder or a file, so which one is asked first.
+  const { response } = await dialog.showMessageBox(mainWindow, {
+    type: 'question',
+    message: words('Import a folder of chapters, or one manuscript file?'),
+    buttons: [words('A folder of chapters'), words('One manuscript file'), words('Cancel')],
+    defaultId: 0,
+    cancelId: 2,
+    noLink: true,
+  });
+  if (response === 1) return pickFile();
+  if (response !== 0) return null;
   const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, { title: words('Choose the folder of chapters'), properties: ['openDirectory'] });
   return canceled ? null : filePaths[0];
 };
@@ -537,6 +552,9 @@ async function bringIn(kind, confirmed, chapterLevel = null) {
   const chosen = (confirmed || chapterLevel) && waiting?.kind === kind ? waiting.chosen : await (kind === 'folder' ? pickFolder() : pickFile());
   waiting = null;
   if (!chosen) return { cancelled: true, state: session.state() };
+  // Import Chapters may have been given one manuscript file: it is read as a book file, and titled from it.
+  const asked = kind;
+  if (kind === 'folder' && fs.statSync(chosen, { throwIfNoEntry: false })?.isFile()) kind = 'file';
   if (kind === 'file' && isLockedFile(chosen)) {
     forgetLocked();
     lockedBook = { file: checkSentFile(chosen, { allowLocked: true }).file, bytes: null };
@@ -548,7 +566,7 @@ async function bringIn(kind, confirmed, chapterLevel = null) {
   const result = got.read.levels
     ? { confirm: 'headings', levels: got.read.levels }
     : await takeIn(got.read.book, () => (kind === 'folder' ? session.takeBook({ ...got.read, confirmed }) : session.takeRead(chosen, got.read, { confirmed })));
-  if (result.confirm) waiting = { kind, chosen };
+  if (result.confirm) waiting = { kind: asked, chosen };
   if (result.error) return { error: result.error, state: session.state() };
   if (result.confirm) return { confirm: result.confirm, ...(result.levels ? { levels: result.levels } : {}) };
   const { refreshed, removed, removeError, ...state } = result;
@@ -678,6 +696,9 @@ function registerBook() {
     return file ? session.replaceArtPicture(String(id), file) : { cancelled: true };
   });
   handleBook('press:page-read', (id) => session.readPage(String(id)));
+  // Not handleBook: these come as words are typed, and change nothing the menus show. The tutorial's book keeps nothing.
+  handle('press:typed-keep', (typed) => { if (!ownBook && session?.book) session.keepTyped(typed); });
+  handle('press:typed-copy', () => (ownBook ? null : session?.typedCopy() ?? null));
   handleBook('press:page-edit', (id, changes) => session.editPage(String(id), changes));
   handleBook('press:page-move', (id, by) => session.movePage(String(id), Number(by)));
   handleBook('press:page-remove', (id) => session.removePage(String(id)));
@@ -854,12 +875,6 @@ function registerFrame() {
   });
   handle('press:check-updates', () => updater.check());
   handle('press:install-update', () => updater.installNow());
-  // The window saved the page it was asked to (Save and quit): quit now, or, where the page couldn't be saved, stay and cancel the restart.
-  handle('press:quit-saved', (saved) => {
-    if (saved === true) setImmediate(() => app.quit());
-    else updater.cancelRestart();
-    return true;
-  });
   handle('press:open-releases', () => {
     shell.openExternal(updater.status.url ?? RELEASES_URL);
     return true;
@@ -890,28 +905,8 @@ function createWindow() {
     },
   });
   hardenWindow(window, { openExternal: (url) => shell.openExternal(url) });
-  // The window says when something typed isn't saved yet. Closing or quitting then asks; letting go of the event is what closes.
-  // Save and quit asks the window to save the page, and to quit when that has worked; Keep editing leaves everything as it was.
-  window.webContents.on('will-prevent-unload', (event) => {
-    const test = testing() ? process.env.RTPRESS_TEST_QUIT_ANSWER : '';
-    const answer = test || ['save', 'leave', 'keep'][dialog.showMessageBoxSync(window, {
-      type: 'warning',
-      message: words('Save the page you are editing before you quit?'),
-      detail: words('It has changes that aren’t saved yet. Everything else is saved already.'),
-      buttons: [words('Save and quit'), words('Quit without saving'), words('Keep editing')],
-      defaultId: 0,
-      cancelId: 2,
-      noLink: true,
-    })];
-    if (answer === 'leave') {
-      event.preventDefault();
-    } else if (answer === 'save') {
-      send('press:save-and-quit');
-    } else {
-      // Quitting was cancelled, so Restart to update (which quits first) is cancelled with it.
-      updater.cancelRestart();
-    }
-  });
+  // Closing, quitting and Restart to update wait here until the window has saved everything.
+  guard.watch(window);
   // Only a copy that matched its theme.lock gets here, and it is put into the window by the app, never fetched by the page.
   window.webContents.on('did-start-loading', () => { listening = false; });
   window.webContents.on('did-finish-load', () => {
@@ -977,6 +972,7 @@ if (!app.requestSingleInstanceLock()) {
       openPage: (page) => shell.openExternal(page),
       askMs: testing() && Number(process.env.RTPRESS_TEST_LINK_WAIT_MS) > 0 ? Number(process.env.RTPRESS_TEST_LINK_WAIT_MS) : undefined,
     });
+    guard = createCloseGuard({ app, ipcMain, powerMonitor: require('electron').powerMonitor, onCancel: () => updater.cancelRestart() });
     mainWindow = createWindow();
     linking.registerInstalled();
     // Nothing listens unless the person turned App Link on, and a copy that can't start it stays off.

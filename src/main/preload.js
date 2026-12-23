@@ -23,6 +23,17 @@ contextBridge.exposeInMainWorld('reconFonts', {
 });
 
 // Everything the window can ask for. Each is one named question to the main process, which decides what to do.
+// A window closes only after the page says everything is saved (core/close-guard). A preload can't require files, so this is here.
+let saveBeforeClosing = async () => true;
+ipcRenderer.on('close-guard:save', async (_event, id) => {
+  let ok = false;
+  try {
+    ok = await saveBeforeClosing();
+  } finally {
+    ipcRenderer.send('close-guard:saved', { id, ok });
+  }
+});
+
 contextBridge.exposeInMainWorld('rtPress', {
   status: () => call('app:status'),
   getState: () => call('press:state'),
@@ -49,6 +60,8 @@ contextBridge.exposeInMainWorld('rtPress', {
   addArtPage: () => call('press:page-add-art'),
   replaceArtPicture: (id) => call('press:page-art-replace', id),
   readPage: (id) => call('press:page-read', id),
+  keepTyped: (typed) => call('press:typed-keep', typed),
+  typedCopy: () => call('press:typed-copy'),
   editPage: (id, changes) => call('press:page-edit', id, changes),
   movePage: (id, by) => call('press:page-move', id, by),
   removePage: (id) => call('press:page-remove', id),
@@ -95,12 +108,12 @@ contextBridge.exposeInMainWorld('rtPress', {
   copyDetails: () => call('press:copy-details'),
   checkUpdates: () => call('press:check-updates'),
   installUpdate: () => call('press:install-update'),
-  quitSaved: (saved) => call('press:quit-saved', saved),
   openReleases: () => call('press:open-releases'),
   onStep: listen('press:step'),
   onCommand: listen('press:command'),
   onUpdate: listen('press:update'),
-  onSaveAndQuit: listen('press:save-and-quit'),
+  onClosing: (save) => { saveBeforeClosing = save; },
+  reportUnsaved: (pending) => ipcRenderer.send('close-guard:state', { pending: Boolean(pending) }),
   onLinkChanged: listen('press:link-changed'),
   onBookSent: listen('press:book-sent'),
   sentListening: () => call('press:sent-listening'),

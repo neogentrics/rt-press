@@ -51,34 +51,6 @@ export async function openStoryTracker(run) {
   });
 }
 
-// Before a book is put away: a page that is being written is saved, dropped or gone back to. Answers whether to go on.
-export function settleEditor() {
-  const editor = $('page-editor');
-  if (!editor?.open || !editor.dataset.dirty) return Promise.resolve(true);
-  return new Promise((resolve) => {
-    const save = h('button', { type: 'button', class: 'primary', id: 'unsaved-save' }, 'Save and close');
-    const drop = h('button', { type: 'button', id: 'unsaved-drop' }, 'Close without saving');
-    const stay = h('button', { type: 'button', id: 'unsaved-stay' }, 'Keep editing');
-    let answer = false;
-    const ask = openDialog({
-      id: 'unsaved', labelledby: 'unsaved-title', className: 'small', onClose: () => resolve(answer),
-      children: [h('h2', { id: 'unsaved-title' }, 'Save the page you are editing?'), h('p', null, 'It has changes that aren’t saved yet.'), h('div', { class: 'actions stack' }, save, drop, stay)],
-    });
-    stay.addEventListener('click', () => ask.close());
-    drop.addEventListener('click', () => {
-      answer = true;
-      ask.close();
-    });
-    save.addEventListener('click', async () => {
-      editor.saved = null;
-      $('edit-save').click();
-      answer = Boolean(await editor.saved);
-      ask.close();
-    });
-    save.focus();
-  });
-}
-
 export function openShortcuts(commands, pretty) {
   const rows = commands.filter((c) => c.accelerator).map((c) => h('tr', null, h('th', { scope: 'row' }, c.label), h('td', { translate: 'no' }, pretty(c.accelerator))));
   const done = h('button', { type: 'button', class: 'primary', id: 'keys-done' }, 'Done');

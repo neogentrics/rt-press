@@ -246,20 +246,14 @@ async function startScreen() {
     await editFirstPage();
     assert.match(await window.inputValue('#edit-text'), /^Corrected here\.\n\nThe ferryman/, 'the correction was kept while another book was open');
 
-    // Closing the book over a page with unsaved words asks first.
+    // Closing the book over a half-typed page saves it, without asking.
     await window.fill('#edit-text', 'Not saved yet.');
     await command(window, 'close-book');
-    await visible(window, '#unsaved');
-    await window.click('#unsaved-stay');
-    await gone(window, '#unsaved');
-    assert.equal(await window.inputValue('#edit-text'), 'Not saved yet.');
-    await command(window, 'close-book');
-    await window.click('#unsaved-save');
     await visible(window, '#start');
     await window.locator('#start-recents .start-book', { hasText: 'First Made Up' }).click();
     await isOpen('First Made Up');
     await editFirstPage();
-    assert.equal(await window.inputValue('#edit-text'), 'Not saved yet.', 'Save and close saved it');
+    assert.equal(await window.inputValue('#edit-text'), 'Not saved yet.', 'closing the book saved it');
     await window.click('#edit-cancel');
     assert.deepEqual(errors, []);
   } finally {
@@ -797,6 +791,21 @@ async function coverTab() {
     assert.equal(await window.isVisible('#cover-export-why'), false);
     assert.equal(await window.locator('#cover-checks li.fail').count(), 0);
 
+    // The whole wrap is in the window until zoomed, and lines can show where it is trimmed.
+    const pictureSize = () => window.evaluate(() => { const r = document.getElementById('cover-picture').getBoundingClientRect(); return { width: r.width, height: r.height, room: window.innerHeight }; });
+    const fitted = await pictureSize();
+    assert.ok(fitted.height <= fitted.room, `the wrap fits the window: ${JSON.stringify(fitted)}`);
+    await window.click('#cover-zoom-in');
+    assert.ok((await pictureSize()).width > fitted.width * 1.4);
+    await window.click('#cover-zoom-fit');
+    assert.ok(Math.abs((await pictureSize()).width - fitted.width) < 2);
+    await window.check('#cover-show-trim');
+    await visible(window, '#cover-trim');
+    const over = await window.evaluate(() => { const a = document.getElementById('cover-trim').getBoundingClientRect(); const b = document.getElementById('cover-picture').getBoundingClientRect(); return Math.abs(a.width - b.width) + Math.abs(a.height - b.height); });
+    assert.ok(over < 2, `the lines lie over the picture: ${over}`);
+    if (process.env.PRESS_SHOT) await window.screenshot({ path: process.env.PRESS_SHOT });
+    await window.uncheck('#cover-show-trim');
+
     // A change makes the cover out of date, and out of date it can't be saved.
     await window.fill('#cover-blurb', 'Another set of words.');
     await window.press('#cover-blurb', 'Tab');
@@ -812,6 +821,15 @@ async function coverTab() {
     assert.match(await window.textContent('#cover-summary'), /1 check did not pass/);
     assert.equal(await window.isDisabled('#cover-export'), true);
     await window.click('#cover-art-full-remove');
+    // Front art can be shown whole instead of filling, and moving it makes the cover again.
+    await window.selectOption('#cover-art-mode', 'split');
+    await window.click('#cover-art-front-choose');
+    await visible(window, '#cover-front-place');
+    await window.selectOption('#cover-front-fit', 'fit');
+    await textIs(window, '#cover-checks', /the whole picture shows/);
+    if (process.env.PRESS_SHOT) await window.screenshot({ path: process.env.PRESS_SHOT.replace('.png', '-art.png') });
+    await window.selectOption('#cover-front-fit', 'fill');
+    await window.click('#cover-art-front-remove');
     await window.selectOption('#cover-art-mode', 'none');
     await window.click('#cover-make');
     await textIs(window, '#cover-summary', /passed every check/);
@@ -1089,7 +1107,7 @@ async function appLink() {
     assert.equal(await window.evaluate(() => typeof window.require), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => typeof window.process), 'undefined', 'no Node in the window');
     assert.equal(await window.evaluate(() => Object.keys(window.rtPress).join()),
-      'status,getState,startInfo,closeBook,openRecent,clearRecent,newBook,storyTrackerHere,filesInfo,backupNow,restoreBackup,findText,replaceText,importChapters,openBookFile,openLockedBook,forgetLockedBook,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,editPage,movePage,removePage,keepPageForNewBooks,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,exportEbook,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,chooseSaveFolder,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,quitSaved,openReleases,onStep,onCommand,onUpdate,onSaveAndQuit,onLinkChanged,onBookSent,sentListening,onAppearance',
+      'status,getState,startInfo,closeBook,openRecent,clearRecent,newBook,storyTrackerHere,filesInfo,backupNow,restoreBackup,findText,replaceText,importChapters,openBookFile,openLockedBook,forgetLockedBook,setDetails,setSettings,setKept,fontChoices,addPage,addArtPage,replaceArtPicture,readPage,keepTyped,typedCopy,editPage,movePage,removePage,keepPageForNewBooks,leaveOutEmpty,chooseDrawing,applyBookTheme,saveBookTheme,deleteBookTheme,build,preview,getPage,exportPdf,exportEbook,setCover,chooseCoverArt,removeCoverArt,buildCover,getCoverPicture,exportCover,exportCoverTemplate,inPractice,startPractice,leavePractice,help,appearance,appSettings,saveAppSettings,chooseSaveFolder,savedThemes,saveCustomTheme,useCustomTheme,deleteCustomTheme,loadCustomTheme,linkStatus,setLink,pairApp,openApp,getApp,unlinkApp,commands,runCommand,about,copyDetails,checkUpdates,installUpdate,openReleases,onStep,onCommand,onUpdate,onClosing,reportUnsaved,onLinkChanged,onBookSent,sentListening,onAppearance',
       'the window gets these calls and no more');
     const status = await window.evaluate(() => window.rtPress.status());
     assert.deepEqual([status.version, status.typst.version, status.storage.ok], [pkg.version, TYPST_VERSION, true], 'the bundled typesetter and the encrypted storage work');

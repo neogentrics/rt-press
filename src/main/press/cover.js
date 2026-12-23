@@ -6,6 +6,7 @@ const path = require('node:path');
 const { coverChecks } = require('../checks/cover');
 const { imageInfo } = require('../artwork/image-size');
 const { compile, evaluate, renderPages } = require('../typesetter');
+const { seriesWords } = require('./pipeline');
 const { FIT_QUESTION, generateCoverTypst } = require('../typeset/cover-source');
 const { needsSpine, wrapFor } = require('../../shared/cover-wrap');
 const { printerOf } = require('../../shared/printers');
@@ -24,7 +25,7 @@ const DEFAULT_COVER = {
   blurb: '',
   isbn: '',
   art_mode: 'none',
-  design: { background: '#ffffff', text: '#000000', spine_background: '', title_pt: 44, subtitle_pt: 18, author_pt: 20, blurb_pt: 11, spine_pt: 20, spine_text: true, front_title: true, front_subtitle: true, front_author: true },
+  design: { background: '#ffffff', text: '#000000', spine_background: '', title_pt: 44, subtitle_pt: 18, author_pt: 20, blurb_pt: 11, spine_pt: 20, spine_text: true, front_fit: 'fill', front_across: 0, front_down: 0, title_at: 'middle', author_at: 'bottom', front_series: false, spine_series: false, front_title: true, front_subtitle: true, front_author: true },
 };
 const LIMITS = { title_pt: [12, 120], subtitle_pt: [8, 60], author_pt: [8, 60], blurb_pt: [7, 20], spine_pt: [6, 48] };
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -51,6 +52,11 @@ function validateCover(cover) {
   need('spine_background', d.spine_background === '' || HEX.test(d.spine_background ?? ''), 'The spine colour is six hex digits, or empty to match the cover.');
   for (const [key, [low, high]] of Object.entries(LIMITS)) need(key, Number.isFinite(d[key]) && d[key] >= low && d[key] <= high, SIZE_MESSAGES[key]);
   need('spine_text', typeof d.spine_text === 'boolean', 'Spine text is on or off.');
+  need('front_fit', ['fill', 'fit'].includes(d.front_fit), 'The front picture fills the front or shows whole.');
+  for (const key of ['front_across', 'front_down']) need(key, Number.isFinite(d[key]) && d[key] >= -100 && d[key] <= 100, 'The front picture moves from -100 to 100.');
+  need('title_at', ['top', 'middle', 'bottom'].includes(d.title_at), 'The title sits at the top, the middle or the bottom.');
+  need('author_at', ['top', 'bottom'].includes(d.author_at), 'The author sits at the top or the bottom.');
+  for (const key of ['front_series', 'spine_series']) need(key, typeof d[key] === 'boolean', 'Lettering on the front is on or off.');
   for (const key of ['front_title', 'front_subtitle', 'front_author']) need(key, typeof d[key] === 'boolean', 'Lettering on the front is on or off.');
   need('spine_in', cover.spine_in === null || (Number.isFinite(cover.spine_in) && cover.spine_in >= 0.02 && cover.spine_in <= 3), 'A spine width from the site’s template is 0.02 to 3 in, or empty.');
   return problems;
@@ -72,7 +78,7 @@ function readArt(file) {
 
 // The pictures a cover uses, written into the work folder where the typesetter may read them. The front falls back to the book's own
 // cover from RT Story Tracker when none was chosen. Returns { mode, files: { slot: name }, regions }.
-function placeArt({ mode, art, bookCover, wrap, workDir }) {
+function placeArt({ mode, art, bookCover, wrap, workDir, design }) {
   const used = { full: art.full ?? null, front: art.front ?? bookCover ?? null, back: art.back ?? null };
   const files = {};
   const regions = [];
@@ -87,7 +93,7 @@ function placeArt({ mode, art, bookCover, wrap, workDir }) {
     write('full', used.full);
     regions.push({ name: 'wrap', width_in: W, height_in: H, pixels: pixels(used.full) });
   } else if (mode === 'split') {
-    if (used.front) { write('front', used.front); regions.push({ name: 'front', width_in: W - wrap.front.x_in, height_in: H, pixels: pixels(used.front) }); }
+    if (used.front) { write('front', used.front); regions.push({ name: 'front', width_in: W - wrap.front.x_in, height_in: H, pixels: pixels(used.front), how: { fit: design.front_fit, across: design.front_across, down: design.front_down } }); }
     if (used.back) { write('back', used.back); regions.push({ name: 'back', width_in: wrap.spine.x_in, height_in: H, pixels: pixels(used.back) }); }
   }
   const drawn = mode === 'full' ? (files.full ? 'full' : 'none') : mode === 'split' && (files.front || files.back) ? 'split' : 'none';
@@ -108,9 +114,9 @@ async function buildCover({ trim, pages, paper, cover: given, details = {}, art 
   const theme = themeFromSettings(withDefaultSettings(settings), { details: { title: details.title, author: details.author } });
   const found = prepareFonts({ book: null, theme, fontFolder, workDir, computerFontFolders });
   if (!found.ok) return { ok: false, messages: found.messages };
-  const placed = placeArt({ mode: cover.art_mode, art, bookCover, wrap, workDir });
+  const placed = placeArt({ mode: cover.art_mode, art, bookCover, wrap, workDir, design: cover.design });
   const isbn = normalizeIsbn(cover.isbn) ? cover.isbn : '';
-  const { source } = generateCoverTypst({ wrap, details, blurb: cover.blurb, design: cover.design, fonts: { title: theme.fonts.title, body: theme.fonts.body }, fontMap: found.fontMap, art: { mode: placed.mode, ...placed.files }, isbn, template, guides });
+  const { source } = generateCoverTypst({ wrap, details: { ...details, seriesWords: seriesWords(details, settings.language) }, blurb: cover.blurb, design: cover.design, fonts: { title: theme.fonts.title, body: theme.fonts.body }, fontMap: found.fontMap, art: { places: Object.fromEntries(placed.regions.map((r) => [r.name === 'wrap' ? 'full' : r.name, { pixels: r.pixels, how: r.how }])), mode: placed.mode, ...placed.files }, isbn, template, guides });
   const input = path.join(workDir, template ? 'template.typ' : 'cover.typ');
   fs.writeFileSync(input, source);
   const common = { input, fontPaths: found.fontPaths, embeddedFonts: false, resourcesPath };

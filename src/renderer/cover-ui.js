@@ -5,8 +5,9 @@ import { $, h } from './dom.js';
 const CHECK_MARKS = { pass: ['✔', 'passed'], fail: ['✖', 'failed'], advice: ['⚠', 'to look at'] };
 
 const NUMBERS = [['title_pt', 'cover-title-pt'], ['subtitle_pt', 'cover-subtitle-pt'], ['author_pt', 'cover-author-pt'], ['blurb_pt', 'cover-blurb-pt'], ['spine_pt', 'cover-spine-pt']];
-const FRONT = [['front_title', 'cover-front-title'], ['front_subtitle', 'cover-front-subtitle'], ['front_author', 'cover-front-author']];
+const FRONT = [['front_title', 'cover-front-title'], ['front_subtitle', 'cover-front-subtitle'], ['front_author', 'cover-front-author'], ['front_series', 'cover-front-series'], ['spine_series', 'cover-spine-series']];
 const COLOURS = [['background', 'cover-background'], ['text', 'cover-text']];
+const PLACES = [['title_at', 'cover-title-at'], ['author_at', 'cover-author-at']];
 const SLOTS = ['full', 'front', 'back'];
 
 function checkRow(check) {
@@ -39,6 +40,22 @@ export function createCover({ getState, taken, say }) {
       $(`cover-art-${slot}-remove`).hidden = !art;
     }
     $('cover-art-own').hidden = !(mode === 'split' && !c.art.front && c.bookCover);
+    $('cover-front-place').hidden = !(mode === 'split' && (c.art.front || c.bookCover));
+    $('cover-front-fit').value = c.cover.design.front_fit;
+    $('cover-front-across').value = c.cover.design.front_across;
+    $('cover-front-down').value = c.cover.design.front_down;
+    showTrim(c);
+  }
+
+  // Lines over the preview where the sheet is trimmed and where the spine folds. They are never part of the cover.
+  function showTrim(c) {
+    const box = $('cover-trim');
+    box.hidden = !$('cover-show-trim').checked || !c.size || $('cover-picture').hidden;
+    if (box.hidden) return;
+    const { width_in: W, height_in: H, bleed_in: b, spine_x_in: x, spine_width_in: w } = c.size;
+    const share = (n, of) => `${(n / of) * 100}%`;
+    Object.assign($('cover-trim-edge').style, { left: share(b, W), right: share(b, W), top: share(b, H), bottom: share(b, H) });
+    Object.assign($('cover-trim-spine').style, { left: share(x, W), width: share(w, W), top: share(b, H), bottom: share(b, H) });
   }
 
   function showSpine(c) {
@@ -75,6 +92,7 @@ export function createCover({ getState, taken, say }) {
     put('cover-spine-background', c.cover.design.spine_background || c.cover.design.background);
     $('cover-spine-text').checked = c.cover.design.spine_text;
     for (const [key, id] of FRONT) $(id).checked = c.cover.design[key] !== false;
+    for (const [key, id] of PLACES) put(id, c.cover.design[key]);
   }
 
   function showBuild(c) {
@@ -126,6 +144,7 @@ export function createCover({ getState, taken, say }) {
     const data = await window.rtPress.getCoverPicture();
     $('cover-picture').hidden = !data;
     if (data) $('cover-picture').src = data;
+    showTrim(c);
     said($('cover-caption'), ['The whole wrap at screen size: the back on the left, the spine, the front on the right.']);
   }
 
@@ -191,7 +210,37 @@ export function createCover({ getState, taken, say }) {
     }
   }
 
+  // The whole wrap fits the window until it is zoomed; each step after that is a multiple of the fitted size.
+  const ZOOMS = [1, 1.5, 2, 3, 4];
+  let zoom = 0;
+  function setZoom(next) {
+    const picture = $('cover-picture');
+    zoom = Math.max(0, Math.min(ZOOMS.length - 1, next));
+    picture.parentElement.classList.remove('zoomed');
+    picture.style.width = '';
+    if (zoom > 0) {
+      const width = picture.clientWidth * ZOOMS[zoom];
+      picture.parentElement.classList.add('zoomed');
+      picture.style.width = `${width}px`;
+    }
+    $('cover-zoom-out').disabled = zoom === 0;
+    $('cover-zoom-in').disabled = zoom === ZOOMS.length - 1;
+  }
+
+  // Moving the picture makes the cover again, so what is moved is seen.
+  async function moveArt(design) {
+    await change({ design });
+    if (cover()?.build?.ok) await make();
+  }
+
   function wire() {
+    $('cover-front-fit').addEventListener('change', () => moveArt({ front_fit: $('cover-front-fit').value }));
+    $('cover-front-across').addEventListener('change', () => moveArt({ front_across: Number($('cover-front-across').value) }));
+    $('cover-front-down').addEventListener('change', () => moveArt({ front_down: Number($('cover-front-down').value) }));
+    $('cover-show-trim').addEventListener('change', () => showTrim(cover()));
+    $('cover-zoom-out').addEventListener('click', () => setZoom(zoom - 1));
+    $('cover-zoom-fit').addEventListener('click', () => setZoom(0));
+    $('cover-zoom-in').addEventListener('click', () => setZoom(zoom + 1));
     $('cover-blurb').addEventListener('change', () => change({ blurb: $('cover-blurb').value }));
     $('cover-isbn').addEventListener('change', () => change({ isbn: $('cover-isbn').value.trim() }));
     $('cover-spine-in').addEventListener('change', () => {
@@ -211,6 +260,7 @@ export function createCover({ getState, taken, say }) {
     for (const [key, id] of NUMBERS) $(id).addEventListener('change', () => change({ design: { [key]: Number($(id).value) } }));
     $('cover-spine-match').addEventListener('change', () => change({ design: { spine_background: $('cover-spine-match').checked ? '' : $('cover-background').value } }));
     $('cover-spine-background').addEventListener('change', () => change({ design: { spine_background: $('cover-spine-background').value } }));
+    for (const [key, id] of PLACES) $(id).addEventListener('change', () => change({ design: { [key]: $(id).value } }));
     for (const [key, id] of FRONT) $(id).addEventListener('change', () => change({ design: { [key]: $(id).checked } }));
     $('cover-spine-text').addEventListener('change', () => change({ design: { spine_text: $('cover-spine-text').checked } }));
     $('cover-make').addEventListener('click', make);

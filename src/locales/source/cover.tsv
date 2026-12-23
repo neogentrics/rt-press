@@ -127,3 +127,24 @@ The barcode is clear of the hinge and the cover’s edge	El código de barras es
 Make the cover before saving it.	Crea la cubierta antes de guardarla.	Créez la couverture avant de l’enregistrer.	Erstelle den Umschlag, bevor du ihn speicherst.
 Make the cover again before saving it.	Vuelve a crear la cubierta antes de guardarla.	Créez de nouveau la couverture avant de l’enregistrer.	Erstelle den Umschlag neu, bevor du ihn speicherst.
 It can be saved once every check passes. The checks are beside the preview.	Se puede guardar cuando pase todas las comprobaciones. Están junto a la vista previa.	Elle pourra être enregistrée quand tous les contrôles seront réussis. Ils sont à côté de l’aperçu.	Er lässt sich speichern, sobald alle Prüfungen bestanden sind. Sie stehen neben der Vorschau.
+Front picture	Imagen de la portada	Image de la première	Bild der Vorderseite
+Fill the front, trimming the edges	Llenar la portada, recortando los bordes	Remplir la première, en rognant les bords	Vorderseite füllen, Ränder beschneiden
+Show the whole picture	Mostrar la imagen entera	Montrer l’image entière	Das ganze Bild zeigen
+Move left or right	Mover a izquierda o derecha	Déplacer à gauche ou à droite	Nach links oder rechts schieben
+Move up or down	Mover arriba o abajo	Déplacer vers le haut ou le bas	Nach oben oder unten schieben
+Fit to window	Ajustar a la ventana	Ajuster à la fenêtre	An das Fenster anpassen
+Zoom in	Acercar	Zoom avant	Vergrößern
+Zoom out	Alejar	Zoom arrière	Verkleinern
+Show where it is trimmed and folded	Mostrar por dónde se corta y se dobla	Montrer les lignes de coupe et de pli	Zeigen, wo beschnitten und gefalzt wird
+the whole picture shows, with the background colour around it	se ve la imagen entera, rodeada del color de fondo	l’image entière est visible, entourée de la couleur de fond	das ganze Bild ist zu sehen, umgeben von der Hintergrundfarbe
+The front picture fills the front or shows whole.	La imagen llena la portada o se muestra entera.	L’image remplit la première ou s’affiche en entier.	Das Bild füllt die Vorderseite oder wird ganz gezeigt.
+The front picture moves from -100 to 100.	La imagen se mueve de -100 a 100.	L’image se déplace de -100 à 100.	Das Bild lässt sich von -100 bis 100 verschieben.
+Title sits	El título va	Le titre se place	Der Titel steht
+Author sits	El autor va	L’auteur se place	Der Autor steht
+At the top	Arriba	En haut	Oben
+In the middle	En el centro	Au milieu	In der Mitte
+At the bottom	Abajo	En bas	Unten
+Series and book number on the front	Serie y número del libro en la portada	Série et numéro du livre sur la première	Reihe und Bandnummer auf der Vorderseite
+Book number on the spine	Número del libro en el lomo	Numéro du livre sur le dos	Bandnummer auf dem Buchrücken
+The title sits at the top, the middle or the bottom.	El título va arriba, en el centro o abajo.	Le titre se place en haut, au milieu ou en bas.	Der Titel steht oben, in der Mitte oder unten.
+The author sits at the top or the bottom.	El autor va arriba o abajo.	L’auteur se place en haut ou en bas.	Der Autor steht oben oder unten.

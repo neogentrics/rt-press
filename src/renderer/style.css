@@ -97,12 +97,13 @@ body {
 .sidebar {
   color: var(--text);
 }
+/* With no weight of its own, so that a look's painting of the toolbar is what shows. */
+:where(.toolbar) { background: var(--toolbar-fill); }
 .toolbar {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.4rem 0.75rem;
-  background: var(--toolbar-fill);
   border-bottom: 1px solid var(--chrome-border);
 }
 .tool-group {
@@ -307,6 +308,12 @@ a {
   margin: 0.5rem 0 0;
   font-size: 0.8rem;
   color: var(--muted);
+}
+/* Retro's scan lines take Customize Theme's quiet hint just under AA with some of a person's own colours, so there it is a step
+   stronger. Preferences' hints stay the muted colour, as the suite asks.
+   In a colour, currentColor is the dialog's own text colour. */
+:root[data-surface="retro"]:not([data-theme="contrast"]) #customize .hint {
+  color: color-mix(in srgb, var(--muted) 65%, currentColor);
 }
 .problem {
   margin: 0.5rem 0 0;
@@ -1290,12 +1297,51 @@ dialog.apps-window {
   display: none;
 }
 
+.cover-tools {
+  justify-content: center;
+  align-items: center;
+}
+.cover-scroll {
+  overflow: auto;
+}
+.cover-scroll:has(.zoomed) {
+  max-height: calc(100vh - 13rem);
+}
+/* The frame is the picture's own size, so the lines laid over it fall where they should. */
+.cover-frame {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
 .cover-figure img {
   display: block;
   max-width: 100%;
+  max-height: calc(100vh - 13rem);
   height: auto;
   margin: 0 auto;
   box-shadow: 0 1px 6px var(--page-shadow);
+}
+.cover-frame.zoomed {
+  max-width: none;
+}
+.cover-frame.zoomed img {
+  max-width: none;
+  max-height: none;
+}
+.cover-trim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cover-trim[hidden] {
+  display: none;
+}
+/* Two colours together, so the lines show on light art and dark. */
+.cover-trim span {
+  position: absolute;
+  border: 1px dashed #d1004b;
+  outline: 1px dashed #ffffff;
 }
 .cover-figure img[hidden] {
   display: none;

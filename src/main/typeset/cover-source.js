@@ -3,6 +3,7 @@
 // placed on it in inches from its top left. The geometry is shared/cover-wrap.js; this only draws it. With `template` it draws no
 // book at all, only the guides an illustrator paints to; with `guides` the same guides are laid over the cover, to look at.
 const { eanBars } = require('../../shared/barcode');
+const { pictureIn } = require('../../shared/cover-wrap');
 const { str } = require('./typst-source');
 
 const round = (n) => Math.round(n * 1000) / 1000;
@@ -83,14 +84,21 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', design, fonts, fon
   if (!template) {
     const panel = (rect, extra) => `rect(width: ${inch(rect.width_in)}, height: ${inch(rect.height_in)}, ${extra})`;
     // The spine has its own colour, over the art or under it, as the cover is made.
-    const image = (file, region) => at(region, `box(width: ${inch(region.width_in)}, height: ${inch(region.height_in)}, clip: true, image(${str(file)}, width: ${inch(region.width_in)}, height: ${inch(region.height_in)}, fit: "cover"))`);
+    // A picture is drawn at the size and place pictureIn gives, and clipped to its region. One of unknown size just fills it.
+    const image = (file, region, slot) => {
+      const { pixels, how } = art.places?.[slot] ?? {};
+      const put = pixels?.width && pixels?.height ? pictureIn(region, pixels, how) : { x_in: 0, y_in: 0, ...region };
+      const picture = `image(${str(file)}, width: ${inch(put.width_in)}, height: ${inch(put.height_in)}, fit: "cover")`;
+      const moved = pixels?.width && pixels?.height ? `place(top + left, dx: ${inch(put.x_in)}, dy: ${inch(put.y_in)}, ${picture})` : picture;
+      return at(region, `box(width: ${inch(region.width_in)}, height: ${inch(region.height_in)}, clip: true, ${moved})`);
+    };
     const whole = { x_in: 0, y_in: 0, width_in: W, height_in: H };
     const backRegion = { x_in: 0, y_in: 0, width_in: wrap.spine.x_in, height_in: H };
     const frontRegion = { x_in: wrap.front.x_in, y_in: 0, width_in: W - wrap.front.x_in, height_in: H };
-    if (art.mode === 'full' && art.full) out.push(image(art.full, whole));
+    if (art.mode === 'full' && art.full) out.push(image(art.full, whole, 'full'));
     if (art.mode === 'split') {
-      if (art.back) out.push(image(art.back, backRegion));
-      if (art.front) out.push(image(art.front, frontRegion));
+      if (art.back) out.push(image(art.back, backRegion, 'back'));
+      if (art.front) out.push(image(art.front, frontRegion, 'front'));
     }
     // The spine's colour, when it has one of its own that isn't the page's.
     if (art.mode !== 'full' || design.spine_over_art) out.push(at({ ...wrap.spine, y_in: 0, height_in: H }, panel({ ...wrap.spine, height_in: H }, `fill: ${rgb(design.spine_background || design.background)}, stroke: none`)));
@@ -99,18 +107,31 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', design, fonts, fon
     const safe = wrap.frontSafe;
     // The front: the title and subtitle in the upper part, the author below.
     const titleRoom = safe.height_in * 0.6;
+    const series = [details.seriesWords?.name, details.seriesWords?.number].filter(Boolean).join(', ');
+    // Where each sits. The author's room is kept clear of the title's, at whichever end it is.
+    const authorRoom = safe.height_in * 0.14;
+    const authorOn = details.author && design.front_author !== false;
+    const above = authorOn && design.author_at === 'top' ? authorRoom : 0;
+    const below = authorOn && design.author_at !== 'top' ? authorRoom : 0;
+    const titleTop = {
+      top: safe.y_in + above,
+      middle: safe.y_in + Math.max(above, safe.height_in * 0.08),
+      bottom: safe.y_in + safe.height_in - below - titleRoom,
+    }[design.title_at ?? 'middle'];
+    const titleSide = { top: 'top', middle: 'horizon', bottom: 'bottom' }[design.title_at ?? 'middle'];
     // Art that carries its own lettering can have any of the three left off the front. The spine and the back keep theirs.
     const pieces = (fill) => [
       design.front_title !== false ? `text(font: ${title}, size: ${pt(design.title_pt)}${fill}${fill ? ', weight: "regular"' : ''})[#${str(details.title || '')}]` : null,
       design.front_subtitle !== false && details.subtitle ? `text(font: ${title}, size: ${pt(design.subtitle_pt)}${fill})[#${str(details.subtitle)}]` : null,
+      design.front_series && series ? `text(font: ${title}, size: ${pt(design.subtitle_pt * 0.85)}${fill}, tracking: 0.5pt)[#${str(series)}]` : null,
     ].filter(Boolean).join('; v(0.5em); ');
     if (pieces('')) {
-      out.push(at({ x_in: safe.x_in, y_in: safe.y_in + safe.height_in * 0.08 }, `block(width: ${inch(safe.width_in)}, height: ${inch(titleRoom)}, align(center + horizon, { ${pieces(`, fill: ${ink}`)} }))`));
+      out.push(at({ x_in: safe.x_in, y_in: titleTop }, `block(width: ${inch(safe.width_in)}, height: ${inch(titleRoom)}, align(center + ${titleSide}, { ${pieces(`, fill: ${ink}`)} }))`));
       out.push(fit('front-title', safe.width_in, titleRoom, `{ ${pieces('')} }`));
     }
     if (details.author && design.front_author !== false) {
-      const authorRoom = safe.height_in * 0.14;
-      out.push(at({ x_in: safe.x_in, y_in: safe.y_in + safe.height_in - authorRoom }, `block(width: ${inch(safe.width_in)}, height: ${inch(authorRoom)}, align(center + bottom, text(font: ${title}, size: ${pt(design.author_pt)}, fill: ${ink}, tracking: 1pt)[#${str(details.author)}]))`));
+      const authorTop = design.author_at === 'top';
+      out.push(at({ x_in: safe.x_in, y_in: authorTop ? safe.y_in : safe.y_in + safe.height_in - authorRoom }, `block(width: ${inch(safe.width_in)}, height: ${inch(authorRoom)}, align(center + ${authorTop ? 'top' : 'bottom'}, text(font: ${title}, size: ${pt(design.author_pt)}, fill: ${ink}, tracking: 1pt)[#${str(details.author)}]))`));
       out.push(fit('front-author', safe.width_in, authorRoom, `text(font: ${title}, size: ${pt(design.author_pt)}, tracking: 1pt)[#${str(details.author)}]`));
     }
 
@@ -134,7 +155,7 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', design, fonts, fon
     if (wrap.spineText && design.spine_text) {
       const room = wrap.spineText;
       const size = Math.min(design.spine_pt, (room.width_in * 72) / 1.25);
-      const line = `{ text(font: ${title}, size: ${pt(size)}, fill: ${ink})[#${str(details.title || '')}]${details.author ? `; h(1.2em); text(font: ${body}, size: ${pt(size * 0.8)}, fill: ${ink}, tracking: 0.5pt)[#${str(details.author)}]` : ''} }`;
+      const line = `{ text(font: ${title}, size: ${pt(size)}, fill: ${ink})[#${str(details.title || '')}]${details.author ? `; h(1.2em); text(font: ${body}, size: ${pt(size * 0.8)}, fill: ${ink}, tracking: 0.5pt)[#${str(details.author)}]` : ''}${design.spine_series && details.seriesWords?.number ? `; h(1.2em); text(font: ${title}, size: ${pt(size * 0.8)}, fill: ${ink})[#${str(details.seriesWords.number)}]` : ''} }`;
       out.push(at(room, `rotate(90deg, reflow: true, origin: top + left, block(width: ${inch(room.height_in)}, height: ${inch(room.width_in)}, align(horizon + left, ${line})))`));
       out.push(fit('spine', 100, room.height_in, `box(${line})`, 'width'));
     }
