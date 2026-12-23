@@ -240,11 +240,24 @@ setTimeout(() => {
     await dismissTour(window);
     await openFirstBook(window);
     await editPage(window, 'Words typed and not saved.');
-    // Escape, even twice, leaves a page that was typed in open, with its words.
+    // Escape and Cancel ask before the typed words are thrown away, and Escape on that question keeps them.
     await window.keyboard.press('Escape');
+    await visible(window, '#page-discard');
+    await window.click('#discard-keep');
+    await gone(window, '#page-discard');
+    await window.click('#edit-cancel');
+    await visible(window, '#page-discard');
     await window.keyboard.press('Escape');
-    await window.waitForTimeout(300);
+    await gone(window, '#page-discard');
     assert.equal(await window.inputValue('#edit-text'), 'Words typed and not saved.');
+    // Throw away closes the page and leaves it as it was; a page nothing was typed in just closes.
+    await window.click('#edit-cancel');
+    await window.click('#discard-away');
+    await gone(window, '#page-editor');
+    assert.notEqual(await readPage(window), 'Words typed and not saved.');
+    await window.keyboard.press('Escape');
+    await gone(window, '#page-editor');
+    await editPage(window, 'Words typed and not saved.');
     // Quit is asked for; the answer is Keep editing. The book must still be there afterwards (it used to be put away at once).
     await quit(app);
     await new Promise((resolve) => setTimeout(resolve, 1500));

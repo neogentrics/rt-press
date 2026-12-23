@@ -169,9 +169,29 @@ export function openEditor(page, save, replacePicture = null) {
   });
   // Closing Press, or the book, asks about a page that was typed in and not saved.
   dialog.addEventListener('input', () => { dialog.dataset.dirty = 'true'; });
-  // Escape is easy to press by mistake: where something was typed it leaves the page open, and Save or Cancel says what to do.
-  dialog.addEventListener('keydown', (event) => { if (event.key === 'Escape' && dialog.dataset.dirty) event.preventDefault(); });
-  no.addEventListener('click', () => dialog.close());
+  function confirmDiscard(editor) {
+    const away = h('button', { type: 'button', id: 'discard-away' }, 'Throw away');
+    const stay = h('button', { type: 'button', class: 'primary', id: 'discard-keep' }, 'Keep editing');
+    const ask = openDialog({
+      id: 'page-discard', labelledby: 'discard-title', className: 'small',
+      children: [h('h2', { id: 'discard-title' }, 'Throw away your changes?'), h('div', { class: 'actions' }, h('span', { class: 'spacer' }), away, stay)],
+    });
+    stay.addEventListener('click', () => ask.close());
+    away.addEventListener('click', () => {
+      ask.close();
+      editor.close();
+    });
+    stay.focus();
+  }
+
+  // Escape and Cancel both ask before throwing typed changes away. A page nothing was typed in just closes.
+  const leave = () => (dialog.dataset.dirty ? confirmDiscard(dialog) : dialog.close());
+  dialog.addEventListener('keydown', (event) => {
+    if (event.key !== 'Escape' || !dialog.dataset.dirty) return;
+    event.preventDefault();
+    leave();
+  });
+  no.addEventListener('click', leave);
   yes.addEventListener('click', () => { dialog.saved = keep(); });
   async function keep() {
     const changes = {
