@@ -1026,6 +1026,8 @@ const tour = createTour({
     }
     drawBars();
   },
+  built: () => Boolean(state?.build?.ok && !state.build.stale),
+  build: () => build(),
   changed: () => drawBars(),
 });
 

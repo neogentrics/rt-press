@@ -8,7 +8,7 @@ export const STEPS = [
   { title: 'A practice book', target: '#chapters', text: 'These are the practice book’s chapters. It is made up for the tutorial, so you can try anything without touching your own book.' },
   { title: 'Title and author', target: '#title', text: 'The title and author go on the title page and into the file’s details.' },
   { title: 'The interior', target: '#settings', text: 'Choose the edition, the trim size and the paper. Only what KDP prints is offered.' },
-  { title: 'Build the interior', target: '#build', text: 'Click Build the Interior. RT Press sets the pages, repairs page turns, and checks the file.' },
+  { title: 'Build the interior', target: '#build', text: 'Click Build the Interior, or press Next. RT Press sets the pages, repairs page turns, and checks the file.' },
   { title: 'The checks', target: '#results', text: 'Every check reads the finished file. A book that fails one can’t be saved.' },
   { title: 'The pages', target: '#preview', text: 'These are the pages as they will print, two at a time. Use Back and Next, or the arrow keys.' },
   { title: 'Save the PDF', target: '#export', text: 'Save PDF writes the file once every check passes. In the tutorial, nothing is saved unless you choose to.' },
@@ -39,10 +39,12 @@ export function createTour(host) {
     if (target && !target.hidden) {
       target.classList.add('tour-target');
       target.scrollIntoView({ block: 'nearest' });
+      // A panel left scrolled down would hide the controls the step is about.
+      if (target.classList.contains('side-panel')) target.scrollTop = 0;
     }
     card()?.remove();
     const last = at === STEPS.length - 1;
-    const next = h('button', { type: 'button', class: 'primary', id: 'tour-next', onclick: () => (last ? finish() : go(at + 1)) }, last ? 'Finish' : 'Next');
+    const next = h('button', { type: 'button', class: 'primary', id: 'tour-next', onclick: () => (last ? finish() : forward()) }, last ? 'Finish' : 'Next');
     document.body.append(h('section', { id: 'tour-card', class: 'tour-card', role: 'dialog', 'aria-modal': 'false', 'aria-labelledby': 'tour-title' },
       h('p', { class: 'hint', id: 'tour-count' }, `Step ${at + 1} of ${STEPS.length}`),
       h('h2', { id: 'tour-title' }, step.title),
@@ -60,6 +62,17 @@ export function createTour(host) {
     remember('later', to); // closing the app now picks up here next time
     paint();
     host.changed();
+  }
+
+  // The steps after the one that asks for a build are about its pages and checks: a book not built yet is built first.
+  async function forward() {
+    const from = at;
+    if (STEPS[from].target === '#build' && !host.built()) {
+      $('tour-next').disabled = true;
+      await host.build();
+      if (at !== from) return;
+    }
+    go(from + 1);
   }
 
   async function leave(state, step) {

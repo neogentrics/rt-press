@@ -74,6 +74,28 @@ function sameBook(before, after) {
   return is.type === 'story-tracker' || (Boolean(was.path) && was.path === is.path) || sharedText(before, after) >= SAME_BOOK;
 }
 
+// What readFile read, as takeBook takes it.
+function asTaken(file, read) {
+  if (read.book.source.type === 'files') read.book.source.path = path.resolve(file);
+  return {
+    book: read.book,
+    details: read.details,
+    language: read.language,
+    cover: read.cover,
+    layout: read.layout,
+    listed: read.listed,
+    fileAuthor: read.fileAuthor,
+    report: {
+      folder: path.basename(file),
+      files: 1,
+      warnings: read.warnings.slice(0, SHOWN_ISSUES),
+      warningCount: read.warnings.length,
+      quoteIssues: read.quoteIssues.reduce((n, q) => n + q.count, 0),
+      quoteIssueFiles: read.quoteIssues.slice(0, SHOWN_ISSUES),
+    },
+  };
+}
+
 class Session {
   constructor({ store, workDir, fontFolder, computerFontFolders = null, resourcesPath = null, themes = new ThemeShelf(), now = () => new Date(), prefs = () => ({}) }) {
     this.prefs = prefs; // the app's Preferences, asked each time they matter
@@ -159,11 +181,13 @@ class Session {
   // pages written here, would be lost: asking again with `confirmed` goes ahead.
   importFolder(folder, { confirmed = false } = {}) {
     const got = this.readFolder(folder);
-    return got.error ? got : this.takeBook({ ...got.read, confirmed });
+    if (got.error) return got;
+    if (got.read.levels) return { confirm: 'headings', levels: got.read.levels };
+    return this.takeBook({ ...got.read, confirmed });
   }
 
   // Reads the folder without taking it in, so it can be known which book it is first. Answers { read } or { error }.
-  readFolder(folder) {
+  readFolder(folder, { chapterLevel = null } = {}) {
     if (this.building) return { error: 'Wait for the build to finish.' };
     let files;
     try {
@@ -172,6 +196,12 @@ class Session {
       return { error: `That folder can't be read: ${error.message}` };
     }
     if (!files.length) return { error: 'There are no Word (.docx) files in that folder.' };
+    // One file with several chapters in it is a whole manuscript, not one chapter: it is read as a book.
+    if (files.length === 1) {
+      const whole = this.readFile(files[0].file, { chapterLevel });
+      if (whole.read?.levels) return whole;
+      if (whole.read?.book.sections.filter((s) => s.type === 'chapter').length > 1) return { read: asTaken(files[0].file, whole.read) };
+    }
     let imported;
     try {
       imported = importChapters(files, { keepQuotes: true });
@@ -223,26 +253,7 @@ class Session {
   // Puts what readFile read in the project, and where it was an .rtbook deletes the file once the book is saved there.
   takeRead(file, read, { confirmed = false } = {}) {
     if (this.building) return { error: 'Wait for the build to finish.' };
-    const name = path.basename(file);
-    if (read.book.source.type === 'files') read.book.source.path = path.resolve(file);
-    const answer = this.takeBook({
-      book: read.book,
-      details: read.details,
-      language: read.language,
-      cover: read.cover,
-      layout: read.layout,
-      listed: read.listed,
-      fileAuthor: read.fileAuthor,
-      confirmed,
-      report: {
-        folder: name,
-        files: 1,
-        warnings: read.warnings.slice(0, SHOWN_ISSUES),
-        warningCount: read.warnings.length,
-        quoteIssues: read.quoteIssues.reduce((n, q) => n + q.count, 0),
-        quoteIssueFiles: read.quoteIssues.slice(0, SHOWN_ISSUES),
-      },
-    });
+    const answer = this.takeBook({ ...asTaken(file, read), confirmed });
     // A file locked with a password holds nothing readable, and is the person's to keep.
     if (answer.confirm || answer.error || read.kind !== 'story-tracker' || read.sealed) return answer;
     try {

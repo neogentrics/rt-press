@@ -16,6 +16,13 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **IngramSpark and B&N Press** ask for the spine width from their cover template. Press makes a hardcover cover for KDP and
   Lulu only.
 - **Escape and Cancel ask before throwing away a page you have typed in:** Keep editing, or Throw away.
+- **A cover can leave the title, subtitle or author off the front**, for art that already has the lettering (#38).
+- **One Word file holding a whole manuscript** is split into its chapters by Import Chapters, where headings are typed as
+  plain lines such as Chapter 1; Episode lines group them (#51).
+- **Classic's title page passes the line check:** its rule is 0.75 pt (#41).
+- **The contents page no longer lists itself** (#43).
+- **The tutorial** shows the controls it is talking about, and Next builds the book if you have not (#48).
+- **High Contrast** outlines the icon buttons at the top (#50).
 - **Google Play Books** takes the EPUB; Press says when it has no cover inside, which Google requires.
 - **A Fedora package.** RT Press now comes as an `.rpm` beside the `.deb` and the AppImage. Like the `.deb`, it tells you when there
   is a new version; you install it yourself.

@@ -5,6 +5,7 @@ import { $, h } from './dom.js';
 const CHECK_MARKS = { pass: ['✔', 'passed'], fail: ['✖', 'failed'], advice: ['⚠', 'to look at'] };
 
 const NUMBERS = [['title_pt', 'cover-title-pt'], ['subtitle_pt', 'cover-subtitle-pt'], ['author_pt', 'cover-author-pt'], ['blurb_pt', 'cover-blurb-pt'], ['spine_pt', 'cover-spine-pt']];
+const FRONT = [['front_title', 'cover-front-title'], ['front_subtitle', 'cover-front-subtitle'], ['front_author', 'cover-front-author']];
 const COLOURS = [['background', 'cover-background'], ['text', 'cover-text']];
 const SLOTS = ['full', 'front', 'back'];
 
@@ -73,6 +74,7 @@ export function createCover({ getState, taken, say }) {
     $('cover-spine-colour-row').hidden = c.cover.design.spine_background === '';
     put('cover-spine-background', c.cover.design.spine_background || c.cover.design.background);
     $('cover-spine-text').checked = c.cover.design.spine_text;
+    for (const [key, id] of FRONT) $(id).checked = c.cover.design[key] !== false;
   }
 
   function showBuild(c) {
@@ -203,6 +205,7 @@ export function createCover({ getState, taken, say }) {
     for (const [key, id] of NUMBERS) $(id).addEventListener('change', () => change({ design: { [key]: Number($(id).value) } }));
     $('cover-spine-match').addEventListener('change', () => change({ design: { spine_background: $('cover-spine-match').checked ? '' : $('cover-background').value } }));
     $('cover-spine-background').addEventListener('change', () => change({ design: { spine_background: $('cover-spine-background').value } }));
+    for (const [key, id] of FRONT) $(id).addEventListener('change', () => change({ design: { [key]: $(id).checked } }));
     $('cover-spine-text').addEventListener('change', () => change({ design: { spine_text: $('cover-spine-text').checked } }));
     $('cover-make').addEventListener('click', make);
     $('cover-export').addEventListener('click', () => save(() => window.rtPress.exportCover()));

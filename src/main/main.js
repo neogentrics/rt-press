@@ -542,7 +542,7 @@ async function bringIn(kind, confirmed, chapterLevel = null) {
     lockedBook = { file: checkSentFile(chosen, { allowLocked: true }).file, bytes: null };
     return { locked: path.basename(chosen) };
   }
-  const got = kind === 'folder' ? session.readFolder(chosen) : session.readFile(chosen, { chapterLevel });
+  const got = kind === 'folder' ? session.readFolder(chosen, { chapterLevel }) : session.readFile(chosen, { chapterLevel });
   if (got.error) return { error: got.error, state: session.state() };
   // Where it isn't clear which headings are the chapters, the person says before anything is taken in or any project changes.
   const result = got.read.levels

@@ -61,7 +61,8 @@ function barcodeShapes(code, box, face) {
 //   wrap     from shared/cover-wrap.js's wrapFor
 //   details  { title, subtitle, author }
 //   blurb    the back cover's words
-//   design   { background, text, spine_background, title_pt, subtitle_pt, author_pt, blurb_pt, spine_pt, spine_text }
+//   design   { background, text, spine_background, title_pt, subtitle_pt, author_pt, blurb_pt, spine_pt, spine_text,
+//              front_title, front_subtitle, front_author }
 //   fonts    { title, body }, as the book's design names them; fontMap turns each into the family the typesetter has
 //   art      { mode: 'none' | 'full' | 'split', full, front, back } with each a file name in the work folder
 //   isbn     what the barcode is made from, or '' for none (the space is left for the site's own)
@@ -98,10 +99,16 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', design, fonts, fon
     const safe = wrap.frontSafe;
     // The front: the title and subtitle in the upper part, the author below.
     const titleRoom = safe.height_in * 0.6;
-    const titleBody = `align(center + horizon, { text(font: ${title}, size: ${pt(design.title_pt)}, fill: ${ink}, weight: "regular")[#${str(details.title || '')}]${details.subtitle ? `; v(0.5em); text(font: ${title}, size: ${pt(design.subtitle_pt)}, fill: ${ink})[#${str(details.subtitle)}]` : ''} })`;
-    out.push(at({ x_in: safe.x_in, y_in: safe.y_in + safe.height_in * 0.08 }, `block(width: ${inch(safe.width_in)}, height: ${inch(titleRoom)}, ${titleBody})`));
-    out.push(fit('front-title', safe.width_in, titleRoom, `{ text(font: ${title}, size: ${pt(design.title_pt)})[#${str(details.title || '')}]${details.subtitle ? `; v(0.5em); text(font: ${title}, size: ${pt(design.subtitle_pt)})[#${str(details.subtitle)}]` : ''} }`));
-    if (details.author) {
+    // Art that carries its own lettering can have any of the three left off the front. The spine and the back keep theirs.
+    const pieces = (fill) => [
+      design.front_title !== false ? `text(font: ${title}, size: ${pt(design.title_pt)}${fill}${fill ? ', weight: "regular"' : ''})[#${str(details.title || '')}]` : null,
+      design.front_subtitle !== false && details.subtitle ? `text(font: ${title}, size: ${pt(design.subtitle_pt)}${fill})[#${str(details.subtitle)}]` : null,
+    ].filter(Boolean).join('; v(0.5em); ');
+    if (pieces('')) {
+      out.push(at({ x_in: safe.x_in, y_in: safe.y_in + safe.height_in * 0.08 }, `block(width: ${inch(safe.width_in)}, height: ${inch(titleRoom)}, align(center + horizon, { ${pieces(`, fill: ${ink}`)} }))`));
+      out.push(fit('front-title', safe.width_in, titleRoom, `{ ${pieces('')} }`));
+    }
+    if (details.author && design.front_author !== false) {
       const authorRoom = safe.height_in * 0.14;
       out.push(at({ x_in: safe.x_in, y_in: safe.y_in + safe.height_in - authorRoom }, `block(width: ${inch(safe.width_in)}, height: ${inch(authorRoom)}, align(center + bottom, text(font: ${title}, size: ${pt(design.author_pt)}, fill: ${ink}, tracking: 1pt)[#${str(details.author)}]))`));
       out.push(fit('front-author', safe.width_in, authorRoom, `text(font: ${title}, size: ${pt(design.author_pt)}, tracking: 1pt)[#${str(details.author)}]`));

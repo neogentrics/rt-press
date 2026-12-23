@@ -1581,3 +1581,8 @@ dialog.find {
     margin-block: 0.3rem;
   }
 }
+
+/* In High Contrast every control has an edge, the icon buttons too. */
+:root[data-theme='contrast'] .tool {
+  border-color: var(--rule);
+}

@@ -534,7 +534,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
         first = false;
       } else if (block.attrs?.role === 'TitleRule' || block.attrs?.role === 'TitleFoot') {
         // What follows stands at the foot of the page, under a short rule or under nothing.
-        lines.push(block.attrs.role === 'TitleRule' ? `#v(1fr)\n#align(center, line(length: 30%, stroke: 0.6pt))` : '#v(1fr)');
+        lines.push(block.attrs.role === 'TitleRule' ? `#v(1fr)\n#align(center, line(length: 30%, stroke: 0.75pt))` : '#v(1fr)');
         first = true;
       } else if (roleOf(roleName(block, section))) {
         lines.push(paragraph(block, first, section));
@@ -645,7 +645,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     return `#mark(${str(section.id)}, ${str(kind)}, ${str(title)}, ${headed})`;
   };
   const markEnd = (section) => `#mark-end(${str(section.id)})`;
-  const heading = (level, title) => `#heading(level: ${level}, outlined: true, bookmarked: true, numbering: none)[#${str(title)}]`;
+  const heading = (level, title, outlined = true) => `#heading(level: ${level}, outlined: ${outlined}, bookmarked: true, numbering: none)[#${str(title)}]`;
 
   for (const section of book.sections) {
     out.push(`// section ${units.length + 1}`);
@@ -694,7 +694,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
       listedTitle(section.title);
       const lines = begin(section, section.title, 3);
       const content = [marker(section, section.title)];
-      if (section.title) content.push(heading(1, section.title), matterHeading(section));
+      if (section.title) content.push(heading(1, section.title, section.kind !== 'contents'), matterHeading(section));
       // A dedication with no heading still stands well down its page.
       else if (section.kind === 'dedication') content.push(`#v(${pt(theme.matterTitle.space_before_pt)})`);
       if (section.kind === 'contents') content.push('#outline(title: none, depth: 2, indent: 0.2in)');
