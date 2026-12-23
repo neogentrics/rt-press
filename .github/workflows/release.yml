@@ -15,6 +15,10 @@ on:
 permissions:
   contents: read
 
+# GitHub's Windows runners are Windows Server, which Press turns away, so the tests pass the check over.
+env:
+  RECON_SYSTEM_CHECK: skip
+
 jobs:
   build:
     name: Build (${{ matrix.name }})
@@ -26,7 +30,7 @@ jobs:
         include:
           - { name: windows, os: windows-latest, script: 'dist:win', app: 'release/win-unpacked/RT Press.exe', window: 'node test/e2e/app.e2e.cjs', files: "release/RTPress-*-Setup.exe\nrelease/RTPress-*-Setup.exe.blockmap\nrelease/RTPress-*-Portable.exe\nrelease/latest.yml" }
           - { name: macos, os: macos-latest, script: 'dist:mac', app: 'release/mac-arm64/RT Press.app/Contents/MacOS/RT Press', window: 'node test/e2e/app.e2e.cjs', files: "release/*.dmg\nrelease/latest-mac.yml" }
-          - { name: linux, os: ubuntu-latest, script: 'dist:linux', app: 'release/linux-unpacked/rt-press', window: 'xvfb-run -a node test/e2e/app.e2e.cjs', files: "release/*.AppImage\nrelease/*.deb\nrelease/latest-linux.yml" }
+          - { name: linux, os: ubuntu-latest, script: 'dist:linux', app: 'release/linux-unpacked/rt-press', window: 'xvfb-run -a node test/e2e/app.e2e.cjs', files: "release/*.AppImage\nrelease/*.deb\nrelease/*.rpm\nrelease/latest-linux.yml" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -40,6 +44,10 @@ jobs:
       - name: Fetch the typesetter
         run: npm run fetch:typst
       - run: npm test
+      # The Fedora package is made with rpmbuild, which the Linux runner doesn't have.
+      - name: Add rpmbuild
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
       - run: npm run ${{ matrix.script }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'

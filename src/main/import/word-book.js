@@ -9,6 +9,8 @@ const { DEFAULT_DOCUMENT_INDENT, inlinesOf, rawParagraphs } = require('./docx');
 const { matterKind } = require('./outline');
 
 const CHAPTER_LINE = /^(?:(?:chapter|capítulo|chapitre|kapitel)\s+[\p{L}\p{N}-]+|prologue|epilogue|prólogo|epílogo|prolog|epilog|épilogue)(?:\s*[:.\-–—].{0,80})?$/iu;
+// An episode is a chapter, unless the file has chapters too: then it is the group above them.
+const EPISODE_LINE = /^(?:episode|episodio|épisode)\s+[\p{L}\p{N}-]+(?:\s*[:.\-–—].{0,80})?$/iu;
 const PART_LINE = /^(?:part|parte|partie|teil)\s+[\p{L}\p{N}-]+(?:\s*[:.\-–—].{0,80})?$/iu;
 // "Chapter One" typed on a line of its own above a chapter's heading. RT Press prints its own, so it isn't kept.
 const LABEL_LINE = /^(?:chapter|capítulo|chapitre|kapitel)\s+[\p{L}\p{N}-]+(?:\s+[\p{L}-]+)?[.:]?$/iu;
@@ -71,7 +73,9 @@ function readWordBook(file) {
     return role?.heading ?? (p.outline !== null && p.outline <= 5 ? p.outline + 1 : null);
   };
   const styled = paragraphs.some((p) => p.text.trim() && headingOf(p));
-  const parts = !styled && paragraphs.some((p) => PART_LINE.test(p.text.trim()));
+  const chaptered = paragraphs.some((p) => CHAPTER_LINE.test(p.text.trim()));
+  const groups = (text) => PART_LINE.test(text) || (chaptered && EPISODE_LINE.test(text));
+  const parts = !styled && paragraphs.some((p) => groups(p.text.trim()));
 
   const pieces = [{ level: 0, title: '', blocks: [] }];
   const worded = paragraphs.filter((p) => p.text.trim());
@@ -101,7 +105,7 @@ function readWordBook(file) {
       continue;
     }
     let level = styled ? headingOf(p) : null;
-    if (!styled && text.length <= 100) level = PART_LINE.test(text) ? 1 : CHAPTER_LINE.test(text) ? (parts ? 2 : 1) : null;
+    if (!styled && text.length <= 100) level = groups(text) ? 1 : CHAPTER_LINE.test(text) || EPISODE_LINE.test(text) ? (parts ? 2 : 1) : null;
     if (level) {
       pieces.push({ level, title: text.replace(/\s+/g, ' '), blocks: [] });
       continue;

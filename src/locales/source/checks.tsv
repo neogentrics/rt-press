@@ -4,11 +4,8 @@ TrimBox and BleedBox agree with the bleed	TrimBox y BleedBox concuerdan con el s
 Every font is embedded	Todas las fuentes están incrustadas	Toutes les polices sont incorporées	Alle Schriften sind eingebettet
 No font is Type 3	Ninguna fuente es de tipo 3	Aucune police n’est de type 3	Keine Schrift ist vom Typ 3
 Nothing is transparent	Nada es transparente	Rien n’est transparent	Nichts ist transparent
-Page count is within KDP's limits	El número de páginas está dentro de los límites de KDP	Le nombre de pages respecte les limites de KDP	Die Seitenzahl liegt in den Grenzen von KDP
 Inside margin fits the page count	El margen interior es adecuado para el número de páginas	La marge intérieure convient au nombre de pages	Der Innenrand passt zur Seitenzahl
 Outside, top and bottom margins are enough	Los márgenes exterior, superior e inferior son suficientes	Les marges extérieure, haute et basse sont suffisantes	Außen-, Kopf- und Fußrand reichen aus
-Text is at least 7 pt	El texto mide al menos 7 pt	Le texte fait au moins 7 pt	Der Text ist mindestens 7 pt groß
-File is within KDP's size	El archivo cumple el tamaño máximo de KDP	Le fichier respecte la taille maximale de KDP	Die Datei hält die Größengrenze von KDP ein
 {0} (page {1})	{0} (página {1})	{0} (page {1})	{0} (Seite {1})
 {0} and {1} more	{0} y {1} más	{0} et {1} autres	{0} und {1} weitere
 all {0} pages are {1} × {2} in	las {0} páginas miden {1} × {2} pulg.	les {0} pages mesurent {1} × {2} po	alle {0} Seiten sind {1} × {2} Zoll groß
@@ -29,8 +26,6 @@ Type 3 fonts: {0}	fuentes de tipo 3: {0}	polices de type 3 : {0}	Typ-3-Schriften
 no transparency, soft masks or blend modes	sin transparencias, máscaras suaves ni modos de fusión	aucune transparence, aucun masque progressif ni mode de fusion	keine Transparenz, weichen Masken oder Füllmethoden
 transparent: {0}	transparente: {0}	transparent : {0}	transparent: {0}
 {0} pages, within {1} to {2}	{0} páginas, dentro de {1} a {2}	{0} pages, entre {1} et {2}	{0} Seiten, innerhalb von {1} bis {2}
-{0} pages; KDP takes {1} to {2} for this trim and paper	{0} páginas; KDP admite de {1} a {2} con este tamaño y papel	{0} pages ; KDP accepte de {1} à {2} pour ce format et ce papier	{0} Seiten; KDP nimmt bei diesem Format und Papier {1} bis {2} an
-KDP does not offer {0} × {1} in {2} on {3} paper	KDP no ofrece {0} × {1} pulg. en edición {2} con papel {3}	KDP ne propose pas {0} × {1} po en édition {2} sur papier {3}	KDP bietet {0} × {1} Zoll in der Ausgabe {2} nicht auf Papier {3} an
 inside margin is at least {0} in on every page, as {1} pages need	el margen interior es de al menos {0} pulg. en todas las páginas, como piden {1} páginas	la marge intérieure est d’au moins {0} po sur chaque page, comme l’exigent {1} pages	der Innenrand ist auf jeder Seite mindestens {0} Zoll, wie {1} Seiten es verlangen
 {0} pages need {1} in inside; found {2}	{0} páginas necesitan {1} pulg. de margen interior; se encontró: {2}	{0} pages exigent {1} po à l’intérieur ; trouvé : {2}	{0} Seiten brauchen {1} Zoll innen; gefunden: {2}
 at least {0} in on every page	al menos {0} pulg. en todas las páginas	au moins {0} po sur chaque page	mindestens {0} Zoll auf jeder Seite
@@ -64,11 +59,9 @@ Every quotation mark has its partner	Cada comilla tiene su pareja	Chaque guillem
 no pictures	no hay imágenes	aucune image	keine Bilder
 every picture has at least {0} dpi	todas las imágenes tienen al menos {0} ppp	chaque image a au moins {0} ppp	jedes Bild hat mindestens {0} dpi
 pictures need at least {0} dpi; found {1}	las imágenes necesitan al menos {0} ppp; hay {1}	les images demandent au moins {0} ppp ; trouvé : {1}	Bilder brauchen mindestens {0} dpi; gefunden: {1}
-a picture has more than the {0} dpi KDP recommends at most: {1}	una imagen supera los {0} ppp que KDP recomienda como máximo: {1}	une image dépasse les {0} ppp que KDP recommande au plus : {1}	ein Bild hat mehr als die von KDP höchstens empfohlenen {0} dpi: {1}
 no line is thinner than {0} pt	ninguna línea tiene menos de {0} pt	aucun trait ne fait moins de {0} pt	keine Linie ist dünner als {0} pt
 a line needs to be at least {0} pt; found {1}	una línea necesita al menos {0} pt; hay {1}	un trait demande au moins {0} pt ; trouvé : {1}	eine Linie braucht mindestens {0} pt; gefunden: {1}
 no grey fill is fainter than {0}%	ningún relleno gris es más claro que el {0} %	aucun aplat gris n’est plus clair que {0} %	keine graue Fläche ist heller als {0} %
-KDP recommends grey fills of at least {0}%; found {1}	KDP recomienda rellenos grises de al menos el {0} %; hay {1}	KDP recommande des aplats gris d’au moins {0} % ; trouvé : {1}	KDP empfiehlt graue Flächen ab {0} %; gefunden: {1}
 no marks for cutting	no hay marcas de corte	aucun repère de coupe	keine Schnittmarken
 a line is drawn outside the trim, as crop marks are	hay una línea fuera del corte, como las marcas de corte	un trait est tracé hors de la coupe, comme un repère de coupe	eine Linie liegt außerhalb des Beschnitts, wie eine Schnittmarke
 every page number is its page, even on the left and odd on the right	cada número de página es el de su página, pares a la izquierda e impares a la derecha	chaque numéro est celui de sa page, pairs à gauche et impairs à droite	jede Seitenzahl entspricht ihrer Seite, gerade links, ungerade rechts

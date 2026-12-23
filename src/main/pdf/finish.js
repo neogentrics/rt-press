@@ -1,8 +1,8 @@
 'use strict';
 // Takes the PDF Typst wrote and makes it the file a printer takes. Typst is right about the page, so this changes as little as
 // it can, and says what it changed:
-//  - bleed: Typst adds it on all four edges, KDP wants it on the top, bottom and outside only, so the inside edge of each
-//    page is cut back to the trim line, and the page is moved so its lower left corner is the origin again
+//  - bleed: Typst adds it on all four edges. Where the site wants it on the top, bottom and outside only (KDP's way), the
+//    inside edge of each page is cut back to the trim line, and the page is moved so its lower left corner is the origin again
 //  - the page boxes: a TrimBox (Typst writes it) and a BleedBox (it doesn't), both agreeing with the page
 //  - what a printer rejects: bookmarks, links and other annotations, the structure tags, every detail about the file that
 //    Typst writes (KDP lists metadata among what a file should not contain; the book's title and author come from its
@@ -36,7 +36,7 @@ function reachable(objects, roots) {
 // options:
 //   bleed_in        0 when the interior has no bleed, otherwise the bleed Typst was told to add on every edge
 // Returns { data, changes } where `changes` lists what was done.
-function finishPdf(buffer, { bleed_in = 0 } = {}) {
+function finishPdf(buffer, { bleed_in = 0, edges = 'outside' } = {}) {
   const doc = readPdf(buffer);
   const objects = new Map();
   for (const [num, value] of doc.objects) {
@@ -65,7 +65,7 @@ function finishPdf(buffer, { bleed_in = 0 } = {}) {
       const trim = doc.rect(dict.TrimBox) ?? [media[0] + bleed, media[1] + bleed, media[2] - bleed, media[3] - bleed];
       const recto = page.number % 2 === 1;
       // The inside edge is the left on a right-hand page and the right on a left-hand one; the book is bound on the left.
-      const cut = recto ? [trim[0], media[1], media[2], media[3]] : [media[0], media[1], trim[2], media[3]];
+      const cut = edges === 'all' ? media : recto ? [trim[0], media[1], media[2], media[3]] : [media[0], media[1], trim[2], media[3]];
       const dx = -cut[0];
       const dy = -cut[1];
       const move = (box) => [box[0] + dx, box[1] + dy, box[2] + dx, box[3] + dy].map(rounded);
@@ -85,7 +85,7 @@ function finishPdf(buffer, { bleed_in = 0 } = {}) {
     delete dict.StructParents;
     objects.set(page.ref.num, dict);
   }
-  if (bleed > 0) changes.push(`bleed on the inside edge cut from ${trimmed} pages; TrimBox and BleedBox written`);
+  if (bleed > 0) changes.push(edges === 'all' ? `bleed kept on all four edges of ${trimmed} pages; TrimBox and BleedBox written` : `bleed on the inside edge cut from ${trimmed} pages; TrimBox and BleedBox written`);
 
   // --- what a printer rejects ---
   const dropped = [];

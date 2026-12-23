@@ -20,6 +20,7 @@ const { generateTypst } = require('../typeset/typst-source');
 const { placeImages, typesetBook } = require('../typeset/typeset-book');
 const { artChecks } = require('../checks/art');
 const { BLEED_IN } = require('../../shared/print-rules');
+const { printerOf } = require('../../shared/printers');
 const { BOOK_LANGUAGES, bookLanguage, knownLanguage } = require('../../shared/languages');
 const { curlBook } = require('./book-quotes');
 const { clearOf } = require('../artwork/frame-art');
@@ -135,7 +136,7 @@ function prepareFonts({ book, theme, fontFolder, workDir, computerFontFolders })
 // The house rules a finished file alone can't answer: they need the book, or where its words fell. Neither stops the file.
 // What a printer's previewer is likely to say about a page that is right. Said only where the book has what sets it off.
 function previewerNotes(theme, settings) {
-  if (!theme.frame || theme.frame.style === 'none') return [];
+  if (!theme.frame || theme.frame.style === 'none' || printerOf(settings.printer).id !== 'kdp') return [];
   return [{
     id: 'previewer-frame', title: 'What KDP’s previewer may say about the frame', ok: true, house: true, advice: true, pages: [], findings: [],
     summary: settings.bleed
@@ -316,14 +317,14 @@ async function setBook({ book, settings: given, details = {}, keep = [], workDir
 
   onStep('Finishing the file');
   const t1 = Date.now();
-  const finished = finishPdf(fs.readFileSync(raw.output), { bleed_in });
+  const finished = finishPdf(fs.readFileSync(raw.output), { bleed_in, edges: printerOf(settings.printer).bleed });
   timings.finish = Date.now() - t1;
 
   onStep('Checking the file');
   const t2 = Date.now();
   const frameRoom = theme.frame.style === 'drawing' ? (recto) => clearOf(theme.frame, theme.trim, recto) : null;
   const foot_in = theme.frame.style !== 'none' ? theme.margins.bottom_in : 0;
-  const report = runChecks(finished.data, { format: settings.format, trim: settings.trim, paper: settings.paper, bleed: settings.bleed, foot_in, frameRoom });
+  const report = runChecks(finished.data, { printer: settings.printer, format: settings.format, trim: settings.trim, paper: settings.paper, bleed: settings.bleed, foot_in, frameRoom });
   timings.check = Date.now() - t2;
   const artReport = artChecks({ book, bleed_in, units: raw.units });
 
@@ -349,7 +350,7 @@ async function setBook({ book, settings: given, details = {}, keep = [], workDir
     even,
     fonts: found.fonts,
     // What set the inside margin: the author, a frame that needed more than the page count gives, or the page count.
-    margins: { inside_in: theme.margins.inside_in, from: !automatic ? 'own' : theme.frame.style !== 'none' && theme.margins.inside_in > automaticInside(raw.pages) ? 'frame' : 'page-count' },
+    margins: { inside_in: theme.margins.inside_in, from: !automatic ? 'own' : theme.frame.style !== 'none' && theme.margins.inside_in > automaticInside(raw.pages, settings.printer) ? 'frame' : 'page-count' },
     checks: [...report.results, ...artReport, ...houseChecks({ book, units: raw.units, splitWords }), ...previewerNotes(theme, settings)].map(({ id, title, ok, advice, house, summary, parts, pages: at, findings }) => ({ id, title, ok, summary, parts, pages: at, findings: findings ?? [], ...(advice ? { advice } : {}), ...(house ? { house } : {}) })),
     ready: report.ok && artReport.every((c) => c.ok),
     preview: pictures.ok ? { dir: previewDir, files: pictures.files } : null,

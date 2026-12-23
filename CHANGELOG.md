@@ -8,6 +8,33 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 2.0.0 (23 December 2026)
+
+- **More than KDP.** Choose a print site on the Interior tab: KDP, Lulu, IngramSpark or B&N Press. Sizes, page limits, margins,
+  bleed, checks and the cover follow it. What could not be confirmed for a site is listed as not checked.
+- **Lulu** takes bleed on all four edges, with its own spine formula and hardcover spine table.
+- **IngramSpark and B&N Press** ask for the spine width from their cover template. Press makes a hardcover cover for KDP and
+  Lulu only.
+- **Escape and Cancel ask before throwing away a page you have typed in:** Keep editing, or Throw away.
+- **A cover can leave the title, subtitle or author off the front**, for art that already has the lettering (#38).
+- **One Word file holding a whole manuscript** is split into its chapters by Import Chapters, where headings are typed as
+  plain lines such as Chapter 1; Episode lines group them (#51).
+- **Classic's title page passes the line check:** its rule is 0.75 pt (#41).
+- **The contents page no longer lists itself** (#43).
+- **The tutorial** shows the controls it is talking about, and Next builds the book if you have not (#48).
+- **High Contrast** outlines the icon buttons at the top (#50).
+- **What you type in a page stays:** list lines no longer run together, and a typed indent is kept.
+- **Ctrl+B and Ctrl+I** (Cmd on a Mac) make words bold or italic in the page editor.
+- **Google Play Books** takes the EPUB; Press says when it has no cover inside, which Google requires.
+- **A Fedora package.** RT Press now comes as an `.rpm` beside the `.deb` and the AppImage. Like the `.deb`, it tells you when there
+  is a new version; you install it yourself.
+- **The AppImage needs nothing installed by hand.** It no longer asks for `libfuse2`, which Fedora and newer Ubuntu don't have.
+- **No password box at start.** With App Link off, Press no longer asks the system's keyring for anything. On a computer whose
+  keyring was locked, that could leave the window black.
+- **Windows: unsupported computers are told so.** The installer and the portable copy need Windows 10 version 22H2 or later, 64-bit,
+  not a server edition. A copy already installed keeps working, and isn't offered updates.
+- The updater's one outside package with a known weakness was updated, and the build tools too.
+
 ## 1.9.2 (22 December 2026)
 
 - **A typeface for the window.** The theme button now offers six typefaces that come with Press: Atkinson Hyperlegible Next, Lexend,
@@ -231,6 +258,7 @@ and no 1.1.0 installer has been run by hand.
 - **The margin checks measure a line to its full thickness**, not along its middle. No book made by 1.0 draws a line.
 
 ### Changed
+- **Newer `tar` and `node-gyp` for the build tools.** `electron-builder` (a build-time tool that never ships in the app) pulled in `tar` 7, which has 19 open security advisories; the project now asks for `tar` 8 and, because `node-gyp` 12 can't use it, `node-gyp` 13, in its `overrides`. Nothing in the app changed. Two advisories for `minimatch` and one for `glob`, also build-time only, stay open: their fixes are new major versions that the build tool's own code can't use yet.
 - **Twenty-six window themes**, from the ten: the suite's shared themes v0.4.0 add sixteen. The theme button, *Preferences*
   and *View → Theme* list them under headings, the ten first, and the theme button shows each one's colours. A theme the
   suite adds later will be listed with no change to Press. *Paper (light)* and *Night (dark)*, and Forest and Dusk, are now

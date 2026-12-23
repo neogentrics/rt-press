@@ -173,3 +173,17 @@ test('the choices and the pictures are kept with the project', { skip }, () => {
   assert.equal(state.art.front.name, 'kept.png');
   assert.equal(state.cover.art_mode, 'split');
 });
+
+test("the front lettering can be left to the art, one piece at a time", () => {
+  const { generateCoverTypst } = require("../src/main/typeset/cover-source");
+  const { wrapFor } = require("../src/shared/cover-wrap");
+  const wrap = wrapFor({ trim: { width_in: 6, height_in: 9 }, pages: 200, paper: "black-cream" });
+  const set = (design) => generateCoverTypst({ wrap, details: { title: "Qtitle", subtitle: "Qsub", author: "Qauthor" }, design: { ...DEFAULT_COVER.design, spine_text: false, ...design }, fonts: { title: "Libertinus Serif", body: "Libertinus Serif" } }).source;
+  // The document's own title is left out of the look: it is not printed.
+  const has = (text) => ["Qtitle", "Qsub", "Qauthor"].map((word) => text.split("\n").filter((line) => !line.startsWith("#set document")).join("\n").includes(word));
+  assert.deepEqual(has(set({})), [true, true, true]);
+  assert.deepEqual(has(set({ front_title: false })), [false, true, true]);
+  assert.deepEqual(has(set({ front_title: false, front_subtitle: false })), [false, false, true]);
+  assert.ok(!set({ front_title: false, front_subtitle: false }).includes("front-title"));
+  assert.ok(!set({ front_author: false }).includes("front-author"));
+});

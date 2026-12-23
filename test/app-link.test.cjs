@@ -407,3 +407,11 @@ test('open_document works only while App Link is on: with it off there is nothin
   await linking.apply();
   assert.equal(fs.existsSync(path.join(shared, 'rt-press.json')), false);
 });
+
+test('while App Link is off and nothing is linked, the safe store is never asked (asking can raise a password box)', async () => {
+  const { linking } = press();
+  linking.settings.save({ appLink: false });
+  linking.vault = { available: () => assert.fail('the safe store was asked'), seal: () => '', open: () => '' };
+  const status = await linking.status();
+  assert.deepEqual([status.on, status.safe], [false, true]);
+});

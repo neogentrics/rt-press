@@ -17,13 +17,10 @@ own. **The owner approved this plan on 17 November 2026. Step zero is done, and 
 
 **Legend:** ✅ built · 🙋 requested by the owner · 🛡️ needs a permission step · Size: **S** ≈ a day, **M** ≈ a few days, **L** ≈ a week or more
 
-**Version numbers:** each platform Press prints for is a major version. **KDP is version 1**, and every feature added for it
-is a 1.x release (1.9 is followed by 1.10, 1.11…). **Adding a new platform makes the next major version:** Lulu is 2.x,
-IngramSpark 3.x, Barnes & Noble Press 4.x and Google Play Books 5.x. Inside a platform's version the pattern is the same:
-x.0 is its rules and interiors, x.1 its paperback cover, x.2 its hardcover, and x.3 whatever only that platform has. Features
-every platform shares stay in 1.x. The order of the platforms is the owner's and can change; so can the number of them. The
-rules for each are in [other platforms' print rules](docs/design/print-rules-other-platforms.md), read from the platforms' own
-pages on 27 November 2026.
+**Version numbers:** **2.0.0 brought every print site at once** (the owner's call, 23 December 2026): KDP, Lulu, IngramSpark,
+Barnes & Noble Press, and Google Play Books for ebooks. It takes the place of the earlier plan of one major version for each
+site. What follows in 2.x is each site's finer parts, and checking them against its rules: Lulu first. The rules are in
+[other platforms' print rules](docs/design/print-rules-other-platforms.md), with what could not be read.
 
 **Every release must:** install on a clean computer with nothing else set up, update from the release before it without
 losing anything, and pass its automated tests on Windows, Mac and Linux.

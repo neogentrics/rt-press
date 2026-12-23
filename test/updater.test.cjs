@@ -126,3 +126,25 @@ test('asked again once an update is ready, the answer is still that it is ready,
   finish();
   assert.equal(told.at(-1), 'ready 1.0.2');
 });
+
+test("a computer Press does not support is offered no update, and is told why", async () => {
+  const electronPath = require.resolve("electron");
+  const real = require.cache[electronPath];
+  require.cache[electronPath] = { id: electronPath, filename: electronPath, loaded: true, exports: { app: { isPackaged: true, getVersion: () => "1.0.0" } } };
+  try {
+    const { Updater } = require("../src/main/updater");
+    const updater = new Updater(() => assert.fail("nothing is announced"), { system: () => ({ ok: false, message: "too old" }) });
+    updater.start();
+    assert.deepEqual(await updater.check(), { state: "unsupported", message: "too old" });
+    assert.equal(updater.installNow(), false);
+  } finally {
+    if (real) require.cache[electronPath] = real; else delete require.cache[electronPath];
+  }
+});
+
+test("the Linux build has a Fedora package, and its AppImage needs nothing installed by hand", () => {
+  const { build } = require("../package.json");
+  assert.deepEqual(build.linux.target, ["AppImage", "deb", "rpm"]);
+  assert.equal(build.toolsets.appimage, "1.0.3");
+  assert.ok(build.rpm.fpm.includes("--rpm-rpmbuild-define=_build_id_links none"));
+});

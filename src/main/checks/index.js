@@ -9,7 +9,8 @@
 const { pageMarks } = require('../pdf/content');
 const { readPdf } = require('../pdf/read');
 const { textLines } = require('../pdf/text');
-const { BLANKS, BLEED_IN, FILE, POINTS_PER_INCH, insideMargin, outsideMargin, pageLimits, pageSize } = require('../../shared/print-rules');
+const { BLANKS, BLEED_IN, POINTS_PER_INCH } = require('../../shared/print-rules');
+const { pageSize, printerOf } = require('../../shared/printers');
 
 const TOLERANCE_PT = 0.5;
 const SHOWN = 12;
@@ -110,7 +111,7 @@ function transparencyOfPage(doc, page) {
   return problems;
 }
 
-// spec: { format: 'paperback' | 'hardcover', trim: { width_in, height_in }, paper, bleed: boolean, foot_in, frameRoom }
+// spec: { printer, format: 'paperback' | 'hardcover', trim: { width_in, height_in }, paper, bleed: boolean, foot_in, frameRoom }
 //   foot_in     with a frame, the bottom margin, which may be wide enough to carry the page number higher than usual
 //   frameRoom   with a frame from a drawing, (recto) => the room it leaves for the words on a right- or left-hand page
 function runChecks(buffer, spec) {
@@ -118,7 +119,10 @@ function runChecks(buffer, spec) {
   const pages = doc.pages();
   const count = pages.length;
   const results = [];
-  const expected = pageSize(spec.trim.width_in, spec.trim.height_in, spec.bleed);
+  const site = printerOf(spec.printer);
+  const FILE = site.file;
+  const fourSides = site.bleed === 'all';
+  const expected = pageSize(site.id, spec.trim.width_in, spec.trim.height_in, spec.bleed);
   const wantW = expected.width_in * POINTS_PER_INCH;
   const wantH = expected.height_in * POINTS_PER_INCH;
   const bleed = BLEED_IN * POINTS_PER_INCH;
@@ -143,16 +147,17 @@ function runChecks(buffer, spec) {
     const bleedBox = doc.rect(page.dict.BleedBox);
     const recto = page.number % 2 === 1;
     if (spec.bleed) {
-      const want = recto ? [media[0], media[1] + bleed, media[2] - bleed, media[3] - bleed] : [media[0] + bleed, media[1] + bleed, media[2], media[3] - bleed];
+      const want = fourSides ? [media[0] + bleed, media[1] + bleed, media[2] - bleed, media[3] - bleed]
+        : recto ? [media[0], media[1] + bleed, media[2] - bleed, media[3] - bleed] : [media[0] + bleed, media[1] + bleed, media[2], media[3] - bleed];
       if (!trim) boxFailures.push({ page: page.number, message: 'no TrimBox' });
-      else if (!want.every((v, i) => near(v, trim[i]))) boxFailures.push({ page: page.number, message: 'the TrimBox is not where the trim is (bleed belongs on the top, bottom and outside edges only)' });
+      else if (!want.every((v, i) => near(v, trim[i]))) boxFailures.push({ page: page.number, message: fourSides ? 'the TrimBox is not where the trim is (bleed belongs on all four edges)' : 'the TrimBox is not where the trim is (bleed belongs on the top, bottom and outside edges only)' });
       if (!bleedBox) boxFailures.push({ page: page.number, message: 'no BleedBox' });
       else if (!media.every((v, i) => near(v, bleedBox[i]))) boxFailures.push({ page: page.number, message: 'the BleedBox is not the page' });
     } else {
       for (const [box, label] of [[trim, 'TrimBox'], [bleedBox, 'BleedBox']]) if (box && !media.every((v, i) => near(v, box[i]))) boxFailures.push({ page: page.number, message: `the ${label} is not the page, and the book has no bleed` });
     }
   }
-  results.push(result('page-boxes', 'TrimBox and BleedBox agree with the bleed', boxFailures, spec.bleed ? 'TrimBox and BleedBox are on every page, with bleed on the top, bottom and outside edges only' : 'no bleed, and no box disagrees with the page', boxFailures[0]?.message ?? ''));
+  results.push(result('page-boxes', 'TrimBox and BleedBox agree with the bleed', boxFailures, spec.bleed && fourSides ? 'TrimBox and BleedBox are on every page, with bleed on all four edges' : spec.bleed ? 'TrimBox and BleedBox are on every page, with bleed on the top, bottom and outside edges only' : 'no bleed, and no box disagrees with the page', boxFailures[0]?.message ?? ''));
 
   // --- fonts and transparency ---
   const unembedded = [];
@@ -174,19 +179,22 @@ function runChecks(buffer, spec) {
   results.push(result('no-transparency', 'Nothing is transparent', clear, 'no transparency, soft masks or blend modes', `transparent: ${clear[0]?.message}`));
 
   // --- the book ---
-  const limits = pageLimits(spec.format, spec.trim.width_in, spec.trim.height_in, spec.paper);
+  const limits = site.pageLimits(spec.format, spec.trim.width_in, spec.trim.height_in, spec.paper);
   const countOk = Boolean(limits) && count >= limits.min && count <= limits.max;
-  const counted = !limits ? `KDP does not offer ${spec.trim.width_in} × ${spec.trim.height_in} in ${spec.format} on ${spec.paper} paper`
+  const counted = !limits ? `${site.name} does not offer ${spec.trim.width_in} × ${spec.trim.height_in} in ${spec.format} on ${spec.paper} paper`
     : countOk ? `${count} pages, within ${limits.min} to ${limits.max}`
       : limits.custom ? `${count} pages; Press holds this custom size to ${limits.min} to ${limits.max}`
-        : `${count} pages; KDP takes ${limits.min} to ${limits.max} for this trim and paper`;
+        : `${count} pages; ${site.name} takes ${limits.min} to ${limits.max} for this trim and paper`;
   // For a custom size KDP publishes no limits, and the check must not pass as though it had read KDP's.
   const whose = limits?.custom ? 'KDP publishes no page limits for a custom size: these are Press’s own, and KDP’s previewer has the last word' : null;
-  results.push({ id: 'page-count', title: 'Page count is within KDP\'s limits', ok: countOk, pages: [], summary: whose ? `${counted}; ${whose}` : counted, ...(whose ? { parts: [counted, whose] } : {}) });
+  results.push({ id: 'page-count', title: `Page count is within ${site.name}'s limits`, ok: countOk, pages: [], summary: whose ? `${counted}; ${whose}` : counted, ...(whose ? { parts: [counted, whose] } : {}) });
 
   // --- margins, measured from where the marks fall ---
-  const required = insideMargin(count);
-  const outer = outsideMargin(spec.bleed) * POINTS_PER_INCH;
+  const required = site.insideMargin(Math.round(count)) !== null && count >= site.marginPages[0] && count <= site.marginPages[1] ? site.insideMargin(count) : null;
+  const recommended = required === null ? null : site.recommendedInside(count);
+  const narrowFailures = [];
+  const outerIn = site.outsideMargin(spec.bleed);
+  const outer = outerIn * POINTS_PER_INCH;
   const insideFailures = [];
   const outerFailures = [];
   const smallText = [];
@@ -212,11 +220,11 @@ function runChecks(buffer, spec) {
     for (const { dpi } of marks.pictures) {
       if (sharpest === null || dpi < sharpest) sharpest = dpi;
       if (dpi < FILE.min_picture_dpi - 0.5) soft.push({ page: page.number, message: `${Math.floor(dpi)} dpi` });
-      else if (dpi > FILE.recommended_picture_dpi + 0.5) heavy.push({ page: page.number, message: `${Math.round(dpi)} dpi` });
+      else if (FILE.recommended_picture_dpi !== null && dpi > FILE.recommended_picture_dpi + 0.5) heavy.push({ page: page.number, message: `${Math.round(dpi)} dpi` });
     }
     const thinnest = Math.min(...marks.strokes.map((l) => l.widthPt));
-    if (thinnest < FILE.min_line_pt - 0.005) thin.push({ page: page.number, message: `${Math.round(thinnest * 100) / 100} pt` });
-    if (marks.faintestFill !== null && marks.faintestFill < FILE.min_grey_percent / 100 - 0.001) faint.push({ page: page.number, message: `${Math.max(1, Math.round(marks.faintestFill * 100))}%` });
+    if (FILE.min_line_pt !== null && thinnest < FILE.min_line_pt - 0.005) thin.push({ page: page.number, message: `${Math.round(thinnest * 100) / 100} pt` });
+    if (FILE.min_grey_percent !== null && marks.faintestFill !== null && marks.faintestFill < FILE.min_grey_percent / 100 - 0.001) faint.push({ page: page.number, message: `${Math.max(1, Math.round(marks.faintestFill * 100))}%` });
     if (marks.hiddenText) hidden.push({ page: page.number, message: 'text that is not shown' });
     if (!trim) continue;
 
@@ -244,7 +252,7 @@ function runChecks(buffer, spec) {
     if (lines.length === foot.length && !marks.pictures.length && marks.shapes === framing) blank.push(page.number);
 
     if (marks.minTextPt !== null && marks.minTextPt < smallest) smallest = marks.minTextPt;
-    if (marks.minTextPt !== null && marks.minTextPt < FILE.min_text_pt - 0.05) smallText.push({ page: page.number, message: `${Math.round(marks.minTextPt * 10) / 10} pt` });
+    if (FILE.min_text_pt !== null && marks.minTextPt !== null && marks.minTextPt < FILE.min_text_pt - 0.05) smallText.push({ page: page.number, message: `${Math.round(marks.minTextPt * 10) / 10} pt` });
     // A picture run to the edge of the page, past the trim into the bleed, is meant to; the margins are for what is read, so on
     // such a page they are measured from the text alone, and a page of only a picture has none to measure.
     const toTheEdge = marks.pictures.length > 0 && marks.box && (marks.box.x0 <= trim[0] + TOLERANCE_PT || marks.box.x1 >= trim[2] - TOLERANCE_PT || marks.box.y0 <= trim[1] + TOLERANCE_PT || marks.box.y1 >= trim[3] - TOLERANCE_PT);
@@ -254,6 +262,7 @@ function runChecks(buffer, spec) {
     const inside = recto ? read.x0 - trim[0] : trim[2] - read.x1;
     const outside = recto ? trim[2] - read.x1 : read.x0 - trim[0];
     if (required !== null && inside + TOLERANCE_PT < required * POINTS_PER_INCH) insideFailures.push({ page: page.number, message: `${inches(inside)} in` });
+    if (recommended !== null && inside + TOLERANCE_PT < recommended * POINTS_PER_INCH) narrowFailures.push({ page: page.number, message: `${inches(inside)} in` });
     for (const [value, label] of [[outside, 'outside'], [trim[3] - read.y1, 'top'], [read.y0 - trim[1], 'bottom']]) {
       if (value + TOLERANCE_PT < outer) outerFailures.push({ page: page.number, message: `${label} ${inches(value)} in` });
     }
@@ -262,14 +271,15 @@ function runChecks(buffer, spec) {
   // second row saying it again; nor one that passes, since no margin was checked. A count that fails only for its format or
   // paper, such as a 30-page hardcover, still has a margin to be held to.
   if (required !== null) results.push(result('inside-margin', 'Inside margin fits the page count', insideFailures, `inside margin is at least ${required} in on every page, as ${count} pages need`, `${count} pages need ${required} in inside; found ${insideFailures[0]?.message}`));
-  results.push(result('outer-margins', 'Outside, top and bottom margins are enough', outerFailures, `at least ${outsideMargin(spec.bleed)} in on every page`, `at least ${outsideMargin(spec.bleed)} in is needed; found ${outerFailures[0]?.message}`));
-  results.push(result('text-size', 'Text is at least 7 pt', smallText, smallest === Infinity ? 'no text' : `the smallest text is ${Math.round(smallest * 10) / 10} pt`, `text under ${FILE.min_text_pt} pt: ${smallText[0]?.message}`));
+  if (recommended !== null && recommended > required) results.push(result('inside-margin-recommended', `Inside margin is as wide as ${site.name} recommends`, narrowFailures, `at least ${recommended} in on every page`, `${site.name} recommends ${recommended} in for ${count} pages`, { advice: true }));
+  results.push(result('outer-margins', 'Outside, top and bottom margins are enough', outerFailures, `at least ${outerIn} in on every page`, `at least ${outerIn} in is needed; found ${outerFailures[0]?.message}`));
+  if (FILE.min_text_pt !== null) results.push(result('text-size', `Text is at least ${FILE.min_text_pt} pt`, smallText, smallest === Infinity ? 'no text' : `the smallest text is ${Math.round(smallest * 10) / 10} pt`, `text under ${FILE.min_text_pt} pt: ${smallText[0]?.message}`));
 
   // --- what is drawn ---
   results.push(result('picture-resolution', 'Pictures are sharp enough', soft, sharpest === null ? 'no pictures' : `every picture has at least ${FILE.min_picture_dpi} dpi`, `pictures need at least ${FILE.min_picture_dpi} dpi; found ${soft[0]?.message}`));
-  if (heavy.length && !soft.length) results[results.length - 1] = result('picture-resolution', 'Pictures are sharp enough', heavy, '', `a picture has more than the ${FILE.recommended_picture_dpi} dpi KDP recommends at most: ${heavy[0]?.message}`, { advice: true });
-  results.push(result('line-weight', 'Lines are thick enough', thin, `no line is thinner than ${FILE.min_line_pt} pt`, `a line needs to be at least ${FILE.min_line_pt} pt; found ${thin[0]?.message}`));
-  results.push(result('grey-fill', 'Grey fills are dark enough', faint, `no grey fill is fainter than ${FILE.min_grey_percent}%`, `KDP recommends grey fills of at least ${FILE.min_grey_percent}%; found ${faint[0]?.message}`, { advice: true }));
+  if (heavy.length && !soft.length) results[results.length - 1] = result('picture-resolution', 'Pictures are sharp enough', heavy, '', `a picture has more than the ${FILE.recommended_picture_dpi} dpi ${site.name} recommends at most: ${heavy[0]?.message}`, { advice: true });
+  if (FILE.min_line_pt !== null) results.push(result('line-weight', 'Lines are thick enough', thin, `no line is thinner than ${FILE.min_line_pt} pt`, `a line needs to be at least ${FILE.min_line_pt} pt; found ${thin[0]?.message}`));
+  if (FILE.min_grey_percent !== null) results.push(result('grey-fill', 'Grey fills are dark enough', faint, `no grey fill is fainter than ${FILE.min_grey_percent}%`, `${site.name} recommends grey fills of at least ${FILE.min_grey_percent}%; found ${faint[0]?.message}`, { advice: true }, { advice: site.greyIsAdvice }));
   results.push(result('crop-marks', 'No crop or trim marks', cropMarks, 'no marks for cutting', 'a line is drawn outside the trim, as crop marks are'));
 
   // --- the pages in order ---
@@ -285,11 +295,11 @@ function runChecks(buffer, spec) {
     i = j + 1;
   }
   // With no number from KDP to hold a file to, this warns and doesn't stop it.
-  results.push(result('blank-pages', 'No excessive blank pages', tooMany, blank.length ? 'every blank page is one the layout needs, or one of the few at the end' : 'no blank pages', `KDP lists excessive blank pages as a common reason a file fails, and gives no number. By Press’s own measure: ${tooMany[0]?.message}`, { advice: true }));
+  results.push(result('blank-pages', 'No excessive blank pages', tooMany, blank.length ? 'every blank page is one the layout needs, or one of the few at the end' : 'no blank pages', site.id === 'kdp' ? `KDP lists excessive blank pages as a common reason a file fails, and gives no number. By Press’s own measure: ${tooMany[0]?.message}` : `By Press’s own measure: ${tooMany[0]?.message}`, { advice: true }));
   results.push(result('placeholder', 'No placeholder text', placeholders, 'no text left to be filled in', `text that looks left to be filled in: “${placeholders[0]?.message}”`));
 
   // --- the file ---
-  results.push({ id: 'file-size', title: 'File is within KDP\'s size', ok: buffer.length <= FILE.max_bytes, pages: [], summary: `${(buffer.length / 1024 / 1024).toFixed(1)} MB of ${FILE.max_bytes / 1024 / 1024} MB` });
+  if (FILE.max_bytes !== null) results.push({ id: 'file-size', title: `File is within ${site.name}'s size`, ok: buffer.length <= FILE.max_bytes, pages: [], summary: `${(buffer.length / 1024 / 1024).toFixed(1)} MB of ${FILE.max_bytes / 1024 / 1024} MB` });
   const root = doc.dictOf(doc.trailer.Root) ?? {};
   const extras = [];
   if (doc.trailer.Encrypt !== undefined) extras.push('the file is encrypted');
@@ -306,6 +316,10 @@ function runChecks(buffer, spec) {
   const described = [...Object.keys(info), ...(root.Metadata !== undefined ? ['XMP'] : [])];
   results.push({ id: 'no-metadata', title: 'No document details inside the file', ok: described.length === 0, pages: [], summary: described.length ? `the file carries its own details: ${described.join(', ')}` : 'the file carries no details of its own' });
 
+  // A site whose file ends on a blank page.
+  if (site.lastPageBlank) results.push(result('last-page-blank', 'The last page is blank', blank.includes(count) ? [] : [{ page: count, message: 'it has something on it' }], 'the last page is blank', `${site.name} wants the last page blank`));
+  // What Press could not confirm for a site is said, so that the other rows are never read as more than they are.
+  if (site.notChecked.length) results.push({ id: 'not-checked', title: `Not checked for ${site.name}`, ok: true, advice: true, pages: [], findings: [], summary: site.notChecked.join('; '), parts: [...site.notChecked] });
   return { ok: results.every((r) => r.ok), results, pages: count };
 }
 

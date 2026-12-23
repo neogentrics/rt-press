@@ -8,6 +8,7 @@
 // Loaded when first used: under plain Node, requiring 'electron' goes looking for the program, so unit tests mustn't.
 const electron = () => require('electron');
 const { safeLogger } = require('./crash-guard');
+const { checkSystem } = require('./core/system-check/system-check');
 
 const OWNER = 'neogentrics';
 const REPO = 'rt-press';
@@ -72,11 +73,13 @@ function newestRelease(releases, current, channel = 'stable') {
 class Updater {
   // `autoCheck()` is asked before each check that happens by itself (never before one the person asks for), so turning the setting off
   // takes effect at once and the app then contacts no one.
-  constructor(onStatus, { autoCheck = () => true, channel = () => 'stable', version = () => electron().app.getVersion() } = {}) {
+  constructor(onStatus, { autoCheck = () => true, channel = () => 'stable', version = () => electron().app.getVersion(), system = () => checkSystem({ name: 'RT Press' }) } = {}) {
     this.onStatus = onStatus;
     this.autoCheck = autoCheck;
     this.channel = channel; // 'stable', or 'test' for someone who asked in Preferences to be offered test versions too
     this.version = version;
+    this.system = system;
+    this.unsupported = null; // why no update is offered or run on this computer
     this.status = { state: 'idle' };
     this.autoUpdater = null;
     this.running = false;
@@ -85,6 +88,12 @@ class Updater {
 
   start() {
     if (!electron().app.isPackaged || process.env.RTPRESS_DISABLE_UPDATES) return;
+    // A computer Press no longer supports keeps the copy it has, and is neither offered an update nor given one.
+    const computer = this.system();
+    if (!computer.ok) {
+      this.unsupported = computer.message;
+      return;
+    }
     this.running = true;
     if (canSelfUpdate()) {
       try {
@@ -127,6 +136,7 @@ class Updater {
   }
 
   async check() {
+    if (this.unsupported) return { state: 'unsupported', message: this.unsupported };
     if (!this.running) return { state: 'off' };
     try {
       if (this.autoUpdater) {

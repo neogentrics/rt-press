@@ -5,6 +5,7 @@ import { $, h } from './dom.js';
 const CHECK_MARKS = { pass: ['✔', 'passed'], fail: ['✖', 'failed'], advice: ['⚠', 'to look at'] };
 
 const NUMBERS = [['title_pt', 'cover-title-pt'], ['subtitle_pt', 'cover-subtitle-pt'], ['author_pt', 'cover-author-pt'], ['blurb_pt', 'cover-blurb-pt'], ['spine_pt', 'cover-spine-pt']];
+const FRONT = [['front_title', 'cover-front-title'], ['front_subtitle', 'cover-front-subtitle'], ['front_author', 'cover-front-author']];
 const COLOURS = [['background', 'cover-background'], ['text', 'cover-text']];
 const SLOTS = ['full', 'front', 'back'];
 
@@ -42,12 +43,14 @@ export function createCover({ getState, taken, say }) {
 
   function showSpine(c) {
     $('cover-unsupported').hidden = c.supported;
+    if (!c.supported) $('cover-unsupported').textContent = c.refusal;
+    $('cover-spine-in-row').hidden = !c.asksSpine;
     said($('cover-spine'), c.spine_in === null
       ? ['The spine follows the book’s page count. Build the book, or give the page count below.']
       : [
         c.pagesFrom === 'book' ? `The spine is ${fixed(c.spine_in)} in wide for ${c.pages} pages, the book as last built.` : `The spine is ${fixed(c.spine_in)} in wide for ${c.pages} pages, the count you gave.`,
         `The whole wrap is ${fixed(c.size.width_in)} × ${fixed(c.size.height_in)} in.`,
-        c.spineText === false ? 'It is too narrow for type: KDP asks for 80 pages.' : '',
+        c.spineText === false ? `It is too narrow for type, or the book is too short for ${c.siteName}.` : '',
       ]);
     const moved = $('cover-spine-moved');
     moved.hidden = !c.spineMoved;
@@ -63,6 +66,7 @@ export function createCover({ getState, taken, say }) {
     const put = (id, value) => { if ($(id) !== typed) $(id).value = value; };
     put('cover-blurb', c.cover.blurb);
     put('cover-isbn', c.cover.isbn);
+    put('cover-spine-in', c.cover.spine_in ?? '');
     put('cover-pages', c.cover.pages ?? '');
     for (const [key, id] of COLOURS) put(id, c.cover.design[key]);
     for (const [key, id] of NUMBERS) put(id, c.cover.design[key]);
@@ -70,6 +74,7 @@ export function createCover({ getState, taken, say }) {
     $('cover-spine-colour-row').hidden = c.cover.design.spine_background === '';
     put('cover-spine-background', c.cover.design.spine_background || c.cover.design.background);
     $('cover-spine-text').checked = c.cover.design.spine_text;
+    for (const [key, id] of FRONT) $(id).checked = c.cover.design[key] !== false;
   }
 
   function showBuild(c) {
@@ -80,7 +85,7 @@ export function createCover({ getState, taken, say }) {
     $('cover-template').disabled = busy || !c.supported || c.spine_in === null;
     const list = $('cover-checks');
     if (!build) {
-      said($('cover-summary'), [c.supported ? 'Make the cover to see it, and its checks.' : 'KDP makes a hardcover from 75 to 550 pages.']);
+      said($('cover-summary'), [c.supported ? 'Make the cover to see it, and its checks.' : c.refusal]);
       list.replaceChildren();
       $('cover-picture').hidden = true;
       said($('cover-caption'), []);
@@ -183,6 +188,10 @@ export function createCover({ getState, taken, say }) {
   function wire() {
     $('cover-blurb').addEventListener('change', () => change({ blurb: $('cover-blurb').value }));
     $('cover-isbn').addEventListener('change', () => change({ isbn: $('cover-isbn').value.trim() }));
+    $('cover-spine-in').addEventListener('change', () => {
+      const text = $('cover-spine-in').value.trim();
+      change({ spine_in: text === '' ? null : Number(text) });
+    });
     $('cover-pages').addEventListener('change', () => {
       const text = $('cover-pages').value.trim();
       change({ pages: text === '' ? null : Number(text) });
@@ -196,6 +205,7 @@ export function createCover({ getState, taken, say }) {
     for (const [key, id] of NUMBERS) $(id).addEventListener('change', () => change({ design: { [key]: Number($(id).value) } }));
     $('cover-spine-match').addEventListener('change', () => change({ design: { spine_background: $('cover-spine-match').checked ? '' : $('cover-background').value } }));
     $('cover-spine-background').addEventListener('change', () => change({ design: { spine_background: $('cover-spine-background').value } }));
+    for (const [key, id] of FRONT) $(id).addEventListener('change', () => change({ design: { [key]: $(id).checked } }));
     $('cover-spine-text').addEventListener('change', () => change({ design: { spine_text: $('cover-spine-text').checked } }));
     $('cover-make').addEventListener('click', make);
     $('cover-export').addEventListener('click', () => save(() => window.rtPress.exportCover()));

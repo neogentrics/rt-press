@@ -21,6 +21,36 @@ Two things to keep in mind when reading it:
 | Barcode | KDP can place one | free ISBN and barcode from Lulu | mandatory; placed for you if absent | not found | no print |
 | Hardcover | case laminate | casewrap, linen foil | case laminate or digital cloth, with or without jacket | printed case or dust jacket on some sizes | no print |
 
+## Read again on 23 December 2026
+
+All four platforms moved into version 2.0.0, with Lulu built first, so their pages were read again.
+
+| Platform | What could be read | What that means for 2.0.0 |
+|---|---|---|
+| Lulu | The help pages and the Book Creation Guide | The additions below stand |
+| IngramSpark | **Nothing: all five help pages refused an automated read** | The 27 November notes stand, unconfirmed |
+| B&N Press | The help centre's search only. **The article pages and the Print Formatting Guide refused** | Interior margins, bleed and spine width are still unknown |
+| Google Play Books | Both file pages | Nothing new against the notes below |
+
+**Press never reports a pass for a rule that hasn't been confirmed.** A check without a confirmed number says "not checked".
+
+### Lulu, confirmed or added from the Book Creation Guide
+
+- **Interior and cover files** need bleed 0.125 in on all four sides, a safety margin of at least 0.5 in, images at 300 to 600 ppi,
+  fonts embedded, no transparency, marks or password. A file whose content doesn't reach the edge may be uploaded at trim size.
+- **Trim sizes:** as listed below. "Small Landscape 9 x 7" and the other sizes each have a bleed page size of trim + 0.25 in.
+- **Paperback spine:** pages / 444 + 0.06 in. **Paperback pages from 32, hardcover from 24.**
+- **Hardcover spine** by page count, in inches: 24-84 0.25; 85-140 0.5; 141-168 0.625; 169-194 0.688; 195-222 0.75;
+  223-250 0.813; 251-278 0.875; 279-306 0.938; 307-334 1; 335-360 1.063; 361-388 1.125; 389-416 1.188; 417-444 1.25;
+  445-472 1.313; 473-500 1.375; 501-528 1.438; 529-556 1.5; 557-582 1.563; 583-610 1.625; 611-638 1.688; 639-666 1.75;
+  667-694 1.813; 695-722 1.875; 723-750 1.938; 751-778 2; 779-799 2.063; 800 2.125.
+- **Gutter:** the guide adds to the 0.5 in safety margin 0 (under 60 pages), 0.125 (61-150), 0.5 (151-400), 0.625 (401-600) or
+  0.75 in (over 600). Its printed "total" column doesn't add up for 61-150 and 151-400, so Press uses safety margin + addition,
+  which agrees with the help page. Exactly 60 pages falls in neither row; Press gives it the next row up.
+- **Spine text:** none at 80 pages or fewer, and 0.125 in clear on each side.
+- **Still not found anywhere read:** the casewrap's full page size and hinge width in numbers beyond "about 0.25 in", the barcode
+  area's size and place, a file size limit, and which bindings and papers each trim size allows.
+
 ## Lulu (version 2)
 
 Sources: Lulu's [Interior Formatting: The Basics](https://help.lulu.com/en/support/solutions/articles/64000255590),

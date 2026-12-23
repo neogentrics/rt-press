@@ -1,0 +1,94 @@
+'use strict';
+// Each print site's rules: the figures, and a practice book really set and checked under each site's own.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const test = require('node:test');
+const { buildBook } = require('../src/main/press/pipeline');
+const { DETAILS, practiceBook } = require('../src/main/press/practice');
+const { choices, themeFromSettings, validateSettings, withDefaultSettings } = require('../src/main/press/settings');
+const { buildCover } = require('../src/main/press/cover');
+const { prepare } = require('../src/main/typeset/bundled-fonts');
+const { PRINTER_IDS, pageSize, printerOf } = require('../src/shared/printers');
+const { wrapFor } = require('../src/shared/cover-wrap');
+const { createTranslator } = require('../src/shared/i18n');
+
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'press-printers-'));
+test.after(() => fs.rmSync(scratch, { recursive: true, force: true }));
+
+// Every title and line a check shows has its translation, whichever site it speaks of.
+const untranslated = (checks) => ['es', 'fr', 'de'].flatMap((code) => {
+  const t = createTranslator(code);
+  return checks.flatMap((c) => [c.title, ...(c.parts ?? [c.summary])]).filter((line) => !t.has(line)).map((line) => `${code}: ${line}`);
+});
+
+test('every site offers 6 × 9 paperback on white paper, and the default settings suit each', () => {
+  for (const id of PRINTER_IDS) {
+    assert.ok(choices(id).paperback.some((t) => t.width_in === 6 && t.height_in === 9), id);
+    assert.deepEqual(validateSettings(withDefaultSettings({ printer: id })), [], id);
+  }
+  assert.equal(withDefaultSettings({}).printer, 'kdp');
+});
+
+test('a site refuses a size it doesn’t print, by its own name', () => {
+  const [problem] = validateSettings(withDefaultSettings({ printer: 'lulu', trim: { width_in: 8, height_in: 10 } }));
+  assert.match(problem.message, /^Lulu does not print 8 × 10 in/);
+});
+
+test('Lulu takes bleed on all four edges, and pages and margins of its own', () => {
+  assert.deepEqual(pageSize('lulu', 6, 9, true), { width_in: 6.25, height_in: 9.25 });
+  assert.deepEqual(pageSize('kdp', 6, 9, true), { width_in: 6.125, height_in: 9.25 });
+  const lulu = printerOf('lulu');
+  assert.deepEqual(lulu.pageLimits('paperback', 6, 9, 'black-cream'), { min: 32, max: 800 });
+  assert.deepEqual([40, 60, 200, 500, 700].map(lulu.recommendedInside), [0.5, 0.625, 1, 1.125, 1.25]);
+});
+
+test('Lulu’s spine: a formula for a paperback, a table for a hardcover', () => {
+  const soft = wrapFor({ printer: 'lulu', trim: { width_in: 6, height_in: 9 }, pages: 222, paper: 'black-white' });
+  assert.equal(soft.spine_in, 0.56);
+  assert.equal(soft.width_in, 12.81);
+  assert.equal(soft.safe_in, 0.5);
+  const hard = wrapFor({ printer: 'lulu', format: 'hardcover', trim: { width_in: 6, height_in: 9 }, pages: 222, paper: 'black-white' });
+  assert.equal(hard.spine_in, 0.75);
+  assert.equal(hard.width_in, 1.5 + 2 * 6.125 + 0.75);
+  assert.equal(hard.height_in, 1.5 + 9.25);
+});
+
+test('a site with no spine formula waits for the width from its template', () => {
+  const size = { trim: { width_in: 6, height_in: 9 }, pages: 200, paper: 'black-white' };
+  for (const printer of ['ingramspark', 'bn']) {
+    assert.equal(wrapFor({ printer, ...size }), null);
+    assert.equal(wrapFor({ printer, ...size, spine_in: 0.5 }).spine_in, 0.5);
+    assert.equal(wrapFor({ printer, ...size, format: 'hardcover' }), null);
+  }
+  assert.equal(wrapFor({ printer: 'bn', ...size, spine_in: 0.5 }).barcode, null);
+});
+
+for (const printer of PRINTER_IDS) {
+  test(`a practice book set for ${printer} passes that site’s checks`, async () => {
+    const fontFolder = prepare({ folder: path.join(scratch, 'fonts') });
+    const made = await buildBook({ book: practiceBook(), details: DETAILS, settings: { printer, pin_pages: 32 }, workDir: path.join(scratch, printer), fontFolder, resourcesPath: null });
+    assert.ok(made.ok, made.messages);
+    assert.deepEqual(made.checks.filter((c) => !c.ok).map((c) => `${c.id}: ${c.summary}`), []);
+    assert.equal(made.checks.some((c) => c.id === 'not-checked'), printer !== 'kdp');
+    assert.deepEqual(untranslated(made.checks), []);
+  });
+}
+
+test('a frame chosen for KDP moves in for Lulu and does not stop the change of site', () => {
+  const settings = withDefaultSettings({ printer: 'lulu', frame_style: 'line', frame_edge_in: 0.375 });
+  assert.deepEqual(validateSettings(settings).filter((p) => p.path === 'frame_edge_in'), []);
+  assert.equal(themeFromSettings(settings).frame.outside_in, 0.5);
+});
+
+for (const [printer, format, extra] of [['lulu', 'paperback', {}], ['lulu', 'hardcover', {}], ['ingramspark', 'paperback', { spine_in: 0.5 }], ['bn', 'paperback', { spine_in: 0.5 }]]) {
+  test(`a ${format} cover is made and passes for ${printer}`, async () => {
+    const fontFolder = prepare({ folder: path.join(scratch, 'fonts') });
+    const workDir = path.join(scratch, `cover-${printer}-${format}`);
+    const made = await buildCover({ trim: { width_in: 6, height_in: 9 }, pages: 200, paper: 'black-white', settings: { printer, format }, cover: { blurb: 'A few words for the back.', isbn: '9780306406157', ...extra }, details: DETAILS, workDir, output: path.join(workDir, 'cover.pdf'), fontFolder });
+    assert.ok(made.ok, String(made.messages));
+    assert.deepEqual(made.checks.filter((c) => !c.ok).map((c) => `${c.id}: ${c.summary}`), []);
+    assert.deepEqual(untranslated(made.checks), []);
+  });
+}
