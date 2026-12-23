@@ -48,7 +48,8 @@ class Linking {
 
   // The keys are in the system's safe store and nowhere else. Where there is none there are no keys.
   load() {
-    if (!this.safe()) return {};
+    // With no links kept there is nothing to unlock. Asking the safe store anyway can raise the system's password box.
+    if (!fs.existsSync(this.file) || !this.safe()) return {};
     try {
       const saved = JSON.parse(this.vault.open(fs.readFileSync(this.file)));
       return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
@@ -199,7 +200,7 @@ class Linking {
   }
 
   async status() {
-    return { on: this.settings.values.appLink, safe: this.safe(), apps: await this.apps() };
+    return { on: this.settings.values.appLink, safe: !this.settings.values.appLink || this.safe(), apps: await this.apps() };
   }
 
   // "Get it": opens the app's page on the store. The address comes from the shared list by id, never from the window.

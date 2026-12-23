@@ -13,6 +13,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# GitHub's Windows runners are Windows Server, which Press turns away, so the tests pass the check over.
+env:
+  RECON_SYSTEM_CHECK: skip
+
 jobs:
   test:
     name: Test (${{ matrix.os }})
@@ -74,6 +78,10 @@ jobs:
       - run: npm ci
       - name: Fetch the typesetter for all six systems (each refused unless it matches the lock file)
         run: npm run fetch:typst
+      # The Fedora package is made with rpmbuild, which the Linux runner doesn't have.
+      - name: Add rpmbuild
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y rpm
       - run: npm run ${{ matrix.script }}
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
@@ -82,10 +90,25 @@ jobs:
         run: ${{ matrix.window }}
         env:
           RTPRESS_E2E_EXECUTABLE: ${{ github.workspace }}/${{ matrix.app }}
+      # The runner is Windows Server, which is just what the installer and the portable copy must turn away: exit code 1633.
+      - name: An unsupported computer is turned away
+        if: runner.os == 'Windows'
+        timeout-minutes: 5
+        shell: pwsh
+        env:
+          RECON_SYSTEM_CHECK: ''
+          RECON_SYSTEM_CHECK_QUIET: '1'
+        run: |
+          foreach ($file in @((Get-Item release/RTPress-*-Setup.exe), (Get-Item release/RTPress-*-Portable.exe))) {
+            $arguments = if ($file.Name -like '*Setup*') { @('/S') } else { @('--quiet') }
+            $run = Start-Process $file.FullName -ArgumentList $arguments -PassThru -Wait
+            if ($run.ExitCode -ne 1633) { throw "$($file.Name) ended with $($run.ExitCode), not 1633" }
+            "$($file.Name): turned away (1633)"
+          }
       - name: How big the installers are
         shell: bash
         run: |
-          node -e "const fs=require('fs');for(const f of fs.readdirSync('release').filter((f)=>/\.(exe|dmg|AppImage|deb)$/.test(f)))console.log('installer:',f,(fs.statSync('release/'+f).size/1048576).toFixed(1),'MiB')" | tee -a "$GITHUB_STEP_SUMMARY"
+          node -e "const fs=require('fs');for(const f of fs.readdirSync('release').filter((f)=>/\.(exe|dmg|AppImage|deb|rpm)$/.test(f)))console.log('installer:',f,(fs.statSync('release/'+f).size/1048576).toFixed(1),'MiB')" | tee -a "$GITHUB_STEP_SUMMARY"
 
   same-pages:
     name: Same pages on Windows, Mac and Linux

@@ -12,6 +12,7 @@ const { readInstalled } = require('./installed');
 const { REPO } = require('../shared/about');
 const { SentError, bookFileFrom, checkSentFile, cleanTitle } = require('./sent-book');
 const bookFile = require('./core/book-file/book-file');
+const { refusePortable } = require('./core/system-check/system-check');
 const { buildMenu, commandList, runCommand } = require('./menu');
 const { SharedThemes } = require('./press/shared-themes');
 const { hardenWindow } = require('./security');
@@ -37,6 +38,9 @@ const { SYSTEM_THEMES } = require('../shared/themes');
 // A console that has gone away (the program that started this one captured its output and quit) must not freeze the app.
 ignoreClosedPipe(process.stdout);
 ignoreClosedPipe(process.stderr);
+
+// A portable .exe on a computer Press doesn't support has no installer to turn it away, so it says so here and closes.
+if (refusePortable({ app, dialog, name: 'RT Press' })) return;
 
 // A test gets its own profile, so it can never touch an author's files.
 if (process.env.RTPRESS_USER_DATA) app.setPath('userData', process.env.RTPRESS_USER_DATA);

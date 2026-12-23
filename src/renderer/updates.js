@@ -7,6 +7,7 @@ export function describeCheck(result, version) {
   if (result.state === 'available') return { title: `Version ${result.version} is available`, detail: 'This copy can’t update itself. Download the new version from the Releases page.', action: ['Open Download Page', () => window.rtPress.openReleases()] };
   if (result.state === 'downloading') return { title: `Version ${result.version} is downloading`, detail: 'You’ll be asked to restart when it’s ready.' };
   if (result.state === 'ready') return { title: `Version ${result.version} is ready to install`, detail: 'Choose Help → Restart to Update, or it will install next time you quit.', action: ['Restart to update', () => window.rtPress.installUpdate()] };
+  if (result.state === 'unsupported') return { title: 'Updates aren’t offered on this computer', detail: result.message };
   if (result.state === 'off') return { title: 'Check for Updates', detail: 'Updates are looked for in the installed app. This copy was started from the source.' };
   return { title: 'Couldn’t check for updates', detail: result.message || 'Check your internet connection and try again.' };
 }

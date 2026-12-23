@@ -8,6 +8,15 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+- **A Fedora package.** RT Press now comes as an `.rpm` beside the `.deb` and the AppImage. Like the `.deb`, it tells you when there
+  is a new version; you install it yourself.
+- **The AppImage needs nothing installed by hand.** It no longer asks for `libfuse2`, which Fedora and newer Ubuntu don't have.
+- **No password box at start.** With App Link off, Press no longer asks the system's keyring for anything. On a computer whose
+  keyring was locked, that could leave the window black.
+- **Windows: unsupported computers are told so.** The installer and the portable copy need Windows 10 version 22H2 or later, 64-bit,
+  not a server edition. A copy already installed keeps working, and isn't offered updates.
+- The updater's one outside package with a known weakness was updated, and the build tools too.
+
 ## 1.9.2 (22 December 2026)
 
 - **A typeface for the window.** The theme button now offers six typefaces that come with Press: Atkinson Hyperlegible Next, Lexend,

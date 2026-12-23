@@ -77,12 +77,12 @@ books.
 
 | Windows | macOS | Linux |
 |---|---|---|
-| [`.exe` installer, or `Portable.exe` to run without installing](https://github.com/neogentrics/rt-press/releases/tag/v1.3.0) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/tag/v1.3.0) | [`AppImage` or `.deb`](https://github.com/neogentrics/rt-press/releases/tag/v1.3.0) |
+| [`.exe` installer, or `Portable.exe` to run without installing](https://github.com/neogentrics/rt-press/releases/latest) | [`.dmg` for Apple silicon or Intel](https://github.com/neogentrics/rt-press/releases/latest) | [`AppImage`, `.deb` (`.rpm` for Fedora from 2.0.0)](https://github.com/neogentrics/rt-press/releases/latest) |
 
-[Version 1.3.0](https://github.com/neogentrics/rt-press/releases/tag/v1.3.0) is on the
-[Releases](https://github.com/neogentrics/rt-press/releases) page. Every build is made and tested on all three systems by
+Every build is made and tested on all three systems by
 [the Release workflow](https://github.com/neogentrics/rt-press/actions/workflows/release.yml), which opens each built app,
-imports a book, sets it, checks it and saves it before anything is published.
+imports a book, sets it, checks it and saves it before anything is published. From 2.0.0, Windows needs 10 version 22H2 or later,
+64-bit, and nothing else has to be installed by hand.
 
 The builds aren't code-signed yet, so Windows may show a SmartScreen warning the first time (choose *More info*, then *Run
 anyway*), and macOS will ask you to open the app from *System Settings → Privacy & Security*.
@@ -149,7 +149,7 @@ npm run dist:linux
 | **Menus, and every command by name** | File, Edit, View and Help, kept short, with an icon toolbar. `Ctrl+K` jumps to a chapter, and `>` there runs any command |
 | **Help and a tutorial** | A Help Center of searchable guides, and a hands-on tour on a practice book that can be put aside, picked up again, or refused |
 | **Your language** | The app's own words in English, Spanish, French or German, following your system or as you choose in Preferences. The guides are in English. The other three haven't been checked by a native speaker yet |
-| **Looks for updates** | On a Mac and the `.deb` it tells you where to get a new version. On Windows and the Linux AppImage it downloads one and offers *Restart to update*, which [has been tried against a real release only on Linux](#what-hasnt-been-checked). You can turn the check off |
+| **Looks for updates** | On a Mac, the `.deb` and the `.rpm` it tells you where to get a new version. On Windows and the Linux AppImage it downloads one and offers *Restart to update*, which [has been tried against a real release only on Linux](#what-hasnt-been-checked). You can turn the check off |
 | **The suite's themes** | Ten themes from the theme button, or *Auto* to follow your system, each with a *Solid*, *Metallic* or *Glass* look, and colour-safe colours. The page preview stays plain white paper |
 | **For everyone** | Every button is named, the text meets WCAG AA contrast in every theme with every look, and everything can be reached from the keyboard, all checked by the tests |
 | **Private by default** | Your book is kept in an encrypted project on your own computer |
