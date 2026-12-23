@@ -8,7 +8,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
-## 2.2.0
+## 2.2.0 (23 December 2026)
 
 - **Cover lettering of your own**: a font and colour for the title and for the author, an outline and a shadow.
 - **The back cover** can have a headline, centred words and a website line.
