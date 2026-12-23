@@ -10,6 +10,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## 2.1.0
 
+- **Signing out of Linux loses nothing**: what is half typed is copied into the book's encrypted project as you type, and saved the next time RT Press starts.
 - **Import Chapters** also takes one manuscript file: it asks which you have.
 - **The cover's title and author can be moved**: the title to the top, middle or bottom, the author to the top or bottom.
 - **Series and book number** can be put on the front, and the book number on the spine, from what the Book tab holds.

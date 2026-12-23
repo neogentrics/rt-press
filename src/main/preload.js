@@ -60,6 +60,8 @@ contextBridge.exposeInMainWorld('rtPress', {
   addArtPage: () => call('press:page-add-art'),
   replaceArtPicture: (id) => call('press:page-art-replace', id),
   readPage: (id) => call('press:page-read', id),
+  keepTyped: (typed) => call('press:typed-keep', typed),
+  typedCopy: () => call('press:typed-copy'),
   editPage: (id, changes) => call('press:page-edit', id, changes),
   movePage: (id, by) => call('press:page-move', id, by),
   removePage: (id) => call('press:page-remove', id),

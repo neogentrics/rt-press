@@ -341,7 +341,8 @@ function startSession() {
     current = library.last();
     session = openBook(library.dir(current), path.join(userData, 'work'));
     // Press opens on the start screen. A test of something else asks for the book straight away.
-    atStart = process.env.RTPRESS_TEST_START !== 'workspace';
+    // A book with typing left over from a sign-out opens straight away, so that it is saved.
+    atStart = process.env.RTPRESS_TEST_START !== 'workspace' && !session.typedCopy();
     listRecents();
   } catch (error) {
     sessionError = error;
@@ -695,6 +696,9 @@ function registerBook() {
     return file ? session.replaceArtPicture(String(id), file) : { cancelled: true };
   });
   handleBook('press:page-read', (id) => session.readPage(String(id)));
+  // Not handleBook: these come as words are typed, and change nothing the menus show. The tutorial's book keeps nothing.
+  handle('press:typed-keep', (typed) => { if (!ownBook && session?.book) session.keepTyped(typed); });
+  handle('press:typed-copy', () => (ownBook ? null : session?.typedCopy() ?? null));
   handleBook('press:page-edit', (id, changes) => session.editPage(String(id), changes));
   handleBook('press:page-move', (id, by) => session.movePage(String(id), Number(by)));
   handleBook('press:page-remove', (id) => session.removePage(String(id)));

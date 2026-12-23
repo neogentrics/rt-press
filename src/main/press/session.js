@@ -892,6 +892,17 @@ class Session {
     return { ok: true, file };
   }
 
+  // What is half typed, copied here as it is typed, for a sign-out that ends the app without asking anything (Linux).
+  // It is kept in the book's own encrypted project and nowhere else. Null once it is saved or thrown away.
+  keepTyped(typed) {
+    const text = typed ? JSON.stringify(typed) : '';
+    this.store.set('typed', text && text.length < 4_000_000 ? JSON.parse(text) : null);
+  }
+
+  typedCopy() {
+    return this.store.get('typed') ?? null;
+  }
+
   close() {
     this.store.close();
   }

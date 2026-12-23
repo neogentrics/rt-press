@@ -11,7 +11,7 @@ import { pageRanges } from '../shared/page-ranges.js';
 import { PAPERS, isLargeTrim } from '../shared/print-rules.js';
 import { printerOf } from '../shared/printers.js';
 import { $, dialogOpen, h, openDialog, toast } from './dom.js';
-import { guardClosing, guardDialog, savePage } from './closing.js';
+import { guardClosing, guardDialog, restoreTyped, savePage } from './closing.js';
 import { createHelp } from './help-ui.js';
 import { createUiTranslator } from './i18n-ui.js';
 import { openPages } from './pages-ui.js';
@@ -1192,6 +1192,9 @@ async function start() {
     refresh(await window.rtPress.getState());
     await syncStart();
     drawBars();
+    await restoreTyped(async () => refresh(await window.rtPress.getState()))
+      .then((restored) => { if (restored) toast('What you were typing when RT Press last stopped has been saved.'); })
+      .catch((error) => toast(error.message));
     // Looking over the computer's fonts can take a moment, so the window doesn't wait for it.
     window.rtPress.fontChoices().then((choices) => {
       fontChoices = choices;

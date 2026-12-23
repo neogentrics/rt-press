@@ -200,15 +200,18 @@ export function openEditor(page, save, replacePicture = null) {
   });
   no.addEventListener('click', leave);
   yes.addEventListener('click', () => { dialog.saved = keep(); });
-  async function keep() {
-    const changes = {
+  function changes() {
+    return {
       ...(page.kind === 'title-page' && page.generated ? {} : { title: title.value }),
       ...(subtitle ? { subtitle: subtitle.value } : {}),
       ...(text ? { text: text.value } : {}),
       ...(folio ? { folio: folio.checked } : {}),
       ...(fit ? { fit: fit.value, side: side.value } : {}),
     };
-    if (!(await save(changes))) return false;
+  }
+  dialog.typed = () => ({ id: page.id, changes: changes() });
+  async function keep() {
+    if (!(await save(changes()))) return false;
     dialog.close();
     return true;
   }

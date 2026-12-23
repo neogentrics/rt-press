@@ -284,6 +284,33 @@ setTimeout(() => {
     });
   }
 
+  await step('An app ended without being asked, as at a Linux sign-out, saves what was half typed at the next start', async () => {
+    const killed = async (app, window) => {
+      await window.waitForTimeout(1500);
+      const left = exited(app);
+      app.process().kill('SIGKILL');
+      await left;
+      return openApp({ RTPRESS_TEST_START: '' });
+    };
+    let { app, window } = await openApp({ RTPRESS_TEST_START: '' });
+    await dismissTour(window);
+    await openFirstBook(window);
+    await editPage(window, 'Saved after a sign-out.');
+    ({ app, window } = await killed(app, window));
+    assert.equal(await readPage(window), 'Saved after a sign-out.');
+    await window.keyboard.press('Escape');
+    await gone(window, '#page-editor');
+    await window.keyboard.press('Escape');
+    await gone(window, '#pages');
+    await window.click('#tab-book');
+    await window.fill('#subtitle', '');
+    await window.locator('#subtitle').pressSequentially('Typed and never left');
+    ({ app, window } = await killed(app, window));
+    await window.click('#tab-book');
+    assert.equal(await window.inputValue('#subtitle'), 'Typed and never left');
+    await app.close();
+  });
+
   await step('A dialog with something typed asks first, and Keep editing keeps the app open', async () => {
     const { app, window } = await openApp({ RTPRESS_TEST_START: '' });
     await dismissTour(window);

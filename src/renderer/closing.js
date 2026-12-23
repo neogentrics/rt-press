@@ -44,7 +44,22 @@ export function guardClosing({ keep }) {
   let box = null;
   let was = '';
   const typing = () => Boolean(box?.isConnected && box === document.activeElement && !box.closest('dialog') && box.value !== was);
+  // Linux can end Press at sign-out before anything is asked, so what is half typed is also copied as it is typed.
+  let sent = 'null';
+  let due = 0;
+  const copy = () => {
+    due = 0;
+    const page = pageBeingEdited() ? $('page-editor').typed?.() ?? null : null;
+    const field = typing() && box.id ? { id: box.id, value: box.value } : null;
+    const typed = page || field ? { page, field } : null;
+    const text = JSON.stringify(typed);
+    if (text !== sent) {
+      sent = text;
+      window.rtPress.keepTyped(typed).catch(() => { sent = ''; });
+    }
+  };
   const report = () => setTimeout(() => {
+    due ||= setTimeout(copy, 500);
     const pending = pageBeingEdited() || typing() || Boolean(forms?.holding());
     if (pending !== told) window.rtPress.reportUnsaved((told = pending));
   }, 0);
@@ -64,7 +79,28 @@ export function guardClosing({ keep }) {
     if (!(await savePage())) return false;
     document.activeElement?.blur?.();
     await keep().catch(() => {});
+    clearTimeout(due);
+    await window.rtPress.keepTyped(null).catch(() => {});
     return true;
   });
   report();
+}
+
+// Saves what a sign-out left half typed, at the next start. `show` redraws the book after a page was put back.
+export async function restoreTyped(show) {
+  const typed = await window.rtPress.typedCopy();
+  if (!typed) return false;
+  if (typed.page) {
+    const result = await window.rtPress.editPage(typed.page.id, typed.page.changes);
+    // It stays where it is kept, to be tried again, rather than be lost.
+    if (result?.error) throw new Error(result.error);
+    await show();
+  }
+  const box = typed.field ? $(typed.field.id) : null;
+  if (box) {
+    box.value = typed.field.value;
+    box.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  await window.rtPress.keepTyped(null);
+  return true;
 }
