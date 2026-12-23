@@ -94,14 +94,6 @@
           <label>Paper and ink <select id="paper"></select></label>
           <p id="limits" class="hint"></p>
           <p id="settings-error" class="problem" role="alert" hidden></p>
-          <details id="editions">
-            <summary>Paperback and hardcover together</summary>
-            <p class="hint">Each ticked edition is built with this design, checked, and saved into one folder.</p>
-            <div id="editions-list"></div>
-            <label class="check"><input id="editions-covers" type="checkbox" /> Make the covers too</label>
-            <p class="row"><button type="button" id="editions-save">Build and save editions…</button></p>
-            <p id="editions-status" class="hint" role="status"></p>
-          </details>
           <label class="check"><input id="bleed" type="checkbox" /> <span id="bleed-label">Bleed (0.125 in on the top, bottom and outside edges)</span></label>
           <label>Book theme <select id="book-theme"></select></label>
           <p id="theme-about" class="hint"></p>
@@ -262,6 +254,14 @@
             <label class="check"><input id="even-bottoms" type="checkbox" /> Even page bottoms</label>
             <label>Inside margin (in) <input id="inside-margin" type="number" min="0.375" max="2" step="0.001" placeholder="From the page count" /></label>
             <label>Pin the page count <input id="pin-pages" type="number" min="24" max="900" step="1" placeholder="Not pinned" /></label>
+          </details>
+          <details id="editions" class="group">
+            <summary>Paperback and hardcover together</summary>
+            <p class="hint">Each ticked edition is built with this design, checked, and saved into one folder.</p>
+            <div id="editions-list"></div>
+            <label class="check"><input id="editions-covers" type="checkbox" /> Make the covers too</label>
+            <p class="row"><button type="button" id="editions-save">Build and save editions…</button></p>
+            <p id="editions-status" class="hint" role="status"></p>
           </details>
         </section>
         <section id="cover" class="side-panel" role="tabpanel" aria-labelledby="tab-cover" hidden>
