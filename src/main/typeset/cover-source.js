@@ -107,18 +107,31 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', design, fonts, fon
     const safe = wrap.frontSafe;
     // The front: the title and subtitle in the upper part, the author below.
     const titleRoom = safe.height_in * 0.6;
+    const series = [details.seriesWords?.name, details.seriesWords?.number].filter(Boolean).join(', ');
+    // Where each sits. The author's room is kept clear of the title's, at whichever end it is.
+    const authorRoom = safe.height_in * 0.14;
+    const authorOn = details.author && design.front_author !== false;
+    const above = authorOn && design.author_at === 'top' ? authorRoom : 0;
+    const below = authorOn && design.author_at !== 'top' ? authorRoom : 0;
+    const titleTop = {
+      top: safe.y_in + above,
+      middle: safe.y_in + Math.max(above, safe.height_in * 0.08),
+      bottom: safe.y_in + safe.height_in - below - titleRoom,
+    }[design.title_at ?? 'middle'];
+    const titleSide = { top: 'top', middle: 'horizon', bottom: 'bottom' }[design.title_at ?? 'middle'];
     // Art that carries its own lettering can have any of the three left off the front. The spine and the back keep theirs.
     const pieces = (fill) => [
       design.front_title !== false ? `text(font: ${title}, size: ${pt(design.title_pt)}${fill}${fill ? ', weight: "regular"' : ''})[#${str(details.title || '')}]` : null,
       design.front_subtitle !== false && details.subtitle ? `text(font: ${title}, size: ${pt(design.subtitle_pt)}${fill})[#${str(details.subtitle)}]` : null,
+      design.front_series && series ? `text(font: ${title}, size: ${pt(design.subtitle_pt * 0.85)}${fill}, tracking: 0.5pt)[#${str(series)}]` : null,
     ].filter(Boolean).join('; v(0.5em); ');
     if (pieces('')) {
-      out.push(at({ x_in: safe.x_in, y_in: safe.y_in + safe.height_in * 0.08 }, `block(width: ${inch(safe.width_in)}, height: ${inch(titleRoom)}, align(center + horizon, { ${pieces(`, fill: ${ink}`)} }))`));
+      out.push(at({ x_in: safe.x_in, y_in: titleTop }, `block(width: ${inch(safe.width_in)}, height: ${inch(titleRoom)}, align(center + ${titleSide}, { ${pieces(`, fill: ${ink}`)} }))`));
       out.push(fit('front-title', safe.width_in, titleRoom, `{ ${pieces('')} }`));
     }
     if (details.author && design.front_author !== false) {
-      const authorRoom = safe.height_in * 0.14;
-      out.push(at({ x_in: safe.x_in, y_in: safe.y_in + safe.height_in - authorRoom }, `block(width: ${inch(safe.width_in)}, height: ${inch(authorRoom)}, align(center + bottom, text(font: ${title}, size: ${pt(design.author_pt)}, fill: ${ink}, tracking: 1pt)[#${str(details.author)}]))`));
+      const authorTop = design.author_at === 'top';
+      out.push(at({ x_in: safe.x_in, y_in: authorTop ? safe.y_in : safe.y_in + safe.height_in - authorRoom }, `block(width: ${inch(safe.width_in)}, height: ${inch(authorRoom)}, align(center + ${authorTop ? 'top' : 'bottom'}, text(font: ${title}, size: ${pt(design.author_pt)}, fill: ${ink}, tracking: 1pt)[#${str(details.author)}]))`));
       out.push(fit('front-author', safe.width_in, authorRoom, `text(font: ${title}, size: ${pt(design.author_pt)}, tracking: 1pt)[#${str(details.author)}]`));
     }
 
@@ -142,7 +155,7 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', design, fonts, fon
     if (wrap.spineText && design.spine_text) {
       const room = wrap.spineText;
       const size = Math.min(design.spine_pt, (room.width_in * 72) / 1.25);
-      const line = `{ text(font: ${title}, size: ${pt(size)}, fill: ${ink})[#${str(details.title || '')}]${details.author ? `; h(1.2em); text(font: ${body}, size: ${pt(size * 0.8)}, fill: ${ink}, tracking: 0.5pt)[#${str(details.author)}]` : ''} }`;
+      const line = `{ text(font: ${title}, size: ${pt(size)}, fill: ${ink})[#${str(details.title || '')}]${details.author ? `; h(1.2em); text(font: ${body}, size: ${pt(size * 0.8)}, fill: ${ink}, tracking: 0.5pt)[#${str(details.author)}]` : ''}${design.spine_series && details.seriesWords?.number ? `; h(1.2em); text(font: ${title}, size: ${pt(size * 0.8)}, fill: ${ink})[#${str(details.seriesWords.number)}]` : ''} }`;
       out.push(at(room, `rotate(90deg, reflow: true, origin: top + left, block(width: ${inch(room.height_in)}, height: ${inch(room.width_in)}, align(horizon + left, ${line})))`));
       out.push(fit('spine', 100, room.height_in, `box(${line})`, 'width'));
     }

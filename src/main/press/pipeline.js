@@ -36,18 +36,25 @@ const TITLE_WORDS = {
   de: { book: 'Band', by: 'Von', 'written-by': 'Geschrieben von:', editor: 'Herausgegeben von' },
 };
 
+// The series as a book says it: its name, then "Book 3". "3", "III" or "Three" is said as Book 3; "Book Three" or "The last of
+// them" is said as it was typed.
+function seriesWords(details, language) {
+  const words = TITLE_WORDS[bookLanguage(knownLanguage(language) ?? 'en').code] ?? TITLE_WORDS.en;
+  const number = String(details.book_number ?? '').trim();
+  return { name: String(details.series ?? '').trim(), number: number && /^\S+$/u.test(number) ? `${words.book} ${number}` : number };
+}
+
 // The title pages Press makes. The full one has the title, the subtitle, the series and its lines, and the author; with any
 // of the series lines, or words before the name, the author stands at the foot of the page, under a rule where there is
 // something for the rule to divide. The half title has the same upper lines and nobody's name. An empty line leaves no gap.
 function titlePageDocument(book, settings, details, { half = false } = {}) {
   const line = (role, text) => ({ type: 'paragraph', attrs: { role }, content: text ? [{ type: 'text', text }] : [] });
   const words = TITLE_WORDS[bookLanguage(knownLanguage(settings.language) ?? 'en').code] ?? TITLE_WORDS.en;
-  const number = String(details.book_number ?? '').trim();
+  const said = seriesWords(details, settings.language);
   const edition = String(details.edition ?? '').trim();
   const series = [
     ...(details.series ? [line('Series', details.series)] : []),
-    // "3", "III" or "Three" is said as Book 3; "Book Three" or "The last of them" is said as it was typed.
-    ...(number ? [line('SeriesLine', /^\S+$/u.test(number) ? `${words.book} ${number}` : number)] : []),
+    ...(said.number ? [line('SeriesLine', said.number)] : []),
     ...(edition && (!half || settings.half_title_edition) ? [line('SeriesLine', edition)] : []),
   ];
   const content = [line('Title', details.title || book.title || 'Untitled'), ...(details.subtitle ? [line('Subtitle', details.subtitle)] : []), ...series];
@@ -360,4 +367,4 @@ async function setBook({ book, settings: given, details = {}, keep = [], workDir
   };
 }
 
-module.exports = { buildBook, houseChecks, prepareFonts, previewerNotes, withFrontMatter };
+module.exports = { seriesWords, buildBook, houseChecks, prepareFonts, previewerNotes, withFrontMatter };

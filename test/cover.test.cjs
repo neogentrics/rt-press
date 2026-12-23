@@ -8,7 +8,9 @@ const test = require('node:test');
 const { readPdf } = require('../src/main/pdf/read');
 const { DEFAULT_COVER, readArt, validateCover, withDefaultCover } = require('../src/main/press/cover');
 const { Session } = require('../src/main/press/session');
-const { pictureIn } = require('../src/shared/cover-wrap');
+const { pictureIn, wrapFor } = require('../src/shared/cover-wrap');
+const { generateCoverTypst } = require('../src/main/typeset/cover-source');
+const { seriesWords } = require('../src/main/press/pipeline');
 const { openStore } = require('../src/main/press/store');
 const { prepare, sources } = require('../src/main/typeset/bundled-fonts');
 const { findTypst } = require('../src/main/typesetter');
@@ -167,6 +169,17 @@ test('front art can fill the front or show whole, and be moved within it', () =>
   assert.equal(pictureIn(region, tall, { fit: 'fit', across: 100 }).x_in, 1.5);
   assert.equal(whole.ppi, 400);
   assert.match(JSON.stringify(validateCover(withDefaultCover({ design: { front_across: 101 } }))), /-100 to 100/);
+});
+
+test('the title and author can be moved, and the series shown on the front and spine', () => {
+  const wrap = wrapFor({ trim: { width_in: 6, height_in: 9 }, pages: 300, paper: 'black-white' });
+  const details = { title: 'Made Up', author: 'A. Writer', seriesWords: seriesWords({ series: 'Orchard', book_number: '2' }, 'en') };
+  const draw = (design) => generateCoverTypst({ wrap, details, design: { ...DEFAULT_COVER.design, ...design }, fonts: { title: 'A', body: 'B' } }).source;
+  assert.doesNotMatch(draw({}), /Orchard|Book 2/);
+  assert.match(draw({ front_series: true }), /Orchard, Book 2/);
+  assert.match(draw({ spine_series: true }), /"Book 2"/);
+  assert.match(draw({ title_at: 'top' }), /align\(center \+ top,/);
+  assert.match(draw({ author_at: 'top' }), /align\(center \+ top, text/);
 });
 
 test('the template for a cover artist is the same page, as a PDF or a 300 ppi PNG', { skip }, async () => {

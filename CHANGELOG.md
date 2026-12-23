@@ -10,6 +10,8 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## 2.1.0
 
+- **The cover's title and author can be moved**: the title to the top, middle or bottom, the author to the top or bottom.
+- **Series and book number** can be put on the front, and the book number on the spine, from what the Book tab holds.
 - **Closing never loses work.** Closing a book, the window or the app, and Restart to update, save the page you are
   editing and what is in the boxes, without asking. There is no longer a "Close without saving" or "Quit without saving".
   A theme name you have typed but not saved still asks first.
