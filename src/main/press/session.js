@@ -793,7 +793,7 @@ class Session {
       // A paperback for a site that publishes no spine formula: the width is typed in.
       asksSpine: settings.format === 'paperback' && needsSpine(settings.printer),
       siteName: printerOf(settings.printer).name,
-      size: wrap ? { width_in: wrap.width_in, height_in: wrap.height_in } : null,
+      size: wrap ? { width_in: wrap.width_in, height_in: wrap.height_in, bleed_in: wrap.bleed_in, spine_x_in: wrap.spine.x_in, spine_width_in: wrap.spine.width_in } : null,
       // The book's pages (or its paper) changed since the cover was last built, so its spine is the old width.
       spineMoved: built?.ok && wrap && built.wrap.spine_in !== wrap.spine_in ? { was: built.wrap.pages, now: pages, was_in: built.wrap.spine_in, now_in: wrap.spine_in } : null,
       build: built ? { stale: built.key !== this.coverKey(), ok: built.ok, messages: built.messages ?? null, checks: built.checks ?? [], ready: Boolean(built.ready), bytes: built.bytes ?? 0, pages: built.wrap?.pages ?? null, pictureReady: Boolean(built.picture), builtAt: built.builtAt } : null,

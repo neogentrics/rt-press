@@ -8,6 +8,11 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## 2.1.0
+
+- **Front cover art** can fill the front or show whole, and can be moved left, right, up or down, so you choose what is cut.
+- **The cover preview fits the window**, with zoom in and out, and can show where the sheet is trimmed and folded.
+
 ## 2.0.1 (23 December 2026)
 
 - A greyed **Save the cover** now says why, beside the button.

@@ -2,7 +2,7 @@
 // The cover wrap's checks, in the same shape as the interior's: each has an id, a title, whether it passed, a one-line summary, and
 // `advice` where it is only a thing to look at. Pure: it reads the numbers the build measured and what was chosen, never a file.
 // The rules are in docs/design/print-rules.md (KDP: covers) and print-rules-other-platforms.md.
-const { COVER, caseOf, coverOf } = require('../../shared/cover-wrap');
+const { COVER, caseOf, coverOf, pictureIn } = require('../../shared/cover-wrap');
 const { printerOf } = require('../../shared/printers');
 const { normalizeIsbn } = require('../../shared/barcode');
 
@@ -38,13 +38,13 @@ function coverChecks({ wrap, paper, design, art, fits = [], isbn = '', blurb = '
       check(`art-${region.name}`, ART_TITLES[region.name].read, false, ART_TITLES[region.name].unread);
       continue;
     }
-    // The picture is fitted to cover the region, so what shows is the part that fits: how much of it is cut off.
-    const scale = Math.max(region.width_in / region.pixels.width, region.height_in / region.pixels.height);
-    const cropped = 1 - Math.min(region.width_in / (region.pixels.width * scale), region.height_in / (region.pixels.height * scale));
-    const actual = Math.round(1 / scale);
-    check(`art-${region.name}-ppi`, ART_TITLES[region.name].sharp, actual >= MIN_PPI, actual >= MIN_PPI ? `${actual} pixels per inch over ${inch(region.width_in)} × ${inch(region.height_in)}` : `${actual} pixels per inch over ${inch(region.width_in)} × ${inch(region.height_in)}; ${MIN_PPI} is wanted`);
+    // Where the picture goes, filling its region or shown whole, says how much of it is cut off and how far it is enlarged.
+    const placed = pictureIn(region, region.pixels, region.how);
+    const cropped = 1 - Math.min(1, region.width_in / placed.width_in) * Math.min(1, region.height_in / placed.height_in);
+    const actual = Math.round(placed.ppi);
+    check(`art-${region.name}-ppi`, ART_TITLES[region.name].sharp, actual >= MIN_PPI, actual >= MIN_PPI ? `${actual} pixels per inch over ${inch(Math.min(region.width_in, placed.width_in))} × ${inch(Math.min(region.height_in, placed.height_in))}` : `${actual} pixels per inch over ${inch(Math.min(region.width_in, placed.width_in))} × ${inch(Math.min(region.height_in, placed.height_in))}; ${MIN_PPI} is wanted`);
     const trimmed = Math.round(cropped * 100);
-    check(`art-${region.name}-fit`, ART_TITLES[region.name].fits, true, trimmed > 5 ? `${trimmed}% of the picture is cut off to fit` : 'it fits the shape, with no more than 5% cut off', trimmed > 5);
+    check(`art-${region.name}-fit`, ART_TITLES[region.name].fits, true, region.how?.fit === 'fit' ? 'the whole picture shows, with the background colour around it' : trimmed > 5 ? `${trimmed}% of the picture is cut off to fit` : 'it fits the shape, with no more than 5% cut off', trimmed > 5);
   }
 
   // Type: each piece fits the room KDP leaves for it.

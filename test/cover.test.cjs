@@ -8,6 +8,7 @@ const test = require('node:test');
 const { readPdf } = require('../src/main/pdf/read');
 const { DEFAULT_COVER, readArt, validateCover, withDefaultCover } = require('../src/main/press/cover');
 const { Session } = require('../src/main/press/session');
+const { pictureIn } = require('../src/shared/cover-wrap');
 const { openStore } = require('../src/main/press/store');
 const { prepare, sources } = require('../src/main/typeset/bundled-fonts');
 const { findTypst } = require('../src/main/typesetter');
@@ -151,6 +152,21 @@ test('sharpness is measured on the side that had to stretch further', { skip }, 
   one.setCover({ art_mode: 'split' });
   const built = await one.buildCover();
   assert.equal(built.checks.find((c) => c.id === 'art-front-ppi').ok, false);
+});
+
+test('front art can fill the front or show whole, and be moved within it', () => {
+  const region = { width_in: 6, height_in: 9 };
+  const tall = { width: 1800, height: 3600 };
+  const filled = pictureIn(region, tall);
+  assert.deepEqual([filled.width_in, filled.height_in, filled.x_in, filled.y_in], [6, 12, 0, -1.5]);
+  // Moved down as far as it goes, its top edge is at the front's top; moved up, its bottom is at the bottom.
+  assert.equal(pictureIn(region, tall, { down: 100 }).y_in, 0);
+  assert.equal(pictureIn(region, tall, { down: -100 }).y_in, -3);
+  const whole = pictureIn(region, tall, { fit: 'fit' });
+  assert.deepEqual([whole.width_in, whole.height_in, whole.x_in, whole.y_in], [4.5, 9, 0.75, 0]);
+  assert.equal(pictureIn(region, tall, { fit: 'fit', across: 100 }).x_in, 1.5);
+  assert.equal(whole.ppi, 400);
+  assert.match(JSON.stringify(validateCover(withDefaultCover({ design: { front_across: 101 } }))), /-100 to 100/);
 });
 
 test('the template for a cover artist is the same page, as a PDF or a 300 ppi PNG', { skip }, async () => {

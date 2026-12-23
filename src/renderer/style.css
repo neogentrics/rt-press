@@ -1290,12 +1290,51 @@ dialog.apps-window {
   display: none;
 }
 
+.cover-tools {
+  justify-content: center;
+  align-items: center;
+}
+.cover-scroll {
+  overflow: auto;
+}
+.cover-scroll:has(.zoomed) {
+  max-height: calc(100vh - 13rem);
+}
+/* The frame is the picture's own size, so the lines laid over it fall where they should. */
+.cover-frame {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+}
 .cover-figure img {
   display: block;
   max-width: 100%;
+  max-height: calc(100vh - 13rem);
   height: auto;
   margin: 0 auto;
   box-shadow: 0 1px 6px var(--page-shadow);
+}
+.cover-frame.zoomed {
+  max-width: none;
+}
+.cover-frame.zoomed img {
+  max-width: none;
+  max-height: none;
+}
+.cover-trim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.cover-trim[hidden] {
+  display: none;
+}
+/* Two colours together, so the lines show on light art and dark. */
+.cover-trim span {
+  position: absolute;
+  border: 1px dashed #d1004b;
+  outline: 1px dashed #ffffff;
 }
 .cover-figure img[hidden] {
   display: none;

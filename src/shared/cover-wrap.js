@@ -160,4 +160,16 @@ function caseWrapFor({ trim, pages, paper, printer }) {
 const overlaps = (a, c) => a.x_in < c.x_in + c.width_in && c.x_in < a.x_in + a.width_in && a.y_in < c.y_in + c.height_in && c.y_in < a.y_in + a.height_in;
 const inside = (inner, outer) => inner.x_in >= outer.x_in - 1e-6 && inner.y_in >= outer.y_in - 1e-6 && inner.x_in + inner.width_in <= outer.x_in + outer.width_in + 1e-6 && inner.y_in + inner.height_in <= outer.y_in + outer.height_in + 1e-6;
 
-module.exports = { CASE, COVER, SPINE_PER_PAGE_IN, caseOf, coverOf, inside, needsSpine, overlaps, spineWidth, wrapFor };
+// Where a picture goes in its region, in inches from the region's top left, and how many of its pixels print to the inch.
+// 'fill' covers the region and trims what runs over; 'fit' shows all of it. `across` and `down` are -100 to 100: which way it
+// is moved within the room it has, 0 being the middle.
+function pictureIn(region, pixels, { fit = 'fill', across = 0, down = 0 } = {}) {
+  const sides = [region.width_in / pixels.width, region.height_in / pixels.height];
+  const scale = fit === 'fit' ? Math.min(...sides) : Math.max(...sides);
+  const width_in = pixels.width * scale;
+  const height_in = pixels.height * scale;
+  const offset = (spare, move) => Math.min(0, spare) + (Math.abs(spare) * (move + 100)) / 200;
+  return { width_in, height_in, x_in: offset(region.width_in - width_in, across), y_in: offset(region.height_in - height_in, down), ppi: 1 / scale };
+}
+
+module.exports = { pictureIn, CASE, COVER, SPINE_PER_PAGE_IN, caseOf, coverOf, inside, needsSpine, overlaps, spineWidth, wrapFor };

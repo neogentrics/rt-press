@@ -3,6 +3,7 @@
 // placed on it in inches from its top left. The geometry is shared/cover-wrap.js; this only draws it. With `template` it draws no
 // book at all, only the guides an illustrator paints to; with `guides` the same guides are laid over the cover, to look at.
 const { eanBars } = require('../../shared/barcode');
+const { pictureIn } = require('../../shared/cover-wrap');
 const { str } = require('./typst-source');
 
 const round = (n) => Math.round(n * 1000) / 1000;
@@ -83,14 +84,21 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', design, fonts, fon
   if (!template) {
     const panel = (rect, extra) => `rect(width: ${inch(rect.width_in)}, height: ${inch(rect.height_in)}, ${extra})`;
     // The spine has its own colour, over the art or under it, as the cover is made.
-    const image = (file, region) => at(region, `box(width: ${inch(region.width_in)}, height: ${inch(region.height_in)}, clip: true, image(${str(file)}, width: ${inch(region.width_in)}, height: ${inch(region.height_in)}, fit: "cover"))`);
+    // A picture is drawn at the size and place pictureIn gives, and clipped to its region. One of unknown size just fills it.
+    const image = (file, region, slot) => {
+      const { pixels, how } = art.places?.[slot] ?? {};
+      const put = pixels?.width && pixels?.height ? pictureIn(region, pixels, how) : { x_in: 0, y_in: 0, ...region };
+      const picture = `image(${str(file)}, width: ${inch(put.width_in)}, height: ${inch(put.height_in)}, fit: "cover")`;
+      const moved = pixels?.width && pixels?.height ? `place(top + left, dx: ${inch(put.x_in)}, dy: ${inch(put.y_in)}, ${picture})` : picture;
+      return at(region, `box(width: ${inch(region.width_in)}, height: ${inch(region.height_in)}, clip: true, ${moved})`);
+    };
     const whole = { x_in: 0, y_in: 0, width_in: W, height_in: H };
     const backRegion = { x_in: 0, y_in: 0, width_in: wrap.spine.x_in, height_in: H };
     const frontRegion = { x_in: wrap.front.x_in, y_in: 0, width_in: W - wrap.front.x_in, height_in: H };
-    if (art.mode === 'full' && art.full) out.push(image(art.full, whole));
+    if (art.mode === 'full' && art.full) out.push(image(art.full, whole, 'full'));
     if (art.mode === 'split') {
-      if (art.back) out.push(image(art.back, backRegion));
-      if (art.front) out.push(image(art.front, frontRegion));
+      if (art.back) out.push(image(art.back, backRegion, 'back'));
+      if (art.front) out.push(image(art.front, frontRegion, 'front'));
     }
     // The spine's colour, when it has one of its own that isn't the page's.
     if (art.mode !== 'full' || design.spine_over_art) out.push(at({ ...wrap.spine, y_in: 0, height_in: H }, panel({ ...wrap.spine, height_in: H }, `fill: ${rgb(design.spine_background || design.background)}, stroke: none`)));
