@@ -7,7 +7,8 @@ const { coverChecks } = require('../checks/cover');
 const { imageInfo } = require('../artwork/image-size');
 const { compile, evaluate, renderPages } = require('../typesetter');
 const { FIT_QUESTION, generateCoverTypst } = require('../typeset/cover-source');
-const { wrapFor } = require('../../shared/cover-wrap');
+const { needsSpine, wrapFor } = require('../../shared/cover-wrap');
+const { printerOf } = require('../../shared/printers');
 const { normalizeIsbn } = require('../../shared/barcode');
 const { prepareFonts } = require('./pipeline');
 const { themeFromSettings, withDefaultSettings } = require('./settings');
@@ -18,6 +19,8 @@ const ART_SLOTS = ['full', 'front', 'back'];
 const ART_MODES = ['none', 'full', 'split'];
 
 const DEFAULT_COVER = {
+  // The spine width from the print site's template, for a site that publishes no formula.
+  spine_in: null,
   blurb: '',
   isbn: '',
   art_mode: 'none',
@@ -48,6 +51,7 @@ function validateCover(cover) {
   need('spine_background', d.spine_background === '' || HEX.test(d.spine_background ?? ''), 'The spine colour is six hex digits, or empty to match the cover.');
   for (const [key, [low, high]] of Object.entries(LIMITS)) need(key, Number.isFinite(d[key]) && d[key] >= low && d[key] <= high, SIZE_MESSAGES[key]);
   need('spine_text', typeof d.spine_text === 'boolean', 'Spine text is on or off.');
+  need('spine_in', cover.spine_in === null || (Number.isFinite(cover.spine_in) && cover.spine_in >= 0.02 && cover.spine_in <= 3), 'A spine width from the site’s template is 0.02 to 3 in, or empty.');
   return problems;
 }
 
@@ -96,8 +100,9 @@ async function buildCover({ trim, pages, paper, cover: given, details = {}, art 
   const cover = withDefaultCover(given);
   const problems = validateCover(cover);
   if (problems.length) return { ok: false, messages: problems.map((p) => p.message).join('. ') };
-  const wrap = wrapFor({ trim, pages, paper, format: withDefaultSettings(settings).format });
-  if (!wrap) return { ok: false, messages: 'The spine can’t be worked out: the page count or the paper is not known.' };
+  const { format, printer } = withDefaultSettings(settings);
+  const wrap = wrapFor({ trim, pages, paper, format, printer, spine_in: cover.spine_in });
+  if (!wrap) return { ok: false, messages: format === 'paperback' && needsSpine(printer) ? `${printerOf(printer).name} publishes no spine formula: type the spine width from its cover template.` : 'The spine can’t be worked out: the page count or the paper is not known.' };
   fs.mkdirSync(workDir, { recursive: true });
   const theme = themeFromSettings(withDefaultSettings(settings), { details: { title: details.title, author: details.author } });
   const found = prepareFonts({ book: null, theme, fontFolder, workDir, computerFontFolders });

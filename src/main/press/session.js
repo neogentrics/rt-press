@@ -21,7 +21,8 @@ const { buildBook, withFrontMatter } = require('./pipeline');
 const { buildEpub } = require('../epub/write');
 const coverWrap = require('./cover');
 const { imageInfo } = require('../artwork/image-size');
-const { CASE, wrapFor } = require('../../shared/cover-wrap');
+const { caseOf, needsSpine, wrapFor } = require('../../shared/cover-wrap');
+const { PRINTER_IDS, printerOf } = require('../../shared/printers');
 const { ThemeShelf } = require('./theme-shelf');
 const { BACK_PAGE_KINDS } = require('../app-settings');
 const { PAPER_NAMES, choices, limitsFor, validateSettings, withDefaultSettings } = require('./settings');
@@ -138,7 +139,10 @@ class Session {
       report: this.report,
       settings: this.settings,
       keepList: this.keep,
-      choices: choices(),
+      choices: choices(this.settings.printer),
+      // Every print site's sizes and papers, so the window can change site before it asks again.
+      siteChoices: Object.fromEntries(PRINTER_IDS.map((id) => [id, choices(id)])),
+      sites: PRINTER_IDS.map((id) => ({ id, name: printerOf(id).name })),
       paperNames: PAPER_NAMES,
       limits: limitsFor(this.settings),
       build: this.last ? this.summary(this.last) : null,
@@ -739,21 +743,25 @@ class Session {
     const art = Object.fromEntries(Object.entries(this.coverArt).map(([slot, one]) => [slot, [one.name, one.data.length, one.width, one.height]]));
     const own = this.store.get('cover');
     const { format, trim, paper, body_font: body, title_font: title, subtitle_font: subtitle } = this.settings;
-    return JSON.stringify({ format, cover: this.cover, art, own: own?.data ? own.data.length : 0, title: this.details.title, subtitle: this.details.subtitle, author: this.details.author, trim, paper, body, title_font: title, subtitle_font: subtitle, pages: this.coverPages().pages });
+    return JSON.stringify({ format, printer: this.settings.printer, cover: this.cover, art, own: own?.data ? own.data.length : 0, title: this.details.title, subtitle: this.details.subtitle, author: this.details.author, trim, paper, body, title_font: title, subtitle_font: subtitle, pages: this.coverPages().pages });
   }
 
   // Why no cover can be made for the edition and page count as they stand, or null where one can.
   coverRefusal() {
     const { pages } = this.coverPages();
-    if (this.settings.format !== 'hardcover' || !pages || (pages >= CASE.least_pages && pages <= CASE.most_pages)) return null;
-    return `KDP makes a hardcover from 75 to 550 pages, and this book has ${pages}.`;
+    if (this.settings.format !== 'hardcover') return null;
+    const site = printerOf(this.settings.printer);
+    const made = caseOf(site.id);
+    if (!made) return `Press doesn’t make a hardcover cover for ${site.name} yet: use its cover template.`;
+    if (!pages || (pages >= made.least_pages && pages <= made.most_pages)) return null;
+    return `${site.name} makes a hardcover from ${made.least_pages} to ${made.most_pages} pages, and this book has ${pages}.`;
   }
 
   // What the Cover tab shows: the choices, the pictures (named, never their bytes), the spine, and the last cover build.
   coverState() {
     const settings = this.settings;
     const { pages, from } = this.coverPages();
-    const wrap = pages ? wrapFor({ trim: settings.trim, pages, paper: settings.paper, format: settings.format }) : null;
+    const wrap = pages ? wrapFor({ trim: settings.trim, pages, paper: settings.paper, format: settings.format, printer: settings.printer, spine_in: this.cover.spine_in }) : null;
     const built = this.lastCover;
     const art = Object.fromEntries(coverWrap.ART_SLOTS.map((slot) => {
       const one = this.coverArt[slot];
@@ -762,6 +770,7 @@ class Session {
     const kept = this.store.get('cover');
     return {
       supported: this.coverRefusal() === null,
+      refusal: this.coverRefusal(),
       cover: this.cover,
       art,
       // The book's own cover, from RT Story Tracker, stands in for the front where none is chosen.
@@ -770,6 +779,9 @@ class Session {
       pagesFrom: from,
       spine_in: wrap?.spine_in ?? null,
       spineText: wrap ? Boolean(wrap.spineText) : null,
+      // A paperback for a site that publishes no spine formula: the width is typed in.
+      asksSpine: settings.format === 'paperback' && needsSpine(settings.printer),
+      siteName: printerOf(settings.printer).name,
       size: wrap ? { width_in: wrap.width_in, height_in: wrap.height_in } : null,
       // The book's pages (or its paper) changed since the cover was last built, so its spine is the old width.
       spineMoved: built?.ok && wrap && built.wrap.spine_in !== wrap.spine_in ? { was: built.wrap.pages, now: pages, was_in: built.wrap.spine_in, now_in: wrap.spine_in } : null,
@@ -783,7 +795,7 @@ class Session {
     const next = coverWrap.withDefaultCover({ ...this.cover, ...changes, design: { ...this.cover.design, ...(changes.design ?? {}) } });
     if (changes.pages !== undefined) {
       if (changes.pages === null || changes.pages === '') delete next.pages;
-      else if (!Number.isInteger(changes.pages) || changes.pages < 24 || changes.pages > 828) return { error: 'The page count is a whole number from 24 to 828.' };
+      else if (!Number.isInteger(changes.pages) || changes.pages < printerOf(this.settings.printer).marginPages[0] || changes.pages > printerOf(this.settings.printer).marginPages[1]) return { error: `The page count is a whole number from ${printerOf(this.settings.printer).marginPages[0]} to ${printerOf(this.settings.printer).marginPages[1]}.` };
     }
     const problems = coverWrap.validateCover(next);
     if (problems.length) return { error: problems[0].message, problems };

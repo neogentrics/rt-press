@@ -5,7 +5,8 @@
 const { DEFAULT_DESIGN, DESIGN_KEYS, designOf, validateDesign } = require('../../shared/book-themes');
 const { DEFAULT_FAMILY: FAMILY, ORNAMENT_FAMILY } = require('../../shared/font-catalog');
 const { BOOK_LANGUAGES } = require('../../shared/languages');
-const { BLEED_IN, FORMATS, PAPERS, POINTS_PER_INCH, insideMargin, isCustomPaperbackTrim, outsideMargin, pageLimits } = require('../../shared/print-rules');
+const { BLEED_IN, FORMATS, PAPERS, POINTS_PER_INCH } = require('../../shared/print-rules');
+const { PRINTER_IDS, printerOf } = require('../../shared/printers');
 const { framed, partFrameOf } = require('../../shared/page-frame');
 const { roomFor } = require('../artwork/frame-art');
 const { ornamentOf } = require('../artwork/ornament');
@@ -15,6 +16,8 @@ const { withDefaults, validateTheme } = require('../../shared/theme');
 
 
 const DEFAULT_SETTINGS = Object.freeze({
+  // The print site whose rules the book is made to.
+  printer: 'kdp',
   format: 'paperback',
   trim: { width_in: 6, height_in: 9 },
   paper: 'black-white',
@@ -66,10 +69,10 @@ const PAPER_NAMES = {
 
 const trimLabel = ([w, h]) => `${w} × ${h} in`;
 
-// What the window offers: for each edition, its trims, and for each trim, its papers.
-function choices() {
+// What the window offers: for each of a print site's editions, its trims, and for each trim, its papers.
+function choices(printer = 'kdp') {
   const out = {};
-  for (const [format, groups] of Object.entries(FORMATS)) {
+  for (const [format, groups] of Object.entries(printerOf(printer).formats)) {
     out[format] = groups.flatMap((group) => group.trims.map(([w, h]) => ({ width_in: w, height_in: h, label: trimLabel([w, h]), papers: PAPERS.filter((p) => group.pages[p]).map((p) => ({ id: p, label: PAPER_NAMES[p], min: group.pages[p][0], max: group.pages[p][1] })) })));
   }
   return out;
@@ -79,11 +82,14 @@ function choices() {
 const OUTSIDE_IN = 0.625;
 const TOP_IN = 0.8;
 const BOTTOM_IN = 0.9;
+// Where a site keeps everything half an inch from the edge, the foot is deeper, so that the page number stands clear of it.
+const DEEP_BOTTOM_IN = 1;
+const bottomFor = (s) => (printerOf(s.printer).outsideMargin(s.bleed) >= 0.5 ? DEEP_BOTTOM_IN : BOTTOM_IN);
 
-// The inside margin when the author leaves it to the page count: what KDP's table says the binding of that many pages needs,
-// and this much more, which is the margin the reader sees. A book of 151 to 300 pages gets 0.875 in.
-const BEYOND_BINDING_IN = 0.375;
-const automaticInside = (pages) => insideMargin(Math.min(828, Math.max(24, pages))) + BEYOND_BINDING_IN;
+// The inside margin when the author leaves it to the page count: for KDP, what its table says the binding of that many pages
+// needs, and more, which is the margin the reader sees (a book of 151 to 300 pages gets 0.875 in). Each site has its own.
+const within = (site, pages) => Math.min(site.marginPages[1], Math.max(site.marginPages[0], pages));
+const automaticInside = (pages, printer = 'kdp') => printerOf(printer).automaticInside(within(printerOf(printer), pages));
 // The count assumed where no book has been set yet, such as when the choices are only being looked over.
 const ASSUMED_PAGES = 151;
 
@@ -99,14 +105,17 @@ function validateSettings(settings) {
   const need = (path, ok, message) => {
     if (!ok) problems.push({ path, message });
   };
-  need('format', Object.keys(FORMATS).includes(settings.format), 'the edition is paperback or hardcover');
+  need('printer', PRINTER_IDS.includes(settings.printer), 'the print site is KDP, Lulu, IngramSpark or B&N Press');
+  const site = printerOf(settings.printer);
+  need('format', Object.keys(site.formats).includes(settings.format), 'the edition is paperback or hardcover');
   const { width_in: width, height_in: height, custom = false } = settings.trim ?? {};
-  const listed = (choices()[settings.format] ?? []).find((t) => t.width_in === width && t.height_in === height);
+  const listed = (choices(site.id)[settings.format] ?? []).find((t) => t.width_in === width && t.height_in === height);
   if (custom) {
-    need('trim', settings.format === 'paperback' && Number.isFinite(width) && Number.isFinite(height) && isCustomPaperbackTrim(width, height), 'a custom size is for a paperback, 4 to 8.5 in wide and 6 to 11.69 in tall');
-  } else need('trim', Boolean(listed), `KDP does not print ${width} × ${height} in as a ${settings.format}`);
+    if (!site.custom) need('trim', false, `${site.name} prints its listed sizes only`);
+    else need('trim', settings.format === 'paperback' && Number.isFinite(width) && Number.isFinite(height) && site.isCustomTrim(width, height), `a custom size is for a paperback, ${site.custom.width_in[0]} to ${site.custom.width_in[1]} in wide and ${site.custom.height_in[0]} to ${site.custom.height_in[1]} in tall`);
+  } else need('trim', Boolean(listed), `${site.name} does not print ${width} × ${height} in as a ${settings.format}`);
   if (problems.every((p) => p.path !== 'trim')) {
-    need('paper', Boolean(pageLimits(settings.format, width, height, settings.paper)), `KDP does not offer ${settings.paper} paper at ${trimLabel([width, height])} as a ${settings.format}`);
+    need('paper', Boolean(site.pageLimits(settings.format, width, height, settings.paper)), `${site.name} does not offer ${settings.paper} paper at ${trimLabel([width, height])} as a ${settings.format}`);
   }
   for (const problem of validateDesign(designOf(settings))) problems.push(problem);
   need('book_theme', typeof settings.book_theme === 'string' && settings.book_theme.length <= 60, 'a book theme is a name');
@@ -121,12 +130,12 @@ function validateSettings(settings) {
   need('frame_art', settings.frame_style !== 'drawing' || Boolean(settings.frame_art), 'choose a drawing for the frame');
   need('frame_part_art', settings.frame_part_style !== 'drawing' || Boolean(settings.frame_part_art), 'choose a drawing for the Part pages’ frame');
   if (anyFrame(settings.frame_style, settings.frame_part_style) && !problems.length) {
-    need('frame_edge_in', settings.frame_edge_in >= outsideMargin(settings.bleed), 'KDP keeps everything at least 0.375 in from the edge of a page with bleed, so the frame can’t stand nearer');
+    need('frame_edge_in', site.id !== 'kdp' || settings.frame_edge_in >= site.outsideMargin(settings.bleed), 'KDP keeps everything at least 0.375 in from the edge of a page with bleed, so the frame can’t stand nearer');
     const frame = frameFor(settings, ASSUMED_PAGES);
     try {
       const cramped = [frame, partFrameOf(frame, settings.frame_part_style)].filter(framed).some((one) => {
         const room = roomFor(one, settings.trim, textInMargins(settings));
-        return !(width - Math.max(OUTSIDE_IN, room.outside_in) - Math.max(settings.inside_in ?? automaticInside(ASSUMED_PAGES), room.inside_in) >= 2 && height - Math.max(TOP_IN, room.top_in) - Math.max(BOTTOM_IN, room.bottom_in) >= 3);
+        return !(width - Math.max(OUTSIDE_IN, room.outside_in) - Math.max(settings.inside_in ?? automaticInside(ASSUMED_PAGES, site.id), room.inside_in) >= 2 && height - Math.max(TOP_IN, room.top_in) - Math.max(bottomFor(settings), room.bottom_in) >= 3);
       });
       need('frame_style', !cramped, 'that frame leaves too little room for text at this size');
     } catch (error) {
@@ -182,8 +191,11 @@ const anyFrame = (style, partStyle) => framed({ style }) || framed(partFrameOf({
 // The frame for a book of so many pages. It stands as far from the spine as was chosen, and never nearer than KDP lets
 // anything come to the binding of a book that thick.
 function frameFor(s, pages) {
-  const binding = anyFrame(s.frame_style, s.frame_part_style) ? insideMargin(Math.min(828, Math.max(24, pages))) : 0;
-  return { style: s.frame_style, weight_pt: s.frame_weight_pt, spine_in: Math.max(s.frame_spine_in, binding), outside_in: s.frame_edge_in, top_in: s.frame_edge_in, bottom_in: s.frame_edge_in, onBlank: s.frame_on_blank, drawing: s.frame_art, partDrawing: s.frame_part_art, mirror: s.frame_art_mirror };
+  const site = printerOf(s.printer);
+  const binding = anyFrame(s.frame_style, s.frame_part_style) ? site.insideMargin(within(site, pages)) ?? 0 : 0;
+  // A frame chosen for one site is moved in where another keeps things further from the edge, so that changing site never stops.
+  const edge = site.id === 'kdp' ? s.frame_edge_in : Math.max(s.frame_edge_in, site.outsideMargin(s.bleed));
+  return { style: s.frame_style, weight_pt: s.frame_weight_pt, spine_in: Math.max(s.frame_spine_in, binding), outside_in: edge, top_in: edge, bottom_in: edge, onBlank: s.frame_on_blank, drawing: s.frame_art, partDrawing: s.frame_part_art, mirror: s.frame_art_mirror };
 }
 
 // `pages` is the book's page count, which sets the inside margin unless the author has set one. `capHeights` says how tall the
@@ -206,7 +218,7 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
     format: 1,
     name: s.book_theme,
     trim: { width_in: s.trim.width_in, height_in: s.trim.height_in },
-    margins: { inside_in: s.inside_in ?? Math.max(automaticInside(count), room.inside_in), outside_in: Math.max(OUTSIDE_IN, room.outside_in), top_in: Math.max(TOP_IN, room.top_in), bottom_in: Math.max(BOTTOM_IN, room.bottom_in) },
+    margins: { inside_in: s.inside_in ?? Math.max(automaticInside(count, s.printer), room.inside_in), outside_in: Math.max(OUTSIDE_IN, room.outside_in), top_in: Math.max(TOP_IN, room.top_in), bottom_in: Math.max(bottomFor(s), room.bottom_in) },
     frame,
     // The large first letter goes with the titles, as in the owner's books.
     fonts: { body: s.body_font, title: s.title_font, subtitle: s.subtitle_font, ornament: ORNAMENT_FAMILY, dropcap: s.title_font },
@@ -264,6 +276,6 @@ function frameCrowds(given, theme) {
 }
 
 // What a book's pages are limited to under these settings, for showing before a build.
-const limitsFor = (s) => pageLimits(s.format, s.trim.width_in, s.trim.height_in, s.paper);
+const limitsFor = (s) => printerOf(s.printer).pageLimits(s.format, s.trim.width_in, s.trim.height_in, s.paper);
 
 module.exports = { PAGE_TURNS, BLEED_IN, DEFAULT_SETTINGS, DESIGN_KEYS, FAMILY, PAPER_NAMES, anyFrame, automaticInside, choices, frameCrowds, limitsFor, themeFromSettings, validateSettings, withDefaultSettings };

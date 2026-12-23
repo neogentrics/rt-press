@@ -46,81 +46,118 @@ const CASE = {
   barcode: { from_hinge_in: 0.25, from_edge_in: 0.375 },
 };
 
+// --- the other sites (docs/design/print-rules-other-platforms.md) ---
+// Lulu's hardcover spine is a table: [up to this many pages, inches].
+const LULU_CASE_SPINE = [[84, 0.25], [140, 0.5], [168, 0.625], [194, 0.688], [222, 0.75], [250, 0.813], [278, 0.875], [306, 0.938], [334, 1], [360, 1.063], [388, 1.125], [416, 1.188], [444, 1.25], [472, 1.313], [500, 1.375], [528, 1.438], [556, 1.5], [582, 1.563], [610, 1.625], [638, 1.688], [666, 1.75], [694, 1.813], [722, 1.875], [750, 1.938], [778, 2], [799, 2.063], [800, 2.125]];
+const LULU_SPINE = (pages) => pages / 444 + 0.06;
+
+// What a paperback cover takes at each site. `spine` is null where the site's figure isn't published: the width then comes from
+// the site's own template, and is asked of the author. `barcode` is null where the site puts its own and wants none.
+const SITE_COVERS = {
+  kdp: { safe_in: COVER.safe_in, spine: (pages, paper) => (SPINE_PER_PAGE_IN[paper] ? pages * SPINE_PER_PAGE_IN[paper] : null), spine_text_from_pages: COVER.spine_text_from_pages, spine_edge: () => COVER.spine_text_edge_in, barcode: COVER.barcode },
+  lulu: { safe_in: 0.5, spine: LULU_SPINE, spine_text_from_pages: 81, spine_edge: () => 0.125, barcode: { ...COVER.barcode, from_spine_in: 0.5, from_trim_in: 0.5 } },
+  ingramspark: { safe_in: 0.25, spine: null, spine_text_from_pages: 48, spine_edge: (spine) => (spine >= 0.35 ? 0.0625 : 0.03125), barcode: COVER.barcode },
+  bn: { safe_in: 0.125, spine: null, spine_text_from_pages: 80, spine_edge: () => 0.0625, barcode: null },
+};
+// Lulu's casewrap: the sheet runs 0.75 in past each cover, which is 0.125 in wider and 0.25 in taller than the pages, and bends
+// about 0.25 in from the spine. Lulu publishes no full-size formula; this is those figures put together.
+const LULU_CASE = { wrap_in: 0.75, wider_in: 0.125, taller_in: 0.25, hinge_in: 0.5, margin_in: 0.5, least_pages: 24, most_pages: 800, barcode: { from_hinge_in: 0.25, from_edge_in: 0.5 } };
+// The hardcover each site offers here. The others' case sizes aren't known, so Press doesn't make one.
+const SITE_CASES = { kdp: CASE, lulu: LULU_CASE, ingramspark: null, bn: null };
+
+const coverOf = (printer) => SITE_COVERS[printer] ?? SITE_COVERS.kdp;
+const caseOf = (printer) => (Object.hasOwn(SITE_CASES, printer) ? SITE_CASES[printer] : CASE);
+// Whether the spine's width has to be typed in from the site's template.
+const needsSpine = (printer) => coverOf(printer).spine === null;
+
 const round4 = (n) => Math.round(n * 10000) / 10000;
 const rect = (x, y, w, h) => ({ x_in: round4(x), y_in: round4(y), width_in: round4(w), height_in: round4(h) });
 
 // The spine's width in inches for a page count, or null where the paper has no figure.
-function spineWidth(pages, paper) {
-  const per = SPINE_PER_PAGE_IN[paper];
-  return per && Number.isFinite(pages) && pages > 0 ? round4(pages * per) : null;
+function spineWidth(pages, paper, printer = 'kdp') {
+  const { spine } = coverOf(printer);
+  if (!spine || !Number.isFinite(pages) || pages <= 0) return null;
+  const width = spine(pages, paper);
+  return width === null ? null : round4(width);
 }
 
 // The wrap for a book: the page, the three panels (each with its bleed counted in the page and not in the panel), the safe areas, the
-// space for spine text (null when the book is too short for it) and the barcode's box.
-function wrapFor({ trim, pages, paper, format = 'paperback' }) {
-  if (format === 'hardcover') return caseWrapFor({ trim, pages, paper });
-  const spine = spineWidth(pages, paper);
+// space for spine text (null when the book is too short for it) and the barcode's box (null where the site puts its own).
+// `spine_in` is the width from the site's template, for a site that publishes no figure.
+function wrapFor({ trim, pages, paper, format = 'paperback', printer = 'kdp', spine_in = null }) {
+  if (format === 'hardcover') return caseWrapFor({ trim, pages, paper, printer });
+  const site = coverOf(printer);
+  const spine = needsSpine(printer) ? (Number.isFinite(spine_in) && spine_in > 0 && Number.isFinite(pages) && pages > 0 ? round4(spine_in) : null) : spineWidth(pages, paper, printer);
   if (spine === null) return null;
   const { width_in: w, height_in: h } = trim;
   const b = COVER.bleed_in;
-  const s = COVER.safe_in;
+  const s = site.safe_in;
   const width = round4(b + w + spine + w + b);
   const height = round4(b + h + b);
   const back = rect(b, b, w, h);
   const spineRect = rect(b + w, b, spine, h);
   const front = rect(b + w + spine, b, w, h);
-  const room = spine - 2 * COVER.spine_text_edge_in;
-  const code = COVER.barcode;
+  const edge = site.spine_edge(spine);
+  const room = spine - 2 * edge;
+  const code = site.barcode;
   return {
+    printer,
     width_in: width,
     height_in: height,
     bleed_in: b,
     spine_in: spine,
     pages,
+    safe_in: s,
     back,
     spine: spineRect,
     front,
     // Where type may go: inside the trim, and clear of the spine.
     backSafe: rect(b + s, b + s, w - 2 * s, h - 2 * s),
     frontSafe: rect(b + w + spine + s, b + s, w - 2 * s, h - 2 * s),
-    spineText: pages >= COVER.spine_text_from_pages && room > 0 ? rect(b + w + COVER.spine_text_edge_in, b + s, room, h - 2 * s) : null,
+    spineText: pages >= site.spine_text_from_pages && room > 0 ? rect(b + w + edge, b + s, room, h - 2 * s) : null,
     // The lower right of the back cover, which is where KDP puts its own.
-    barcode: rect(b + w - code.from_spine_in - code.width_in, b + h - code.from_trim_in - code.height_in, code.width_in, code.height_in),
+    barcode: code ? rect(b + w - code.from_spine_in - code.width_in, b + h - code.from_trim_in - code.height_in, code.width_in, code.height_in) : null,
   };
 }
 
 // The same for a hardcover. `bleed_in` is the part that folds over the boards, and `hinges` are the two strips the covers bend at.
-function caseWrapFor({ trim, pages, paper }) {
-  const paperback = CASE.papers.includes(paper) && Number.isFinite(pages) && pages > 0 ? pages * SPINE_PER_PAGE_IN[paper] : null;
-  if (paperback === null) return null;
-  const spine = round4(paperback + CASE.spine_extra_in);
-  const b = CASE.wrap_in;
-  const w = trim.width_in + CASE.wider_in;
-  const h = trim.height_in + CASE.taller_in;
-  const m = CASE.margin_in;
-  const hinge = CASE.hinge_in;
+function caseWrapFor({ trim, pages, paper, printer }) {
+  const made = caseOf(printer);
+  if (!made || !Number.isFinite(pages) || pages <= 0) return null;
+  let spine = null;
+  if (printer === 'lulu') spine = pages >= made.least_pages ? LULU_CASE_SPINE.find(([upTo]) => pages <= upTo)?.[1] ?? null : null;
+  else if (CASE.papers.includes(paper)) spine = round4(pages * SPINE_PER_PAGE_IN[paper] + CASE.spine_extra_in);
+  if (spine === null) return null;
+  const b = made.wrap_in;
+  const w = trim.width_in + made.wider_in;
+  const h = trim.height_in + made.taller_in;
+  const m = made.margin_in;
+  const hinge = made.hinge_in;
   const frontX = b + w + spine;
-  const edge = COVER.spine_text_edge_in;
+  const site = coverOf(printer);
+  const edge = site.spine_edge(spine);
   const code = COVER.barcode;
   return {
+    printer,
     format: 'hardcover',
     width_in: round4(b + w + spine + w + b),
     height_in: round4(b + h + b),
     bleed_in: round4(b),
     spine_in: spine,
     pages,
+    safe_in: m,
     back: rect(b, b, w, h),
     spine: rect(b + w, b, spine, h),
     front: rect(frontX, b, w, h),
     hinges: [rect(b + w - hinge, b, hinge, h), rect(frontX, b, hinge, h)],
     backSafe: rect(b + m, b + m, w - m - hinge, h - 2 * m),
     frontSafe: rect(frontX + hinge, b + m, w - m - hinge, h - 2 * m),
-    spineText: pages >= COVER.spine_text_from_pages ? rect(b + w + edge, b + m, spine - 2 * edge, h - 2 * m) : null,
-    barcode: rect(b + w - hinge - CASE.barcode.from_hinge_in - code.width_in, b + h - CASE.barcode.from_edge_in - code.height_in, code.width_in, code.height_in),
+    spineText: pages >= site.spine_text_from_pages && spine - 2 * edge > 0 ? rect(b + w + edge, b + m, spine - 2 * edge, h - 2 * m) : null,
+    barcode: rect(b + w - hinge - made.barcode.from_hinge_in - code.width_in, b + h - made.barcode.from_edge_in - code.height_in, code.width_in, code.height_in),
   };
 }
 
 const overlaps = (a, c) => a.x_in < c.x_in + c.width_in && c.x_in < a.x_in + a.width_in && a.y_in < c.y_in + c.height_in && c.y_in < a.y_in + a.height_in;
 const inside = (inner, outer) => inner.x_in >= outer.x_in - 1e-6 && inner.y_in >= outer.y_in - 1e-6 && inner.x_in + inner.width_in <= outer.x_in + outer.width_in + 1e-6 && inner.y_in + inner.height_in <= outer.y_in + outer.height_in + 1e-6;
 
-module.exports = { CASE, COVER, SPINE_PER_PAGE_IN, inside, overlaps, spineWidth, wrapFor };
+module.exports = { CASE, COVER, SPINE_PER_PAGE_IN, caseOf, coverOf, inside, needsSpine, overlaps, spineWidth, wrapFor };

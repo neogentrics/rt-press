@@ -42,12 +42,15 @@ export function createCover({ getState, taken, say }) {
 
   function showSpine(c) {
     $('cover-unsupported').hidden = c.supported;
+    if (!c.supported) $('cover-unsupported').textContent = c.refusal;
+    $('cover-spine-in-row').hidden = !c.asksSpine;
+    put('cover-spine-in', c.cover.spine_in ?? '');
     said($('cover-spine'), c.spine_in === null
       ? ['The spine follows the book’s page count. Build the book, or give the page count below.']
       : [
         c.pagesFrom === 'book' ? `The spine is ${fixed(c.spine_in)} in wide for ${c.pages} pages, the book as last built.` : `The spine is ${fixed(c.spine_in)} in wide for ${c.pages} pages, the count you gave.`,
         `The whole wrap is ${fixed(c.size.width_in)} × ${fixed(c.size.height_in)} in.`,
-        c.spineText === false ? 'It is too narrow for type: KDP asks for 80 pages.' : '',
+        c.spineText === false ? `It is too narrow for type, or the book is too short for ${c.siteName}.` : '',
       ]);
     const moved = $('cover-spine-moved');
     moved.hidden = !c.spineMoved;
@@ -80,7 +83,7 @@ export function createCover({ getState, taken, say }) {
     $('cover-template').disabled = busy || !c.supported || c.spine_in === null;
     const list = $('cover-checks');
     if (!build) {
-      said($('cover-summary'), [c.supported ? 'Make the cover to see it, and its checks.' : 'KDP makes a hardcover from 75 to 550 pages.']);
+      said($('cover-summary'), [c.supported ? 'Make the cover to see it, and its checks.' : c.refusal]);
       list.replaceChildren();
       $('cover-picture').hidden = true;
       said($('cover-caption'), []);
@@ -183,6 +186,10 @@ export function createCover({ getState, taken, say }) {
   function wire() {
     $('cover-blurb').addEventListener('change', () => change({ blurb: $('cover-blurb').value }));
     $('cover-isbn').addEventListener('change', () => change({ isbn: $('cover-isbn').value.trim() }));
+    $('cover-spine-in').addEventListener('change', () => {
+      const text = $('cover-spine-in').value.trim();
+      change({ spine_in: text === '' ? null : Number(text) });
+    });
     $('cover-pages').addEventListener('change', () => {
       const text = $('cover-pages').value.trim();
       change({ pages: text === '' ? null : Number(text) });

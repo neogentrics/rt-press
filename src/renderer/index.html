@@ -70,6 +70,14 @@
         </section>
 
         <section id="settings" class="side-panel" role="tabpanel" aria-labelledby="tab-interior" hidden>
+          <label>Print site
+            <select id="printer">
+              <option value="kdp">KDP</option>
+              <option value="lulu">Lulu</option>
+              <option value="ingramspark">IngramSpark</option>
+              <option value="bn">B&amp;N Press</option>
+            </select>
+          </label>
           <div class="pair">
             <label>Edition
               <select id="format">
@@ -86,7 +94,7 @@
           <label>Paper and ink <select id="paper"></select></label>
           <p id="limits" class="hint"></p>
           <p id="settings-error" class="problem" role="alert" hidden></p>
-          <label class="check"><input id="bleed" type="checkbox" /> Bleed (0.125 in on the top, bottom and outside edges)</label>
+          <label class="check"><input id="bleed" type="checkbox" /> <span id="bleed-label">Bleed (0.125 in on the top, bottom and outside edges)</span></label>
           <label>Book theme <select id="book-theme"></select></label>
           <p id="theme-about" class="hint"></p>
           <p class="row">
@@ -252,7 +260,8 @@
           <p id="cover-unsupported" class="hint" hidden>KDP makes a hardcover from 75 to 550 pages. This book is outside that, so there is no case wrap to set: change the Edition on the Interior tab to Paperback.</p>
           <p id="cover-spine" class="hint"></p>
           <p id="cover-spine-moved" class="problem" role="status" hidden></p>
-          <label id="cover-pages-row">Page count for the spine <input id="cover-pages" type="number" min="24" max="828" step="1" placeholder="From the built book" /></label>
+          <label id="cover-pages-row">Page count for the spine <input id="cover-pages" type="number" min="18" max="900" step="1" placeholder="From the built book" /></label>
+          <label id="cover-spine-in-row" hidden>Spine width from the site’s cover template (in) <input id="cover-spine-in" type="number" min="0.02" max="3" step="0.001" /></label>
           <label>Words on the back <textarea id="cover-blurb" rows="8" maxlength="4000"></textarea></label>
           <label>ISBN <input id="cover-isbn" type="text" maxlength="40" autocomplete="off" placeholder="978… (for the barcode)" /></label>
           <label>Cover art

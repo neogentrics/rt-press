@@ -8,7 +8,8 @@ import { createCover } from './cover-ui.js';
 import { openCustomize } from './customize.js';
 import { turnsReport } from './turns-report.js';
 import { pageRanges } from '../shared/page-ranges.js';
-import { PAPERS, isLargeTrim, pageLimits } from '../shared/print-rules.js';
+import { PAPERS, isLargeTrim } from '../shared/print-rules.js';
+import { printerOf } from '../shared/printers.js';
 import { $, dialogOpen, h, openDialog, toast } from './dom.js';
 import { createHelp } from './help-ui.js';
 import { createUiTranslator } from './i18n-ui.js';
@@ -115,6 +116,7 @@ function readSettings() {
   const floor = $('body-floor').value.trim();
   return {
     body_floor_pt: floor === '' ? null : Number(floor),
+    printer: $('printer').value,
     format: $('format').value,
     trim: chosenTrim(),
     paper: $('paper').value,
@@ -144,24 +146,28 @@ function showCustom(trim) {
 }
 
 function fillTrims(format, wanted) {
-  const trims = state.choices[format];
+  const site = printerOf($('printer').value);
+  const trims = state.siteChoices[site.id][format];
   const select = $('trim');
   select.replaceChildren(...trims.map((t) => {
     const option = Object.assign(document.createElement('option'), { value: t.label, textContent: t.label });
     option.dataset.w = t.width_in;
     option.dataset.h = t.height_in;
     return option;
-  }), ...(format === 'paperback' ? [Object.assign(document.createElement('option'), { value: CUSTOM, textContent: 'Custom size…' })] : []));
-  const index = trims.findIndex((t) => t.width_in === wanted?.width_in && t.height_in === wanted?.height_in);
-  if (wanted?.custom && format === 'paperback') select.value = CUSTOM;
+  }), ...(format === 'paperback' && site.custom ? [Object.assign(document.createElement('option'), { value: CUSTOM, textContent: 'Custom size…' })] : []));
+  const at = (size) => trims.findIndex((t) => t.width_in === size?.width_in && t.height_in === size?.height_in);
+  // A size this site doesn't print gives way to 6 × 9, which all of them do.
+  const index = at(wanted) >= 0 ? at(wanted) : at({ width_in: 6, height_in: 9 });
+  if (wanted?.custom && format === 'paperback' && site.custom) select.value = CUSTOM;
   else select.selectedIndex = index >= 0 ? index : 0;
   showCustom(wanted);
 }
 
 // The papers sold at the chosen size. For a custom size outside KDP's limits all are left, and the settings say what is wrong.
 function papersFor(format, trim) {
-  if (!trim.custom) return state.choices[format].find((t) => t.width_in === trim.width_in && t.height_in === trim.height_in)?.papers ?? [];
-  const sold = PAPERS.filter((paper) => pageLimits(format, trim.width_in, trim.height_in, paper));
+  const site = printerOf($('printer').value);
+  if (!trim.custom) return state.siteChoices[site.id][format].find((t) => t.width_in === trim.width_in && t.height_in === trim.height_in)?.papers ?? [];
+  const sold = PAPERS.filter((paper) => site.pageLimits(format, trim.width_in, trim.height_in, paper));
   return (sold.length ? sold : PAPERS).map((id) => ({ id, label: state.paperNames[id] }));
 }
 
@@ -379,6 +385,8 @@ function put(id, value) {
 
 function showSettings() {
   const s = state.settings;
+  $('printer').value = s.printer;
+  $('bleed-label').textContent = printerOf(s.printer).bleed === 'all' ? 'Bleed (0.125 in on all four edges)' : 'Bleed (0.125 in on the top, bottom and outside edges)';
   $('format').value = s.format;
   fillTrims(s.format, s.trim);
   fillPapers(s.paper);
@@ -397,7 +405,7 @@ function showSettings() {
   put('inside-margin', s.inside_in ?? '');
   const l = state.limits;
   const notes = [];
-  if (l) notes.push(l.custom ? `Press holds this custom size to ${l.min} to ${l.max} pages: KDP publishes no limits for it, and its previewer has the last word.` : `KDP takes ${l.min} to ${l.max} pages at this trim and paper.`);
+  if (l) notes.push(l.custom ? `Press holds this custom size to ${l.min} to ${l.max} pages: KDP publishes no limits for it, and its previewer has the last word.` : `${printerOf(s.printer).name} takes ${l.min} to ${l.max} pages at this trim and paper.`);
   if (isLargeTrim(s.trim.width_in, s.trim.height_in)) notes.push('This is a large trim size, which costs more to print.');
   $('limits').replaceChildren(...notes.flatMap((note) => [h('span', null, note), ' ']));
 }
@@ -1127,6 +1135,12 @@ function wire() {
   $('book-theme').addEventListener('change', () => chooseBookTheme($('book-theme').value));
   $('theme-save').addEventListener('click', saveTheme);
   $('theme-delete').addEventListener('click', deleteTheme);
+  $('printer').addEventListener('change', () => {
+    const chosen = readSettings().trim;
+    fillTrims($('format').value, chosen);
+    fillPapers($('paper').value);
+    saveSettings();
+  });
   $('format').addEventListener('change', () => {
     fillTrims($('format').value, readSettings().trim);
     fillPapers($('paper').value);
