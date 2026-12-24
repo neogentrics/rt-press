@@ -8,6 +8,15 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.13.0] - 2026-12-24
+
+### In short
+- **Faint words are easier to read** on the bars and side panels, and in menus, in every look but Solid.
+- **The Glass look** now has a soft glow of the theme's colour behind the window.
+
+### Changed
+- The themes and looks are the suite's version 0.10.0.
+
 ## [2.12.0] - 2026-12-24
 
 ### In short

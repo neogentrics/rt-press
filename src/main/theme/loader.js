@@ -65,6 +65,15 @@ function checkFontSheet(name, css, files) {
   }
 }
 
+// looks.css (from recon-theme v0.8.0) is one line for a page that links its styles: it only imports the others. Press puts every
+// sheet in the window itself, so it is checked (it may import sheets of this copy and nothing else) and not put in twice.
+const INDEX = 'looks.css';
+function checkIndexSheet(name, css, files) {
+  const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const rest = bare.replace(/@import\s+url\(\s*"([A-Za-z0-9_][A-Za-z0-9_.-]*\.css)"\s*\)\s*;/g, (line, target) => (Object.hasOwn(files, target) ? '' : line));
+  if (rest.trim()) refuse(`${name} imports another file`);
+}
+
 // What the stylesheets offer, read from the selectors the theming file prescribes on the root element.
 function offered(css) {
   const bare = css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -107,11 +116,13 @@ function readSharedTheme(folder = FOLDER) {
     // theme.css (the tokens and the themes) first, then fonts.css (from recon-theme v0.7.0), then the looks in name order so each can
     // build on the themes, then backdrop.css and picker.css (v0.7.0) that build on the looks, and buttons.css last of all (v0.5.0):
     // it is what gives buttons their colour, and has to come after the looks.
-    const ORDER = { 'theme.css': 0, 'backdrop.css': 3, 'picker.css': 3, 'buttons.css': 4 };
+    const ORDER = { 'theme.css': 0, 'backdrop.css': 3, 'picker.css': 3, 'settings.css': 3, 'shell.css': 3, 'buttons.css': 4 };
     const place = (n) => ORDER[path.basename(n)] ?? 2;
     const names = [...contents.keys()].filter((n) => n.endsWith('.css'));
     for (const name of names.filter(isFontSheet)) checkFontSheet(name, contents.get(name).toString('utf8'), files);
-    const sheets = names.filter((n) => !isFontSheet(n)).sort((a, b) => place(a) - place(b) || a.localeCompare(b));
+    const index = contents.has(INDEX) && /@import\b/i.test(contents.get(INDEX).toString('utf8').replace(/\/\*[\s\S]*?\*\//g, ''));
+    if (index) checkIndexSheet(INDEX, contents.get(INDEX).toString('utf8'), files);
+    const sheets = names.filter((n) => !isFontSheet(n) && !(index && n === INDEX)).sort((a, b) => place(a) - place(b) || a.localeCompare(b));
     if (!sheets.length) refuse('it holds no stylesheet');
     const css = sheets.map((name) => { const text = contents.get(name).toString('utf8'); checkStylesheet(name, text); return `/* ${name} */\n${text}`; }).join('\n');
     const { coloured, ...found } = offered(css);

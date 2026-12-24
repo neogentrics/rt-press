@@ -332,3 +332,25 @@ test('the shared stylesheets are put together in the order recon-theme asks for:
   assert.ok(Math.max(at('glass.css'), at('metallic.css'), at('crystal.css'), at('carbon.css')) < at('backdrop.css'), 'the backdrop builds on the looks');
   assert.ok(at('backdrop.css') < at('buttons.css') && at('picker.css') < at('buttons.css'), 'buttons.css is last');
 });
+
+test('looks.css as a list of this copy’s stylesheets is not put in twice, and may name nothing else', () => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const path = require('node:path');
+  const { readSharedTheme, writeLock } = require('../src/main/theme/loader');
+  const made = (looks) => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rtpress-index-'));
+    fs.writeFileSync(path.join(dir, 'theme.css'), ':root[data-theme="light"] { --bg: #fff; }\n');
+    fs.writeFileSync(path.join(dir, 'themes.json'), fs.readFileSync(path.join(__dirname, '..', 'src', 'theme', 'themes.json')));
+    fs.writeFileSync(path.join(dir, 'looks.css'), looks);
+    writeLock(dir, { source: 'x/y', tag: 'v1.0.0' });
+    return readSharedTheme(dir);
+  };
+  assert.match(made('@import url("theme.css");\n').reason ?? '', /has no colours/); // read as a list: only the missing themes stop it
+  assert.match(made('@import url("elsewhere.css");\n').reason ?? '', /imports another file/);
+  assert.match(made('@import url("https://example.com/a.css");\n').reason ?? '', /imports another file/);
+  const real = readSharedTheme();
+  assert.equal(real.state, 'ready');
+  assert.doesNotMatch(real.css, /@import url\("glass\.css"\)/);
+});
+
