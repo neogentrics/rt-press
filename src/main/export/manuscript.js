@@ -10,15 +10,16 @@ const FORMATS = {
   md: { extension: 'md', suffix: '' },
   html: { extension: 'html', suffix: '' },
   txt: { extension: 'txt', suffix: '' },
-  narration: { extension: 'txt', suffix: ' - narration' },
+  // A folder of files, not one file: a narrator records a chapter at a time.
+  narration: { folder: true, suffix: ' - narration' },
 };
 
 // What a narrator reads before the first chapter and after the last, in the book's language. {t} title, {a} author.
 const CREDITS = {
-  en: { open: '{t}. Written by {a}. Narrated by [narrator].', close: 'The end. You have been listening to {t}, written by {a}, narrated by [narrator].', scene: '[pause]' },
-  es: { open: '{t}. Escrito por {a}. Narrado por [narrator].', close: 'Fin. Han escuchado {t}, escrito por {a}, narrado por [narrator].', scene: '[pausa]' },
-  fr: { open: '{t}. Écrit par {a}. Lu par [narrator].', close: 'Fin. Vous venez d’écouter {t}, écrit par {a}, lu par [narrator].', scene: '[pause]' },
-  de: { open: '{t}. Von {a}. Gelesen von [narrator].', close: 'Ende. Sie hörten {t} von {a}, gelesen von [narrator].', scene: '[Pause]' },
+  en: { open: '{t}. Written by {a}. Narrated by [narrator].', close: 'The end. You have been listening to {t}, written by {a}, narrated by [narrator].', scene: '[pause]', opening: 'Opening credits', closing: 'Closing credits', front: 'Front', back: 'Back', list: 'Chapter list', words: 'words' },
+  es: { open: '{t}. Escrito por {a}. Narrado por [narrator].', close: 'Fin. Han escuchado {t}, escrito por {a}, narrado por [narrator].', scene: '[pausa]', opening: 'Créditos iniciales', closing: 'Créditos finales', front: 'Inicio', back: 'Final', list: 'Lista de capítulos', words: 'palabras' },
+  fr: { open: '{t}. Écrit par {a}. Lu par [narrator].', close: 'Fin. Vous venez d’écouter {t}, écrit par {a}, lu par [narrator].', scene: '[pause]', opening: 'Générique de début', closing: 'Générique de fin', front: 'Début', back: 'Fin', list: 'Liste des chapitres', words: 'mots' },
+  de: { open: '{t}. Von {a}. Gelesen von [narrator].', close: 'Ende. Sie hörten {t} von {a}, gelesen von [narrator].', scene: '[Pause]', opening: 'Vorspann', closing: 'Abspann', front: 'Vorne', back: 'Hinten', list: 'Kapitelliste', words: 'Wörter' },
 };
 // The pages nobody reads aloud.
 const UNSPOKEN = new Set(['title-page', 'copyright', 'contents', 'also-by', 'stay-connected', 'preview']);
@@ -66,6 +67,7 @@ function markdown({ book }) {
   return `${out.join('\n\n')}\n`;
 }
 
+// Each page's words as plain text, headings first. With `spoken`, the pages nobody reads aloud are left out.
 function plain({ book, sceneBreak }, spoken = null) {
   const out = [];
   for (const section of sectionsOf(book)) {
@@ -76,17 +78,28 @@ function plain({ book, sceneBreak }, spoken = null) {
       else if (block.type === 'document') lines.push(block.content.map(plainBlock).join('\n'));
       else lines.push(plainBlock(block));
     }
-    if (lines.length) out.push(lines.join('\n\n'));
+    if (lines.length) out.push({ section, text: lines.join('\n\n') });
   }
   return out;
 }
 
-function narration(options) {
-  const { book, details } = options;
+const fileName = (text) => String(text).replace(/[\u0000-\u001f\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60).replace(/[. ]+$/, '');
+
+// The narrator's files, in the order they are recorded: opening credits, a file a page, closing credits, and a list of them
+// with how many words each holds. Pages before and after the story are marked so.
+function narrationFiles({ book, details = {}, sceneBreak = '* * *' }) {
   const words = CREDITS[String(book.language ?? 'en').slice(0, 2)] ?? CREDITS.en;
   const title = details.title || book.title || 'Untitled';
   const say = (line) => line.replace('{t}', title).replace('{a}', details.author || '[author]');
-  return `${[say(words.open), ...plain(options, words), say(words.close)].join('\n\n\n')}\n`;
+  const pages = plain({ book, sceneBreak }, words).map(({ section, text }) => {
+    const mark = section.type === 'matter' ? (section.placement === 'back' ? `${words.back} - ` : `${words.front} - `) : '';
+    return { name: `${mark}${section.title || section.kind || words.list}`, text };
+  });
+  const parts = [{ name: words.opening, text: say(words.open) }, ...pages, { name: words.closing, text: say(words.close) }];
+  const width = Math.max(2, String(parts.length).length);
+  const files = parts.map((part, i) => ({ name: `${String(i).padStart(width, '0')} ${fileName(part.name)}.txt`, text: `${part.text}\n` }));
+  const counted = files.map((file) => `${file.name.replace(/\.txt$/, '')}: ${(file.text.match(/[\p{L}\p{N}]+(?:[’'-][\p{L}\p{N}]+)*/gu) ?? []).length} ${words.words}`);
+  return [...files, { name: `${words.list}.txt`, text: `${counted.join('\n')}\n` }];
 }
 
 function html({ book, details, images, sceneBreak }) {
@@ -203,11 +216,10 @@ function writeManuscript(format, { book, details = {}, images = {}, sceneBreak =
     docx: () => docx(options),
     md: () => Buffer.from(markdown(options)),
     html: () => Buffer.from(html(options)),
-    txt: () => Buffer.from(`${plain(options).join('\n\n\n')}\n`),
-    narration: () => Buffer.from(narration(options)),
+    txt: () => Buffer.from(`${plain(options).map((page) => page.text).join('\n\n\n')}\n`),
   }[format];
   if (!make) throw new Error('Press does not write that kind of file.');
   return { bytes: make(), left: format === 'html' ? 0 : book.sections.filter((s) => s.type === 'art').length };
 }
 
-module.exports = { FORMATS, writeManuscript };
+module.exports = { FORMATS, narrationFiles, writeManuscript };

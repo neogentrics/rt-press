@@ -19,7 +19,7 @@ const bookPages = require('./book-pages');
 const { findIn, replaceIn } = require('./find-text');
 const { buildBook, withFrontMatter } = require('./pipeline');
 const { buildEpub } = require('../epub/write');
-const { writeManuscript } = require('../export/manuscript');
+const { narrationFiles, writeManuscript } = require('../export/manuscript');
 const coverWrap = require('./cover');
 const { imageInfo } = require('../artwork/image-size');
 const { caseOf, needsSpine, wrapFor } = require('../../shared/cover-wrap');
@@ -754,6 +754,20 @@ class Session {
       return { error: error.message };
     }
     return { ok: true, file, bytes: made.bytes.length, left: made.left };
+  }
+
+  // The audiobook's words for whoever narrates it, a file a chapter, in a folder made for them.
+  exportNarrationTo(folder) {
+    if (!this.hasBook) return { error: 'There is no book to save yet. Import some chapters first.' };
+    const set = withFrontMatter(this.book, { ...this.settings, half_title: false }, this.details);
+    try {
+      const files = narrationFiles({ book: set, details: this.details, sceneBreak: this.settings.scene_break });
+      fs.mkdirSync(folder, { recursive: true });
+      for (const file of files) fs.writeFileSync(path.join(folder, file.name), file.text);
+      return { ok: true, file: folder, files: files.length };
+    } catch (error) {
+      return { error: error.message };
+    }
   }
 
   // The square cover an audiobook shop asks for, written as a PNG.

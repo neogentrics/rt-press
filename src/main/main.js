@@ -764,6 +764,20 @@ function registerBook() {
   handleBook('press:export-text', async (format) => {
     const kind = Object.hasOwn(FORMATS, format) ? FORMATS[format] : null;
     if (!kind) return { error: 'Press does not write that kind of file.' };
+    if (kind.folder) {
+      // A test names the folder to save into.
+      let into = process.env.RTPRESS_TEST_SAVE_FOLDER;
+      if (!into) {
+        const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, { title: words('Choose a folder for the narration files'), defaultPath: saveFolder(), properties: ['openDirectory', 'createDirectory'] });
+        into = canceled ? null : filePaths[0];
+      }
+      if (!into) return { cancelled: true };
+      // A folder of its own, and never over one that is there.
+      const name = `${bookFileName()}${kind.suffix}`;
+      let folder = path.join(into, name);
+      for (let i = 2; fs.existsSync(folder); i += 1) folder = path.join(into, `${name} ${i}`);
+      return session.exportNarrationTo(folder);
+    }
     const file = await pickSaveCover(saveAs(`${bookFileName()}${kind.suffix}.${kind.extension}`), 'Save the book', [kind.extension]);
     if (!file) return { cancelled: true };
     return session.exportTextTo(file, format);
