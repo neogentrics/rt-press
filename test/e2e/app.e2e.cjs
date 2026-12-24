@@ -1825,7 +1825,8 @@ async function appLink() {
     const spanish = await app.evaluate(({ Menu }) => Menu.getApplicationMenu().items.map((i) => i.label.replace('&', '')).filter((l) => !['RT Press', 'Window'].includes(l)));
     assert.deepEqual(spanish, ['Archivo', 'Edición', 'Ver', 'Ayuda']);
     assert.equal(await window.getAttribute('html', 'lang'), 'es');
-    assert.equal(await window.getAttribute('#tb-prefs', 'aria-label'), 'Preferencias');
+    assert.deepEqual([await window.textContent('#tb-prefs'), await window.textContent('#tb-help')], ['Preferencias', 'Ayuda']);
+    assert.match(await window.getAttribute('#tb-prefs', 'title'), /^Preferencias \(/);
     assert.match(await window.textContent('.side'), /Interior.*Edición.*Tapa blanda.*Tamaño de corte/s);
     assert.match(await window.textContent('#chapters'), /Title 1.*palabras/s, 'the person\'s own words are left alone');
     await window.click('#build');
@@ -1916,7 +1917,7 @@ async function appLink() {
     await window.selectOption('#pref-language', 'en');
     await textIs(window, '#prefs-title', /^Preferences$/);
     await window.click('#prefs-done');
-    assert.equal(await window.getAttribute('#tb-prefs', 'aria-label'), 'Preferences');
+    assert.equal(await window.textContent('#tb-prefs'), 'Preferences');
     assert.match(await window.textContent('#settings'), /Edition.*Paperback/s);
     assert.deepEqual(errors, []);
   } finally {
