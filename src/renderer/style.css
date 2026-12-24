@@ -903,99 +903,15 @@ dialog.customize {
 :is(dialog, .popover) :is(.about-version, .about-links span, .about-tech, .about-legal, .pi-detail, .palette-hint) {
   color: var(--text-soft);
 }
-/* Preferences: a window with its sections listed on the left and the chosen one on the right. It is as tall as its tallest section
-   needs, up to what the screen allows (the sections sit one over another in the same place, so it never changes size as the person
-   moves between them), and only the right side scrolls when there isn't room. */
-dialog.prefs-window {
-  width: min(44rem, calc(100vw - 2rem));
-  max-width: none;
-  max-height: calc(100vh - 2rem);
-  padding: 0;
-  overflow: hidden;
+/* Preferences is the suite's shared window (recon-theme). These are for what Press puts in its sections. */
+/* Press's fields fill their line; the menu of sections in a narrow window keeps its own margins. */
+#preferences .rt-prefs-pick {
+  width: auto;
 }
-dialog.prefs-window[open] {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
-}
-.prefs-head,
-.prefs-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.6rem 1.2rem;
-}
-.prefs-head {
-  border-bottom: 1px solid var(--rule);
-}
-.prefs-foot {
-  border-top: 1px solid var(--rule);
-}
-.prefs .prefs-head h2 {
-  margin: 0;
-}
-.prefs-head button.quiet,
-.prefs-foot button.quiet {
-  background: transparent;
-  border-color: transparent;
-}
-.prefs-head button.quiet {
-  display: inline-flex;
-  padding: 0.3rem;
-}
-.prefs-body {
-  display: grid;
-  grid-template-columns: 11rem minmax(0, 1fr);
-  min-height: 0;
-}
-.prefs-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 0.7rem 0.5rem;
-  overflow: auto;
-  border-inline-end: 1px solid var(--rule);
-}
-.prefs-nav [role="tab"] {
-  flex: none;
-  padding: 0.4rem 0.7rem;
-  border: 0;
-  border-inline-start: 3px solid transparent;
-  border-radius: 0.4rem;
-  background: transparent;
-  color: var(--text);
-  text-align: start;
-}
-.prefs-nav [role="tab"]:hover {
-  background: var(--code-bg);
-}
-.prefs-nav [role="tab"][aria-selected="true"] {
-  background: var(--code-bg);
-  border-inline-start-color: var(--accent);
-  font-weight: 600;
-}
-.prefs-panes {
-  display: grid;
-  align-content: start;
-  min-width: 0;
-  overflow: auto;
-  padding: 0.8rem 1.4rem 1rem;
-}
-.prefs-pane {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
-.prefs-pane.off {
-  visibility: hidden;
-}
-.prefs h3 {
-  margin-top: 0;
-}
-.prefs h4 {
+#preferences h4 {
   margin: 1rem 0 0.2rem;
 }
-.prefs section p,
-.prefs-pane p {
+#preferences .rt-prefs-pane p {
   margin-block: 0.45rem;
 }
 .prefs-own {
@@ -1004,19 +920,6 @@ dialog.prefs-window[open] {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 0.25rem 1rem;
-}
-/* Too narrow for the list beside the section: it runs along the top instead. */
-@media (max-width: 36rem) {
-  .prefs-body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .prefs-nav {
-    flex-direction: row;
-    flex-wrap: wrap;
-    border-inline-end: 0;
-    border-bottom: 1px solid var(--rule);
-  }
 }
 .help-dialog {
   width: min(62rem, calc(100vw - 2rem));
@@ -1511,18 +1414,13 @@ table.keys td {
 .spread.one .sheet.right img {
   margin-inline: auto;
 }
-/* Preferences has many sections, so the window is wider and takes more of the screen's height. */
-dialog.prefs-window {
-  width: min(56rem, calc(100vw - 2rem));
-  height: min(42rem, calc(100vh - 2rem));
-}
-.prefs-pane label:not(.check) {
+#preferences .rt-prefs-pane label:not(.check) {
   display: grid;
   gap: 0.3rem;
   margin-block: 0.8rem;
   max-width: 26rem;
 }
-.prefs-pane label.check {
+#preferences .rt-prefs-pane label.check {
   margin-block: 0.7rem;
 }
 .prefs-group {

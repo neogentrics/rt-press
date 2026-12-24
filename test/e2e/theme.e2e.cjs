@@ -297,8 +297,8 @@ async function customizing(app, window, pick) {
   // Preferences leads to it too, and so does the menu.
   await command(window, 'preferences');
   await visible(window, '#preferences');
-  assert.equal(await window.textContent('#prefs-customize'), 'Customize Theme…');
   await window.click('#prefs-tab-appearance');
+  assert.equal(await window.textContent('#prefs-customize'), 'Customize Theme…');
   await window.click('#prefs-customize');
   await visible(window, '#customize');
   await window.click('#brand-done');
@@ -468,6 +468,7 @@ async function fixtureThemes(chapters) {
     assert.notEqual(await window.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--text').trim()), 'red', 'none of it reached the window');
     await command(window, 'preferences');
     await visible(window, '#preferences');
+    await window.click('#prefs-tab-appearance');
     assert.match(await window.textContent('#themes-state'), /theme\.css does not match theme\.lock/);
     assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System', 'Paper', 'Night']);
     assert.deepEqual(errors, []);

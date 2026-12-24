@@ -141,7 +141,7 @@ Build with File, Build the Interior (Ctrl+Enter), then look at the pages.
 | 8.5 | Preferences: defaults for new books | A new book starts from them | Missing (1.5.0) |
 | 8.6 | Preferences: import and export choices, including the folder and file naming | They are followed | Missing (1.5.0) |
 | 8.7 | Preferences: proofing (spellcheck), privacy, about, update channel | Each page is there and does what it says | Missing (1.5.0) |
-| 8.8 | Preferences, Files: recent books, autosave and backup | Recent books are listed; work is saved as you go; a backup copy opens as a book of its own | Missing (1.5.0) |
+| 8.8 | Preferences, Backups: recent books, autosave and backup | Recent books are listed; work is saved as you go; a backup copy opens as a book of its own | Missing (1.5.0) |
 
 ## 9. When things go wrong
 
@@ -155,7 +155,7 @@ Build with File, Build the Interior (Ctrl+Enter), then look at the pages.
 | 9.6 | Pin a page count far too small for the book | Press says it won't fit and the lowest count that would, in plain words | |
 | 9.7 | Type a new title and leave the cursor in the box, then close the window with the X, choose File, Quit, or Close book | The title is kept; nothing is asked | |
 | 9.8 | Open a page to edit it, type something, then close the window | Save and quit, Quit without saving and Keep editing. Keep editing leaves the window and the book as they were; Save and quit saves the page and quits | |
-| 9.9 | On the start screen choose Clear recent, then File, Open Recent | The list is empty. Preferences, Files still lists every book, and each opens | |
+| 9.9 | On the start screen choose Clear recent, then File, Open Recent | The list is empty. Preferences, Backups still lists every book, and each opens | |
 | 9.10 | Take one book off the list with its × button | Only that book leaves the list. It is not deleted | |
 | 9.11 | Under Crystal, Metallic and Glass, look at the start screen, a book, Preferences and a dialog | The look runs below the toolbar too; the printed pages and the preview stay flat | |
 

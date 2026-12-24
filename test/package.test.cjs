@@ -12,7 +12,7 @@ test('the app says what it is', () => {
   assert.equal(pkg.name, 'rt-press');
   assert.equal(pkg.productName, 'RT Press');
   assert.equal(pkg.build.appId, 'com.recontowers.press');
-  assert.equal(pkg.version, '2.13.0');
+  assert.equal(pkg.version, '2.14.0');
   assert.equal(pkg.license, 'SEE LICENSE IN LICENSE');
   assert.equal(pkg.build.publish[0].repo, 'rt-press');
 });

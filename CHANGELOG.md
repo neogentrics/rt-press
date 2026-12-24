@@ -8,6 +8,15 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.14.0] - 2026-12-24
+
+### In short
+- **Preferences is now the same window as in the other Recon Towers apps**: General and Appearance first, then Press's own sections.
+- **Two sections have new names.** Files is now Backups, and Recon Towers apps is now Linked Apps.
+
+### Changed
+- The list in Preferences is gone through with Tab and Enter. The arrow keys no longer move along it.
+
 ## [2.13.0] - 2026-12-24
 
 ### In short

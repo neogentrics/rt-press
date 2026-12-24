@@ -12,7 +12,7 @@ export function drawStart(info, run) {
   $('start-none').hidden = info.recents.length > 0;
   $('start-clear').hidden = info.recents.length === 0;
   $('start-clear').onclick = () => run('clear-recent');
-  // Each book has a button to take it off the list. That changes the list only: the book stays saved, and Preferences, Files lists it.
+  // Each book has a button to take it off the list. That changes the list only: the book stays saved, and Preferences, Backups lists it.
   $('start-recents').replaceChildren(...info.recents.map((book) => h('li', { class: 'start-row' },
     h('button', { type: 'button', class: 'start-book', 'data-book': book.id, onclick: () => run(`open-recent:${book.id}`) },
       book.title ? h('span', { class: 'start-book-title', translate: 'no' }, book.title) : h('span', { class: 'start-book-title' }, 'A book with no title'),

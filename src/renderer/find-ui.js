@@ -61,7 +61,7 @@ export function openFind({ replace = false, next = false, changed }) {
     h('label', null, 'Find', query),
     by ? h('label', null, 'Replace with', by) : null,
     h('label', { class: 'check' }, matchCase, 'Match capital and small letters'),
-    replace ? h('p', { class: 'hint' }, 'Replace all changes every match on the pages that can be corrected here. A backup copy of the book is saved first: you’ll find it in Preferences, under Files.') : null);
+    replace ? h('p', { class: 'hint' }, 'Replace all changes every match on the pages that can be corrected here. A backup copy of the book is saved first: you’ll find it in Preferences, under Backups.') : null);
   const dialog = openDialog({
     id: 'find', labelledby: 'find-title', className: 'find',
     children: [h('h2', { id: 'find-title' }, replace ? 'Replace' : 'Find'), form, said, list, h('div', { class: 'actions' }, h('span', { class: 'spacer' }), done, go, all)],
