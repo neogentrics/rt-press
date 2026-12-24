@@ -265,6 +265,13 @@
               <option value="two-lines">Chapter number over its title</option>
               <option value="ornament">Centred, with an ornament between</option>
             </select></label>
+            <div id="contents-thumbs" class="thumbs" role="group" aria-label="Contents page style">
+              <button type="button" class="thumb" data-style="leaders" aria-pressed="false" title="Dots to the page number" aria-label="Dots to the page number"><span class="t-row"><i class="t-word"></i><i class="t-dots"></i><i class="t-num"></i></span><span class="t-row"><i class="t-word"></i><i class="t-dots"></i><i class="t-num"></i></span><span class="t-row"><i class="t-word"></i><i class="t-dots"></i><i class="t-num"></i></span><span class="t-row"><i class="t-word"></i><i class="t-dots"></i><i class="t-num"></i></span></button>
+              <button type="button" class="thumb" data-style="plain" aria-pressed="false" title="No dots" aria-label="No dots"><span class="t-row"><i class="t-word"></i><i class="t-gap"></i><i class="t-num"></i></span><span class="t-row"><i class="t-word"></i><i class="t-gap"></i><i class="t-num"></i></span><span class="t-row"><i class="t-word"></i><i class="t-gap"></i><i class="t-num"></i></span><span class="t-row"><i class="t-word"></i><i class="t-gap"></i><i class="t-num"></i></span></button>
+              <button type="button" class="thumb" data-style="centred" aria-pressed="false" title="Centred" aria-label="Centred"><span class="t-row t-mid"><i class="t-word"></i><i class="t-num"></i></span><span class="t-row t-mid"><i class="t-word"></i><i class="t-num"></i></span><span class="t-row t-mid"><i class="t-word"></i><i class="t-num"></i></span><span class="t-row t-mid"><i class="t-word"></i><i class="t-num"></i></span></button>
+              <button type="button" class="thumb" data-style="two-lines" aria-pressed="false" title="Chapter number over its title" aria-label="Chapter number over its title"><span class="t-row t-mid"><i class="t-label"></i></span><span class="t-row t-mid"><i class="t-word"></i><i class="t-num"></i></span><span class="t-row t-mid"><i class="t-label"></i></span><span class="t-row t-mid"><i class="t-word"></i><i class="t-num"></i></span></button>
+              <button type="button" class="thumb" data-style="ornament" aria-pressed="false" title="Centred, with an ornament between" aria-label="Centred, with an ornament between"><span class="t-row t-mid"><i class="t-word"></i><i class="t-num"></i></span><span class="t-row t-mid"><i class="t-mark"></i></span><span class="t-row t-mid"><i class="t-word"></i><i class="t-num"></i></span><span class="t-row t-mid"><i class="t-mark"></i></span></button>
+            </div>
             <div class="pair">
               <label>Contents text <select id="contents-size"><option value="small">Smaller</option><option value="normal">As the book</option><option value="large">Larger</option></select></label>
               <label>Contents spacing <select id="contents-spacing"><option value="close">Close</option><option value="normal">Normal</option><option value="open">Open</option></select></label>
@@ -275,6 +282,7 @@
               <label>Where they start <select id="pages-drop"><option value="high">Near the top</option><option value="normal">Part way down</option><option value="low">Lower</option></select></label>
             </div>
             <label>Ornament around page headings <input id="pages-ornament" type="text" maxlength="9" placeholder="None" /></label>
+            <label>Ornament under the title on the title page <input id="title-ornament" type="text" maxlength="9" placeholder="None" /></label>
           </details>
           <details id="editions" class="group">
             <summary>Paperback and hardcover together</summary>
