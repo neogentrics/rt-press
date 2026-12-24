@@ -71,3 +71,14 @@ and only says what state it is in (`ready` or `available`; downloading shows not
 the Help button; there is one window, so no message to other windows is needed. While the interior is being built, Restart says *Finish building the
 interior first.* and does nothing. The Help menu keeps *Restart to Update (version)*, and *Check for Updates…* still answers in its own dialog.
 The card's words are in the window's three languages. The theme e2e measures it in every theme and look.
+
+## `record_made`: a finished book, to RT Author Desk
+
+Press sends it from File, Send to RT Author Desk, only when every check has passed and the book is not out for re-editing:
+`{ app, key, book_id, title, author, format, pages, trim, printer, isbn?, date }`. `format` is Press's own (paperback or
+hardcover), `trim` and `printer` are its ids, `date` is the day of the build. No words of the book go with it. `book_id` is
+RT Story Tracker's id where the book came from there.
+
+Answer `{ "ok": true }` once it is on the list for the person to accept; a request never changes anything by itself. An app that
+doesn't know the request answers `unknown_method`, and Press says so.
+

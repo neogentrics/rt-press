@@ -490,6 +490,7 @@ function showBook() {
       : 'This book came from RT Story Tracker. Change its words there, then open the new .rtbook file here to refresh it.');
   $('source-actions').hidden = !(state.hasBook && state.returnable);
   $('send-back-clear').hidden = !state.sentBack;
+  $('send-desk').disabled = Boolean(state.sentBack);
   set('header-title', state.details.title);
   const list = $('chapters');
   let inPart = false;
@@ -555,6 +556,7 @@ function showBuild(build) {
   const failed = build.checks.filter((c) => !c.ok);
   const advised = build.checks.filter((c) => c.advice);
   set('results-title', failed.length ? 'Not ready to save' : 'Ready to save');
+  $('send-desk').hidden = !build.ready;
   // What failed is shown at once, and the whole list stays closed, so the pages are in sight under them.
   $('checks-box').hidden = false;
   $('checks-box').open = false;
@@ -1115,6 +1117,11 @@ const COMMANDS = {
   'export-txt': () => exportText('txt'),
   'export-narration': () => exportText('narration'),
   'export-audio-cover': exportAudioCover,
+  'send-desk': async () => {
+    toast('Waiting for RT Author Desk…');
+    const result = await window.rtPress.sendToDesk();
+    toast(result.error ?? 'RT Author Desk has it. Accept it there.');
+  },
   'send-back': () => openSendBack(async (note) => {
     const result = await window.rtPress.sendBack(note);
     if (result.error) return result.error;
@@ -1181,6 +1188,7 @@ function wire() {
   $('start-import').addEventListener('click', () => run('import-chapters'));
   $('start-tracker').addEventListener('click', () => run('import-story-tracker'));
   $('send-back').addEventListener('click', () => run('send-back'));
+  $('send-desk').addEventListener('click', () => run('send-desk'));
   $('send-back-clear').addEventListener('click', async () => refresh((await window.rtPress.clearSentBack()).state));
   wireSide();
   cover.wire();

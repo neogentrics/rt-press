@@ -70,6 +70,21 @@ test('the book is marked as out until it comes again, and that copy is taken wit
   assert.equal(session.state().sentBack, null);
 });
 
+test('RT Author Desk is told about a finished book only, with nothing of its words', async () => {
+  const { session } = open();
+  assert.match(session.finished().error, /Build the book first/);
+  session.last = { ok: true, ready: true, pages: 120, builtAt: '2026-12-24T10:00:00.000Z' };
+  const made = session.finished();
+  assert.deepEqual([made.book_id, made.title, made.pages, made.date], ['b1', 'The Lantern', 120, '2026-12-24']);
+  assert.doesNotMatch(JSON.stringify(made), /lamp/);
+  session.markSentBack('');
+  assert.match(session.finished().error, /out for re-editing/);
+  const { Linking } = require('../src/main/linking');
+  const link = Object.create(Linking.prototype);
+  Object.assign(link, { server: { found: async () => [{ id: 'rt-author-desk' }], recordMade: async () => { throw Object.assign(new Error('x'), { code: 'unknown_method' }); } }, load: () => ({ 'rt-author-desk': { key: 'k' } }) });
+  assert.match((await link.sendFinished(made)).error, /can’t take a finished book yet/);
+});
+
 test('App Link says in plain words why a book did not go', async () => {
   const { Linking } = require('../src/main/linking');
   const link = (sendBack, links = { 'rt-story-tracker': { key: 'k' } }) => {

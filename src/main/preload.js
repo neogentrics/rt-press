@@ -83,6 +83,7 @@ contextBridge.exposeInMainWorld('rtPress', {
   exportAudioCover: () => call('press:audio-cover'),
   sendBack: (note) => call('press:send-back', note),
   clearSentBack: () => call('press:send-back-clear'),
+  sendToDesk: () => call('press:send-desk'),
   setCover: (changes) => call('press:cover-set', changes),
   chooseCoverArt: (slot) => call('press:cover-art', slot),
   removeCoverArt: (slot) => call('press:cover-art-remove', slot),

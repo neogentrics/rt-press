@@ -218,29 +218,46 @@ class Linking {
     return this.status();
   }
 
-  // Sends a book back to RT Story Tracker, starting it first if it is installed and closed. Gives { ok: true } when the person
-  // there saw it and the book was found, or { error } in words to show.
-  async sendBook(params, { wait = 30000, every = 1000 } = {}) {
-    const story = 'rt-story-tracker';
+  // Sends a book back to RT Story Tracker. Gives { ok: true } when the person there saw it and the book was found, or { error }
+  // in words to show.
+  async sendBook(params, timing) {
+    return this.hand('rt-story-tracker', () => this.server.sendBack('rt-story-tracker', params), {
+      link: 'Link RT Story Tracker first, under Apps.',
+      missing: 'RT Story Tracker isn’t installed on this computer.',
+      refused: 'RT Story Tracker didn’t take the book.',
+      unknown_method: 'This version of RT Story Tracker can’t take a book back yet. Update it when a newer one can.',
+      not_found: 'RT Story Tracker didn’t find this book. It was not changed.',
+      declined: 'It was not accepted in RT Story Tracker.',
+    }, timing);
+  }
+
+  // Tells RT Author Desk that a book is finished.
+  async sendFinished(params, timing) {
+    return this.hand('rt-author-desk', () => this.server.recordMade('rt-author-desk', params), {
+      link: 'Link RT Author Desk first, under Apps.',
+      missing: 'RT Author Desk isn’t installed on this computer.',
+      refused: 'RT Author Desk didn’t take it.',
+      unknown_method: 'This version of RT Author Desk can’t take a finished book yet. Update it when a newer one can.',
+      declined: 'It was not accepted in RT Author Desk.',
+    }, timing);
+  }
+
+  // One request to another app of the suite, starting it first if it is installed and closed.
+  async hand(app, send, words, { wait = 30000, every = 1000 } = {}) {
     if (!this.server) return { error: 'Turn on App Link first, under Preferences, then Apps.' };
-    if (!Object.hasOwn(this.load(), story)) return { error: 'Link RT Story Tracker first, under Apps.' };
-    const running = async () => (await this.server.found()).some((item) => item.id === story);
+    if (!Object.hasOwn(this.load(), app)) return { error: words.link };
+    const running = async () => (await this.server.found()).some((item) => item.id === app);
     try {
       if (!(await running())) {
-        const entry = readInstalled(this.sharedFolder()).find((item) => item.id === story);
-        if (!entry) return { error: 'RT Story Tracker isn’t installed on this computer.' };
+        const entry = readInstalled(this.sharedFolder()).find((item) => item.id === app);
+        if (!entry) return { error: words.missing };
         this.startApp(entry);
         for (let waited = 0; waited < wait && !(await running()); waited += every) await new Promise((resolve) => { setTimeout(resolve, every); });
       }
-      const answer = await this.server.sendBack(story, params);
-      return answer?.ok === true ? { ok: true } : { error: 'RT Story Tracker didn’t take the book.' };
+      const answer = await send();
+      return answer?.ok === true ? { ok: true } : { error: words.refused };
     } catch (error) {
-      const said = {
-        unknown_method: 'This version of RT Story Tracker can’t take a book back yet. Update it when a newer one can.',
-        not_found: 'RT Story Tracker didn’t find this book. It was not changed.',
-        declined: 'It was not accepted in RT Story Tracker.',
-      }[error.code];
-      return { error: said ?? error.message };
+      return { error: words[error.code] ?? error.message };
     }
   }
 

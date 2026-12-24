@@ -141,6 +141,10 @@ class Session {
     return Boolean(this.book?.sections?.some((s) => s.type === 'chapter'));
   }
 
+  get outForEditing() {
+    return Boolean(this.book?.source?.returnable && this.store.get('sent_back'));
+  }
+
   get canSave() {
     return Boolean(this.last?.ok && this.last.ready);
   }
@@ -422,6 +426,24 @@ class Session {
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, sendBack.returnFile({ book: this.book, base, note }), { mode: 0o600 });
     return { book_id: sendBack.theirs(this.book.id), title: this.book.title, changed: sendBack.changed(this.book, base).length };
+  }
+
+  // What RT Author Desk is told about a finished book: what it is and how long, never a word of it.
+  finished() {
+    if (this.outForEditing) return { error: 'This book is out for re-editing in RT Story Tracker, so it is not sent to RT Author Desk yet.' };
+    if (!this.canSave) return { error: 'Build the book first. It is sent when every check passes.' };
+    const isbn = String(this.cover.isbn ?? '').trim();
+    return {
+      book_id: sendBack.theirs(this.book.id),
+      title: this.details.title || this.book.title,
+      author: this.details.author ?? '',
+      format: this.settings.format,
+      pages: this.last.pages,
+      trim: this.settings.trim,
+      printer: this.settings.printer,
+      ...(isbn ? { isbn } : {}),
+      date: this.last.builtAt.slice(0, 10),
+    };
   }
 
   // The book is out for re-editing until it comes again, or the mark is cleared by hand.

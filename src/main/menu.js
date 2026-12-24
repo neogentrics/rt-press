@@ -74,6 +74,7 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
         separator,
         tell('build', 'Build the Interior', 'CmdOrCtrl+Return', { enabled: Boolean(state.hasBook) && !state.building }),
         tell('save-pdf', 'Save PDF…', 'CmdOrCtrl+S', { enabled: Boolean(state.canSave) }),
+        tell('send-desk', 'Send to RT Author Desk…', null, { enabled: Boolean(state.canSave) && !state.outForEditing && !state.building }),
         {
           label: 'Export',
           submenu: [

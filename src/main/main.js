@@ -463,7 +463,7 @@ async function leavePractice() {
 }
 
 // What the menus need to know about the book: whether there is one, and whether there is a file to save.
-const menuState = () => ({ atStart, recents, canCorrect: Boolean(session?.book?.sections?.some((s) => s.type === 'chapter') && (session.book.source?.type !== 'story-tracker' || session.book.source.returnable)), canSendBack: Boolean(!atStart && session?.book?.source?.returnable), hasBook: Boolean(!atStart && session?.hasBook), building: Boolean(session?.building), canSave: Boolean(!atStart && session?.canSave), update: updater.status });
+const menuState = () => ({ atStart, recents, canCorrect: Boolean(session?.book?.sections?.some((s) => s.type === 'chapter') && (session.book.source?.type !== 'story-tracker' || session.book.source.returnable)), canSendBack: Boolean(!atStart && session?.book?.source?.returnable), outForEditing: Boolean(session?.outForEditing), hasBook: Boolean(!atStart && session?.hasBook), building: Boolean(session?.building), canSave: Boolean(!atStart && session?.canSave), update: updater.status });
 
 function rebuildMenu() {
   if (!app.isReady()) return;
@@ -699,6 +699,12 @@ function registerBook() {
     }
   });
   handleBook('press:send-back-clear', () => ({ state: session.clearSentBack() }));
+  handleBook('press:send-desk', async () => {
+    const made = session.finished();
+    if (made.error) return made;
+    const answer = await linking.sendFinished(made);
+    return answer.ok ? { sent: true } : answer;
+  });
   handleBook('press:details', (details) => session.setDetails(details ?? {}));
   handleBook('press:settings', (settings) => session.setSettings(settings ?? {}));
   handle('press:fonts', () => session?.fontChoices() ?? { bundled: [], computer: [] });
