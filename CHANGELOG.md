@@ -13,9 +13,11 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 ### In short
 - **Your book as a Word manuscript, Markdown, web page or plain text**, from File, Export.
 - **A narration script** for whoever reads the audiobook.
+- **The words on the back cover** can stand at the top, in the middle or at the bottom.
 
 ### Added
 - File, Export: a double-spaced Word manuscript, Markdown, one self-contained web page, plain text, and a narration script with opening and closing credits.
+- Cover: the words on the back can stand at the top, in the middle or at the bottom.
 
 ## [2.8.0] - 2026-12-24
 
