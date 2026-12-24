@@ -57,7 +57,7 @@ function titlePageDocument(book, settings, details, { half = false } = {}) {
     ...(said.number ? [line('SeriesLine', said.number)] : []),
     ...(edition && (!half || settings.half_title_edition) ? [line('SeriesLine', edition)] : []),
   ];
-  const content = [line('Title', details.title || book.title || 'Untitled'), ...(details.subtitle ? [line('Subtitle', details.subtitle)] : []), ...series];
+  const content = [line('Title', details.title || book.title || 'Untitled'), ...(details.subtitle ? [line('Subtitle', details.subtitle)] : []), ...(settings.title_ornament ? [line('TitleMark', settings.title_ornament)] : []), ...series];
   if (half) return { type: 'doc', content };
   const before = words[settings.author_line];
   const foot = [

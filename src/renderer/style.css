@@ -1638,3 +1638,18 @@ dialog.find {
 :root[data-theme='contrast'] .tool {
   border-color: var(--rule);
 }
+
+/* The contents page styles, each drawn as a small page. */
+.thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.thumbs .thumb { display: flex; flex-direction: column; justify-content: center; gap: 5px; width: 48px; height: 62px; padding: 6px 5px; border: 1px solid; border-radius: 4px; background: transparent; color: inherit; opacity: 0.6; }
+.thumbs .thumb:hover { opacity: 0.85; }
+.thumbs .thumb[aria-pressed='true'] { opacity: 1; outline: 2px solid; outline-offset: 1px; }
+.thumb .t-row { display: flex; align-items: flex-end; gap: 2px; width: 100%; }
+.thumb .t-mid { justify-content: center; }
+.thumb i { display: block; height: 2px; background: currentColor; }
+.thumb .t-word { width: 16px; }
+.thumb .t-num { width: 4px; }
+.thumb .t-label { width: 10px; height: 1px; }
+.thumb .t-gap { flex: 1; background: none; }
+.thumb .t-dots { flex: 1; height: 0; border-bottom: 2px dotted; background: none; }
+.thumb .t-mark { width: 5px; height: 5px; transform: rotate(45deg); }

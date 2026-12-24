@@ -8,6 +8,16 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-24
+
+### In short
+- **Pick a contents page style from a picture.**
+- **An ornament under the title** on the title page.
+
+### Added
+- Small pictures of the five contents page styles, under the list.
+- An ornament of your own under the title on the title page and half title.
+
 ## [2.6.0] - 2026-12-24
 
 ### In short

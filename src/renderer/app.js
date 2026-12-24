@@ -102,7 +102,7 @@ function syncControls() {
 // The settings that are one control each: [setting, element, how its value is held].
 const CONTROLS = [
   ['contents_style', 'contents-style', 'value'], ['contents_size', 'contents-size', 'value'], ['contents_spacing', 'contents-spacing', 'value'],
-  ['pages_font', 'pages-font', 'value'], ['pages_size', 'pages-size', 'value'], ['pages_drop', 'pages-drop', 'value'], ['pages_ornament', 'pages-ornament', 'value'],
+  ['pages_font', 'pages-font', 'value'], ['pages_size', 'pages-size', 'value'], ['pages_drop', 'pages-drop', 'value'], ['pages_ornament', 'pages-ornament', 'value'], ['title_ornament', 'title-ornament', 'value'],
   ['body_font', 'body-font', 'value'], ['title_font', 'title-font', 'value'], ['subtitle_font', 'subtitle-font', 'value'],
   ['body_pt', 'body-pt', 'number'], ['line_height', 'line-height', 'number'], ['folio', 'folio', 'value'], ['folio_dashes', 'folio-dashes', 'checked'],
   ['scene_break', 'scene-break', 'value'], ['drop_cap', 'drop-cap', 'checked'], ['drop_cap_lines', 'drop-cap-lines', 'number'],
@@ -393,6 +393,18 @@ function put(id, value) {
   if (!(box === document.activeElement && typedIn.has(box))) box.value = value;
 }
 
+// The pictures of the contents page styles: the one in use is pressed, and pressing another chooses it in the list above.
+function showContentsThumbs() {
+  for (const thumb of $('contents-thumbs').children) {
+    thumb.setAttribute('aria-pressed', String(thumb.dataset.style === $('contents-style').value));
+    thumb.onclick = () => {
+      $('contents-style').value = thumb.dataset.style;
+      $('contents-style').dispatchEvent(new Event('change', { bubbles: true }));
+      showContentsThumbs();
+    };
+  }
+}
+
 function showSettings() {
   const s = state.settings;
   $('printer').value = s.printer;
@@ -410,6 +422,7 @@ function showSettings() {
     else put(id, s[key]);
   }
   showFrame();
+  showContentsThumbs();
   showBookThemes();
   put('pin-pages', s.pin_pages ?? '');
   put('body-floor', s.body_floor_pt ?? '');

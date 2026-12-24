@@ -52,6 +52,7 @@ blockquote.document em { font-style: normal; }
 .role-epigraphsource { text-align: right; text-indent: 0; margin-bottom: 1.5em; }
 .part p { text-align: center; text-indent: 0; }
 .part p.role-epigraphsource { text-align: right; }
+.role-titlemark { text-align: center; text-indent: 0; margin: 1em 0; }
 .role-series, .role-seriesline, .role-editor { text-align: center; text-indent: 0; margin-top: 0.6em; }
 hr.title-rule { width: 30%; margin: 2em auto; border: 0; border-top: 1px solid currentColor; }
 .role-closing { text-align: center; text-indent: 0; margin-top: 1.5em; }

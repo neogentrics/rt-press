@@ -50,6 +50,8 @@ const DEFAULT_SETTINGS = Object.freeze({
   pages_size: 'normal',
   pages_drop: 'normal',
   pages_ornament: '',
+  // A mark of its own under the title on the title page and half title.
+  title_ornament: '',
   pin_pages: null,
   inside_in: null,
   page_turns: 'keep',
@@ -139,6 +141,7 @@ function validateSettings(settings) {
   for (const [key, table] of [['contents_size', CONTENTS_SIZE], ['contents_spacing', CONTENTS_SPACING], ['pages_size', PAGES_SIZE], ['pages_drop', PAGES_DROP]]) need(key, Object.hasOwn(table, settings[key]), 'the choice is one of those listed');
   need('pages_font', typeof settings.pages_font === 'string' && settings.pages_font.length <= 120, 'a font family is a name');
   need('pages_ornament', typeof settings.pages_ornament === 'string' && [...settings.pages_ornament].length <= 9, 'an ornament is at most 9 characters');
+  need('title_ornament', typeof settings.title_ornament === 'string' && [...settings.title_ornament].length <= 9, 'an ornament is at most 9 characters');
   for (const [key, what] of [['hyphenate', 'hyphenation'], ['titles_on_right', 'titles on right-hand pages'], ['end_blank_even', 'ending on a blank even page'], ['blank_folios', 'page numbers on blank pages'], ['frame_on_blank', 'the frame on blank pages'], ['dash_stays', 'keeping a dash with its word']]) {
     need(key, typeof settings[key] === 'boolean', `${what} is on or off`);
   }
@@ -269,6 +272,7 @@ function themeFromSettings(given, { pages = null, capHeights = {}, details = {} 
       Subheading: { align: s.title_align, size_pt: Math.round(s.body_pt * 1.15), font: 'title', space_before_pt: pitch, line_pt: pitch, first_line_indent_in: 0, keep_with_next: true },
       Centred: { align: 'center', first_line_indent_in: 0 },
       // The other lines of a title page.
+      TitleMark: { align: 'center', size_pt: Math.round(s.body_pt * 1.4 * PAGES_SIZE[s.pages_size]), font: 'ornament', space_before_pt: pitch, line_pt: Math.round(s.body_pt * 1.9 * PAGES_SIZE[s.pages_size]), letter_spacing_pt: 3 },
       Series: { align: 'center', size_pt: Math.round(s.body_pt * 1.2), font: 'subtitle', space_before_pt: Math.round(pitch * 1.5), line_pt: Math.round(s.body_pt * 1.7) },
       SeriesLine: { align: 'center', font: 'subtitle', space_before_pt: Math.round(pitch * 0.4), line_pt: Math.round(s.body_pt * 1.5) },
       Editor: { align: 'center', space_before_pt: Math.round(pitch * 0.4), line_pt: Math.round(s.body_pt * 1.5) },
