@@ -331,6 +331,14 @@ class AppLink {
     return { name: other.name };
   }
 
+  // Hands a linked app the file of a book going back to it. The person answers over there.
+  async sendBack(id, params) {
+    const link = this.load()[id];
+    if (!link) throw new LinkError('not_linked', 'That app isn’t linked.');
+    const other = await this.reach(id);
+    return call(other.endpoint, 'send_back', { app: this.id, key: link.key, ...params }, ASK_MS + 5000);
+  }
+
   // What a linked app that's running says it's doing, or nothing if it can't say.
   async statusOf(id) {
     const link = this.load()[id];

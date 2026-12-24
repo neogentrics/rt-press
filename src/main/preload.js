@@ -81,6 +81,8 @@ contextBridge.exposeInMainWorld('rtPress', {
   exportEbook: () => call('press:export-ebook'),
   exportText: (format) => call('press:export-text', format),
   exportAudioCover: () => call('press:audio-cover'),
+  sendBack: (note) => call('press:send-back', note),
+  clearSentBack: () => call('press:send-back-clear'),
   setCover: (changes) => call('press:cover-set', changes),
   chooseCoverArt: (slot) => call('press:cover-art', slot),
   removeCoverArt: (slot) => call('press:cover-art-remove', slot),

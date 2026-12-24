@@ -218,6 +218,32 @@ class Linking {
     return this.status();
   }
 
+  // Sends a book back to RT Story Tracker, starting it first if it is installed and closed. Gives { ok: true } when the person
+  // there saw it and the book was found, or { error } in words to show.
+  async sendBook(params, { wait = 30000, every = 1000 } = {}) {
+    const story = 'rt-story-tracker';
+    if (!this.server) return { error: 'Turn on App Link first, under Preferences, then Apps.' };
+    if (!Object.hasOwn(this.load(), story)) return { error: 'Link RT Story Tracker first, under Apps.' };
+    const running = async () => (await this.server.found()).some((item) => item.id === story);
+    try {
+      if (!(await running())) {
+        const entry = readInstalled(this.sharedFolder()).find((item) => item.id === story);
+        if (!entry) return { error: 'RT Story Tracker isn’t installed on this computer.' };
+        this.startApp(entry);
+        for (let waited = 0; waited < wait && !(await running()); waited += every) await new Promise((resolve) => { setTimeout(resolve, every); });
+      }
+      const answer = await this.server.sendBack(story, params);
+      return answer?.ok === true ? { ok: true } : { error: 'RT Story Tracker didn’t take the book.' };
+    } catch (error) {
+      const said = {
+        unknown_method: 'This version of RT Story Tracker can’t take a book back yet. Update it when a newer one can.',
+        not_found: 'RT Story Tracker didn’t find this book. It was not changed.',
+        declined: 'It was not accepted in RT Story Tracker.',
+      }[error.code];
+      return { error: said ?? error.message };
+    }
+  }
+
   async pair(id) {
     if (!this.server || !validId(id)) throw new Error('Turn on App Link first.');
     await this.server.pairWith(id);

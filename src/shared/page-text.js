@@ -287,12 +287,36 @@ function wrapped(blocks, text, between) {
 
 const quoteLines = (text) => text.split('\n').map((line) => (line ? `> ${line}` : '>')).join('\n');
 
+const held = (document) => (document?.content ?? []).filter((block) => block.type === 'table' || block.type === 'picture');
+
+function standIn(block, number) {
+  if (block.type === 'picture') return `[Picture ${number}${block.attrs.alt ? `: ${block.attrs.alt.replace(/[\]\[*_\\]/g, ' ')}` : ''}]`;
+  const first = block.content[0].content.map((cell) => cell.content.map((p) => p.content.map((n) => n.text ?? '').join('')).join(' ')).join(', ');
+  return `[Table ${number}: ${first.replace(/[\]\[*_\\]/g, ' ').slice(0, 80)}]`;
+}
+
+// Puts the tables and pictures of `before` back where their lines stand in `after`, what the editor's text was read as. One
+// whose line was taken out is taken out.
+function restored(after, before) {
+  const list = held(before);
+  if (!list.length) return after;
+  const used = new Set();
+  const content = after.content.map((block) => {
+    if (block.type !== 'paragraph') return block;
+    const found = /^\[(?:Table|Picture) (\d+)\b.*\]$/s.exec(block.content.map((n) => n.text ?? '').join('').trim());
+    const at = found ? Number(found[1]) - 1 : -1;
+    if (!list[at] || used.has(at)) return block;
+    used.add(at);
+    return list[at];
+  });
+  return { ...after, content };
+}
+
 function toText(document) {
   return wrapped(document?.content ?? [], (block, around) => {
     if (block.type === 'horizontalRule') return '* * *';
-    // A table or a picture only comes in a book that is read here and not rewritten; it is shown, not typed.
-    if (block.type === 'picture') return block.attrs.alt ? `[Picture: ${block.attrs.alt}]` : '[Picture]';
-    if (block.type === 'table') return block.content.map((row) => `| ${row.content.map((cell) => cell.content.map((p) => inlineText(p.content)).join(' ')).join(' | ')} |`).join('\n');
+    // A table or a picture is shown as one line that stands for it: it can be moved or taken out, not typed.
+    if (block.type === 'picture' || block.type === 'table') return standIn(block, held(document).indexOf(block) + 1);
     if (block.type !== 'document') return paragraphText(block);
     // Inside a wrapper of the whole passage, its paragraphs need none of their own.
     if (around) return block.content.map((p) => quoteLines(paragraphText(p))).join('\n>\n');
@@ -300,4 +324,4 @@ function toText(document) {
   }, '\n\n');
 }
 
-module.exports = { fromText, parseInline, toText };
+module.exports = { fromText, parseInline, restored, toText };

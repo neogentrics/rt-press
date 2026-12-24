@@ -77,7 +77,7 @@ test('tables and pictures come in from an .rtbook, and a picture that is not in 
   assert.equal(Object.keys(read.pictures).length, 1);
   assert.match(read.warnings.join(), /could not be read/);
   assert.deepEqual(validateBook(whole), []);
-  assert.match(toText({ type: 'doc', content: blocks }), /\| Night \| Ten \|[\s\S]*\[Picture: The harbour\]/);
+  assert.match(toText({ type: 'doc', content: blocks }), /\[Table 1: Watch, Hours\][\s\S]*\[Picture 2: The harbour\]/);
 });
 
 test('both are in the ebook and the exports', () => {

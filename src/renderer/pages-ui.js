@@ -50,7 +50,7 @@ export function openPages({ state, changed }) {
         }) : null,
         page.movable ? button('up', 'Up', () => change(window.rtPress.movePage(page.id, -1), again('up')), index === 0) : null,
         page.movable ? button('down', 'Down', () => change(window.rtPress.movePage(page.id, 1), again('down')), index === all.length - 1) : null,
-        page.editable ? button('remove', 'Remove', () => {
+        page.removable ? button('remove', 'Remove', () => {
           // Words typed here are gone once the page is, so a page that has any asks first.
           if (page.words && !page.generated) confirmRemove(page);
           else change(window.rtPress.removePage(page.id));
@@ -96,7 +96,7 @@ export function openPages({ state, changed }) {
     list.replaceChildren(...now.pages.map(row));
     kinds.replaceChildren(...now.addable.map((kind) => h('option', { value: kind }, KIND_NAMES[kind])));
     add.disabled = !now.addable.length;
-    note.textContent = now.source === 'story-tracker'
+    note.textContent = now.source === 'story-tracker' && !now.returnable
       ? 'This book came from RT Story Tracker: its words are changed there. The pages you add here are yours to change, and every page can be placed where you like among them.'
       : 'Pages are set in this order. A page added here goes where such a page usually stands.';
   }

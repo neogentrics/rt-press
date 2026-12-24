@@ -16,6 +16,7 @@ const { BUNDLED } = require('../../shared/font-catalog');
 const computerFonts = require('../typeset/computer-fonts');
 const { refusal } = require('../typeset/resolve-fonts');
 const bookPages = require('./book-pages');
+const sendBack = require('./send-back');
 const { findIn, replaceIn } = require('./find-text');
 const { buildBook, withFrontMatter } = require('./pipeline');
 const { buildEpub } = require('../epub/write');
@@ -151,6 +152,8 @@ class Session {
       pages: bookPages.outline(this.book),
       addable: chapters.length ? bookPages.ADDABLE.filter((kind) => !(bookPages.GENERATED.has(kind) && this.book.sections.some((s) => s.kind === kind)) && !(kind === 'chapter' && bookPages.readOnlySource(this.book))) : [],
       source: this.book?.source?.type ?? null,
+      returnable: Boolean(this.book?.source?.returnable),
+      sentBack: this.book?.source?.returnable ? this.store.get('sent_back') ?? null : null,
       bookThemes: this.themes.list().map(({ id, name, about = '', own }) => ({ id, name, about, own })),
       themeChanged: theme ? !sameDesign(theme.design, designOf(this.settings)) : true,
       bookLanguages: BOOK_LANGUAGES.map(({ code, name }) => ({ code, name })),
@@ -322,12 +325,16 @@ class Session {
   takeBook({ book, details, language = null, cover = null, pictures = {}, layout = null, listed = false, fileAuthor = '', report, confirmed }) {
     const same = sameBook(this.book, book);
     if (!confirmed && this.hasBook) {
-      if (same && this.book.edited) return { confirm: 'corrections' };
+      // Corrections that were sent back are in the copy that comes again, so nothing is lost by taking it.
+      if (same && this.book.edited && !this.store.get('sent_back')) return { confirm: 'corrections' };
       // Pages, pictures, a cover, a design: whatever was set or added here would go with the book, so it is never replaced unasked.
       if (!same) return { confirm: 'another' };
     }
     const prefs = this.prefs?.() ?? {};
     ({ book, report } = this.asPreferred(book, report, prefs.importing));
+    // A book from RT Story Tracker keeps its words as they arrived, to send back what is corrected here.
+    const arrived = book.source?.type === 'story-tracker' ? sendBack.baseOf(book) : null;
+    if (arrived) book = { ...book, source: { ...book.source, returnable: true } };
     let settings = { ...this.settings, ...(language ? { language } : {}) };
     // What Preferences says a new book starts with. A layout the book arrives with comes after, and wins.
     if (!same) {
@@ -395,6 +402,8 @@ class Session {
     this.report = report;
     this.last = null;
     this.forgetDraft();
+    this.store.set('st_base', arrived);
+    this.store.set('sent_back', null);
     for (const [key, picture] of Object.entries(pictures)) this.store.set(`picture:${key}`, picture);
     this.pictureKeys = [...new Set([...this.pictureKeys, ...Object.keys(pictures)])];
     this.store.set('book', this.book);
@@ -404,6 +413,26 @@ class Session {
     this.store.set('report', this.report);
     if (cover || !same) this.store.set('cover', cover);
     return { ...this.state(), refreshed: same };
+  }
+
+  // Writes the file that takes the book back to RT Story Tracker. Gives what App Link says about it, and how many chapters changed.
+  writeReturn(file, note = '') {
+    const base = this.store.get('st_base');
+    if (!this.book?.source?.returnable || !base) return { error: 'Only a book from RT Story Tracker can be sent back. Bring the book in again from there first.' };
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, sendBack.returnFile({ book: this.book, base, note }), { mode: 0o600 });
+    return { book_id: sendBack.theirs(this.book.id), title: this.book.title, changed: sendBack.changed(this.book, base).length };
+  }
+
+  // The book is out for re-editing until it comes again, or the mark is cleared by hand.
+  markSentBack(note = '') {
+    this.store.set('sent_back', { at: this.now().toISOString(), note: String(note).slice(0, 2000) });
+    return this.state();
+  }
+
+  clearSentBack() {
+    this.store.set('sent_back', null);
+    return this.state();
   }
 
   // Puts a ready-made book in the project, as an import would: the tutorial's practice book comes in this way.

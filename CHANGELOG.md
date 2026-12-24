@@ -8,6 +8,15 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.12.0] - 2026-12-24
+
+### In short
+- **Send a book back to RT Story Tracker** with your corrections and a note (needs a Story Tracker that can take it).
+
+### Added
+- Chapters from RT Story Tracker can be corrected here, and File, Send Back to RT Story Tracker returns them with a note.
+  The book shows that it is out until it comes again. Bring a book in again first if it was brought in by an earlier version.
+
 ## [2.11.0] - 2026-12-24
 
 ### In short

@@ -51,6 +51,33 @@ export async function openStoryTracker(run) {
   });
 }
 
+// Sending a book back: a note about what needs looking at. `send` gives an error to show, or null when it has gone.
+export function openSendBack(send) {
+  const note = h('textarea', { id: 'send-back-note', rows: '5', maxlength: '2000' });
+  const problem = h('p', { class: 'hint', role: 'alert' });
+  const go = h('button', { type: 'button', id: 'send-back-go', class: 'primary' }, 'Send back');
+  const cancel = h('button', { type: 'button', id: 'send-back-cancel' }, 'Cancel');
+  const dialog = openDialog({
+    id: 'send-back-dialog', labelledby: 'send-back-title', className: 'small',
+    children: [
+      h('h2', { id: 'send-back-title' }, 'Send Back to RT Story Tracker'),
+      h('p', null, 'The chapters you corrected here go with it. The design stays here for when it comes again.'),
+      h('label', { for: 'send-back-note' }, 'What needs looking at (optional)'),
+      note, problem,
+      h('div', { class: 'actions' }, h('span', { class: 'spacer' }), cancel, go),
+    ],
+  });
+  cancel.addEventListener('click', () => dialog.close());
+  go.addEventListener('click', async () => {
+    go.disabled = true;
+    problem.textContent = 'Waiting for RT Story Tracker…';
+    const error = await send(note.value);
+    go.disabled = false;
+    if (error) problem.textContent = error;
+    else dialog.close();
+  });
+}
+
 export function openShortcuts(commands, pretty) {
   const rows = commands.filter((c) => c.accelerator).map((c) => h('tr', null, h('th', { scope: 'row' }, c.label), h('td', { translate: 'no' }, pretty(c.accelerator))));
   const done = h('button', { type: 'button', class: 'primary', id: 'keys-done' }, 'Done');
