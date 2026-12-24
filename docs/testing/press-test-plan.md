@@ -112,6 +112,7 @@ Build with File, Build the Interior (Ctrl+Enter), then look at the pages.
 | 6.4 | Upload the PDF to KDP's previewer | It is accepted. Note every warning KDP gives, in KDP's words | |
 | 6.5 | Read Press's checks for a book with a full-page border | The checks say what KDP's previewer may say about the border, and what to do | Missing |
 | 6.6 | Look for links in the saved print PDF | There are none | |
+| 6.8 | File, Export: Word Manuscript, Markdown, Web Page, Plain Text, Narration Script | Each file opens in its program with the chapters in order; the narration script starts and ends with credits | |
 | 6.7 | File, Save Ebook (EPUB) (Ctrl+Shift+E) | An `.epub` with a working contents list, italics kept, and the cover if there is one | |
 | 6.8 | Open that EPUB in Kindle Previewer or KDP's online previewer | It opens with no errors | |
 | 6.9 | Cover tab: choose front, back and spine details, Make the cover, Save the cover | One PDF, back + spine + front, sized for the page count, with a barcode if there is an ISBN | |

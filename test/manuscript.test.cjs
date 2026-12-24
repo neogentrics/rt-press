@@ -1,45 +1,65 @@
-"use strict";
-// A whole manuscript in one Word file, its headings typed as plain paragraphs, is split into its chapters.
-const assert = require("node:assert/strict");
-const path = require("node:path");
-const test = require("node:test");
-const { openBookFile } = require("../src/main/import/open");
-const { Session } = require("../src/main/press/session");
-const { openStore } = require("../src/main/press/store");
-const { tempDir, writeDocx } = require("./helpers/docx.cjs");
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { writeManuscript } = require('../src/main/export/manuscript');
+const { fromText } = require('../src/shared/page-text');
+const { readMarkdown } = require('../src/main/import/markdown');
+const { openZip } = require('../src/main/import/zip');
 
-const words = (n) => ({ text: `Made-up sentence number ${n} goes on for a little while about nothing in particular.` });
-const heading = (text) => ({ text });
-const manuscript = (lines) => {
-  const dir = tempDir("rtpress-manuscript-");
-  // A line that starts with ^ is a group's heading: nothing stands under it but the next heading.
-  writeDocx(dir, "Manuscript.docx", lines.flatMap((line, i) => (line.startsWith("^") ? [heading(line.slice(1))] : [heading(line), words(i), words(i + 100)])));
-  return dir;
+const section = (type, id, title, text, more = {}) => ({ type, id, title, document: fromText(text), ...more });
+const book = {
+  id: 'b', title: 'The Lantern', language: 'en', sections: [
+    section('matter', 'c', '', 'All rights reserved.', { kind: 'copyright' }),
+    section('chapter', 'one', 'One', 'A *quiet* night & a <b>.\n\n* * *\n\n<div align="right">\n\nSigned.\n\n</div>\n\n> A letter.\n\n## Later\n\nAfter.'),
+    section('art', 'p', 'Map', ''),
+    section('chapter', 'two', 'Two', '**Loud.**'),
+  ],
 };
-const session = () => new Session({ store: openStore(path.join(tempDir("rtpress-project-"), "book")), workDir: tempDir("rtpress-work-"), fontFolder: tempDir("rtpress-fonts-") });
-const titles = (book, type) => book.sections.filter((s) => s.type === type).map((s) => s.title);
+const make = (format) => writeManuscript(format, { book, details: { title: 'The Lantern', author: 'A. Writer' }, sceneBreak: '* * *' });
+const text = (format) => make(format).bytes.toString('utf8');
 
-test("Import Chapters splits a folder holding one manuscript at its chapter lines", () => {
-  const dir = manuscript(["Chapter 1: One", "Chapter 2: Two", "Chapter 3: Three"]);
-  const press = session();
-  const got = press.readFolder(dir);
-  assert.equal(got.error, undefined);
-  assert.deepEqual(titles(got.read.book, "chapter").length, 3);
-  press.close?.();
+test('Markdown comes back in as the same words, marks and sides', () => {
+  const read = readMarkdown(text('md'));
+  const chapter = read.pieces.find((p) => p.title === 'One');
+  assert.deepEqual(chapter.blocks.map((b) => b.type), ['paragraph', 'horizontalRule', 'paragraph', 'document']);
+  assert.ok(read.pieces.some((p) => p.title === 'Later' && p.level === 3), 'the heading inside the chapter is a level below it');
+  assert.equal(chapter.blocks[0].content[1].marks[0].type, 'italic');
+  assert.equal(chapter.blocks[2].attrs.textAlign, 'right');
+  assert.equal(make('md').left, 1);
 });
 
-test("episodes are the groups above the chapters when a file has both, and chapters when it has only them", () => {
-  const both = openBookFile(path.join(manuscript(["^Episode 1: A", "Chapter 1: One", "Chapter 2: Two", "^Episode 2: B", "Chapter 3: Three"]), "Manuscript.docx"));
-  assert.equal(titles(both.book, "part").length, 2);
-  assert.equal(titles(both.book, "chapter").length, 3);
-  const only = openBookFile(path.join(manuscript(["Episode 1: A", "Episode 2: B"]), "Manuscript.docx"));
-  assert.equal(titles(only.book, "chapter").length, 2);
+test('plain text keeps the words and drops the marks', () => {
+  assert.match(text('txt'), /One\n\nA quiet night & a <b>\.\n\n\* \* \*\n\nSigned\./);
+  assert.doesNotMatch(text('txt'), /\*\*|<div/);
 });
 
-test("a folder with one chapter file is still one chapter", () => {
-  const press = session();
-  const got = press.readFolder(manuscript(["Chapter 1: Alone"]));
-  assert.equal(titles(got.read.book, "chapter").length, 1);
-  assert.equal(got.read.book.source.from, "word-folder");
-  press.close?.();
+test('the narration script has its credits and leaves out what nobody reads aloud', () => {
+  const said = text('narration');
+  assert.match(said, /^The Lantern\. Written by A\. Writer\. Narrated by \[narrator\]\./);
+  assert.match(said, /narrated by \[narrator\]\.\n$/);
+  assert.match(said, /\[pause\]/);
+  assert.doesNotMatch(said, /rights reserved/);
+});
+
+test('the web page is one file, with what looks like a tag kept as words', () => {
+  const page = text('html');
+  assert.match(page, /<h2>One<\/h2>/);
+  assert.match(page, /<em>quiet<\/em> night &amp; a &lt;b&gt;/);
+  assert.match(page, /<p class="align-right">Signed\.<\/p>/);
+});
+
+test('the Word file holds the headings, the marks and the sides', () => {
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'press-docx-')), 'book.docx');
+  fs.writeFileSync(file, make('docx').bytes);
+  const body = String(openZip(file, 'Word file')(['word/document.xml']).get('word/document.xml'));
+  assert.match(body, /<w:pStyle w:val="Heading2"\/><w:pageBreakBefore\/>.*?Two/);
+  assert.match(body, /<w:i\/><\/w:rPr><w:t xml:space="preserve">quiet/);
+  assert.match(body, /<w:jc w:val="right"\/><\/w:pPr><w:r><w:t xml:space="preserve">Signed\./);
+});
+
+test('a kind of file Press does not write is refused', () => {
+  assert.throws(() => make('exe'), /does not write/);
 });

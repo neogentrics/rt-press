@@ -225,4 +225,4 @@ ${spine.join('\n')}
   }, { mtime: now }));
 }
 
-module.exports = { buildEpub };
+module.exports = { CSS, blocks, buildEpub, escape };
