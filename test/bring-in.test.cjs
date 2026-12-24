@@ -52,7 +52,7 @@ const markdown = (name, text) => {
 };
 const kinds = (state) => state.pages.map((p) => p.kind ?? p.type);
 
-test('an .rtbook comes in read-only, its file is deleted once the book is safe, and a failed read deletes nothing', () => {
+test('an .rtbook comes in, its file is deleted once the book is safe, and a failed read deletes nothing', () => {
   const s = session();
   const file = rtbook('first.rtbook');
   const state = s.openFile(file);
@@ -61,8 +61,9 @@ test('an .rtbook comes in read-only, its file is deleted once the book is safe, 
   assert.deepEqual([state.details.title, state.details.author, state.chapters.length], ['The Lantern Road', '', 8]);
   assert.deepEqual(kinds(state).slice(0, 3), ['title-page', 'copyright', 'dedication']);
   const chapter = state.pages.find((p) => p.type === 'chapter');
-  assert.equal(chapter.editable, false);
-  assert.match(s.editPage(chapter.id, { title: 'Mine' }).error, /changed there/);
+  // Its chapters can be corrected and sent back, but not taken out; the pages made from its details are changed there.
+  assert.deepEqual([chapter.editable, chapter.removable], [true, false]);
+  assert.match(s.editPage('source-dedication', { text: 'Mine' }).error, /changed there/);
   const bad = path.join(scratch, 'bad.rtbook');
   fs.writeFileSync(bad, 'nonsense');
   assert.ok(s.openFile(bad).error);

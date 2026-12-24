@@ -66,6 +66,7 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
         },
         tell('open-book', 'Open a Book File…', 'CmdOrCtrl+Shift+O'),
         tell('import-story-tracker', 'Import from RT Story Tracker…', null),
+        tell('send-back', 'Send Back to RT Story Tracker…', null, { enabled: Boolean(state.canSendBack) && !state.building }),
         tell('import-chapters', 'Import Chapters…', 'CmdOrCtrl+O'),
         separator,
         tell('book-details', 'Book Details', null, { enabled: Boolean(state.hasBook) }),
@@ -73,6 +74,7 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
         separator,
         tell('build', 'Build the Interior', 'CmdOrCtrl+Return', { enabled: Boolean(state.hasBook) && !state.building }),
         tell('save-pdf', 'Save PDF…', 'CmdOrCtrl+S', { enabled: Boolean(state.canSave) }),
+        tell('send-desk', 'Send to RT Author Desk…', null, { enabled: Boolean(state.canSave) && !state.outForEditing && !state.building }),
         {
           label: 'Export',
           submenu: [

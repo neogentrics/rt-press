@@ -1,7 +1,7 @@
 // The window: the book beside, its interior settings, the build, its checks and its pages, inside the suite's frame (toolbar, Go
 // to, Help Center, tutorial, About, Preferences and updates). The menus live in the main process and send their commands here.
 import { prettyShortcut } from '../shared/palette.js';
-import { drawStart, openShortcuts, openStoryTracker } from './start-ui.js';
+import { drawStart, openShortcuts, openStoryTracker, openSendBack } from './start-ui.js';
 import { openAbout } from './about.js';
 import { createAppearance } from './appearance.js';
 import { createCover } from './cover-ui.js';
@@ -485,7 +485,12 @@ function showBook() {
   for (const [key, id] of TITLE_PAGE_FIELDS) $(id).value = state.details[key] ?? '';
   $('pages-open').hidden = !state.hasBook;
   $('source-note').hidden = !(state.hasBook && state.source === 'story-tracker');
-  set('source-note', 'This book came from RT Story Tracker. Change its words there, then open the new .rtbook file here to refresh it.');
+  set('source-note', state.sentBack ? 'This book is out for re-editing in RT Story Tracker. Send it to RT Press again from there when it is done.'
+    : state.returnable ? 'This book came from RT Story Tracker. Mistakes can be corrected under Pages and sent back there.'
+      : 'This book came from RT Story Tracker. Change its words there, then open the new .rtbook file here to refresh it.');
+  $('source-actions').hidden = !(state.hasBook && state.returnable);
+  $('send-back-clear').hidden = !state.sentBack;
+  $('send-desk').disabled = Boolean(state.sentBack);
   set('header-title', state.details.title);
   const list = $('chapters');
   let inPart = false;
@@ -551,6 +556,7 @@ function showBuild(build) {
   const failed = build.checks.filter((c) => !c.ok);
   const advised = build.checks.filter((c) => c.advice);
   set('results-title', failed.length ? 'Not ready to save' : 'Ready to save');
+  $('send-desk').hidden = !build.ready;
   // What failed is shown at once, and the whole list stays closed, so the pages are in sight under them.
   $('checks-box').hidden = false;
   $('checks-box').open = false;
@@ -1111,6 +1117,18 @@ const COMMANDS = {
   'export-txt': () => exportText('txt'),
   'export-narration': () => exportText('narration'),
   'export-audio-cover': exportAudioCover,
+  'send-desk': async () => {
+    toast('Waiting for RT Author Desk…');
+    const result = await window.rtPress.sendToDesk();
+    toast(result.error ?? 'RT Author Desk has it. Accept it there.');
+  },
+  'send-back': () => openSendBack(async (note) => {
+    const result = await window.rtPress.sendBack(note);
+    if (result.error) return result.error;
+    refresh(result.state);
+    toast('Sent back to RT Story Tracker.');
+    return null;
+  }),
   preferences: () => openPreferences({ run, setLanguage: (code) => translator.setLanguage(code), appearance, version: info.version, restored: (result) => { refresh(result.state); syncStart(); } }),
   'backup-now': async () => {
     try {
@@ -1169,6 +1187,9 @@ function wire() {
   $('start-new').addEventListener('click', () => run('new-book'));
   $('start-import').addEventListener('click', () => run('import-chapters'));
   $('start-tracker').addEventListener('click', () => run('import-story-tracker'));
+  $('send-back').addEventListener('click', () => run('send-back'));
+  $('send-desk').addEventListener('click', () => run('send-desk'));
+  $('send-back-clear').addEventListener('click', async () => refresh((await window.rtPress.clearSentBack()).state));
   wireSide();
   cover.wire();
   // The pages are sized to the space they have, which needs their shape.

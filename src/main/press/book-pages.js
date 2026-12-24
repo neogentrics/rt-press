@@ -6,7 +6,7 @@
 const crypto = require('node:crypto');
 const { ART_FITS, ART_SIDES, MATTER_KINDS, countWords, textOfNode, validateBook } = require('../../shared/book-model');
 const { bookLanguage } = require('../../shared/languages');
-const { fromText, toText } = require('../../shared/page-text');
+const { fromText, toText, restored } = require('../../shared/page-text');
 
 // Where each kind of page goes when it is added; it can be moved afterwards. `front` pages stand before the first chapter or
 // part, `back` ones after the last chapter.
@@ -37,8 +37,9 @@ const COPYRIGHT = {
 const fill = (text, { author, year }) => text.replace('{author}', author).replace('{year}', String(year)).replace(/\s+$/u, '');
 
 const readOnlySource = (book) => book?.source?.type === 'story-tracker';
-// Whether a section's words can be changed here.
-const editable = (book, section) => Boolean(section.own) || !readOnlySource(book);
+// Whether a section's words can be changed here. A book from RT Story Tracker can be corrected if it can be sent back, except
+// the pages made from its details there.
+const editable = (book, section) => Boolean(section.own) || !readOnlySource(book) || Boolean(book.source.returnable && section.type !== 'art' && !String(section.id).startsWith('source-'));
 const isStory = (section) => section.type === 'chapter' || section.type === 'part';
 
 // Matter is "front" while it stands before the story and "back" once it stands after the first chapter or part.
@@ -79,6 +80,7 @@ function outline(book) {
     own: Boolean(section.own),
     generated: Boolean(section.generated),
     editable: editable(book, section),
+    removable: !readOnlySource(book) || Boolean(section.own),
     movable: Boolean(section.own) || !readOnlySource(book) || section.type === 'matter',
     words: section.document ? countWords(textOfNode(section.document)) : 0,
   }));
@@ -153,7 +155,7 @@ function editPage(book, id, { title, subtitle, text, folio, fit, side, image }) 
     if (line(subtitle)) section.subtitle = line(subtitle);
     else delete section.subtitle;
   }
-  if (text !== undefined && section.document && !section.generated && String(text) !== toText(section.document)) section.document = fromText(String(text));
+  if (text !== undefined && section.document && !section.generated && String(text) !== toText(section.document)) section.document = restored(fromText(String(text)), section.document);
   if (folio !== undefined && section.type === 'matter') {
     if (folio) delete section.folio;
     else section.folio = false;
@@ -189,7 +191,7 @@ function movePage(book, id, by) {
 
 function removePage(book, id) {
   const section = book.sections[find(book, id)];
-  if (!editable(book, section)) throw new Error('This book came from RT Story Tracker, so its pages are taken out there.');
+  if (readOnlySource(book) && !section.own) throw new Error('This book came from RT Story Tracker, so its pages are taken out there.');
   return checked({ ...book, sections: book.sections.filter((s) => s.id !== id) });
 }
 

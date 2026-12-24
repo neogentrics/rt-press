@@ -463,7 +463,7 @@ async function leavePractice() {
 }
 
 // What the menus need to know about the book: whether there is one, and whether there is a file to save.
-const menuState = () => ({ atStart, recents, canCorrect: Boolean(session?.book?.sections?.some((s) => s.type === 'chapter') && session.book.source?.type !== 'story-tracker'), hasBook: Boolean(!atStart && session?.hasBook), building: Boolean(session?.building), canSave: Boolean(!atStart && session?.canSave), update: updater.status });
+const menuState = () => ({ atStart, recents, canCorrect: Boolean(session?.book?.sections?.some((s) => s.type === 'chapter') && (session.book.source?.type !== 'story-tracker' || session.book.source.returnable)), canSendBack: Boolean(!atStart && session?.book?.source?.returnable), outForEditing: Boolean(session?.outForEditing), hasBook: Boolean(!atStart && session?.hasBook), building: Boolean(session?.building), canSave: Boolean(!atStart && session?.canSave), update: updater.status });
 
 function rebuildMenu() {
   if (!app.isReady()) return;
@@ -684,6 +684,27 @@ function registerBook() {
   handleBook('press:open-file', (confirmed, level) => bringIn('file', confirmed === true, Number.isInteger(level) && level > 0 && level < 10 ? level : null));
   handleBook('press:open-locked', (password, confirmed) => openLocked(password, confirmed));
   handle('press:forget-locked', () => forgetLocked());
+  handleBook('press:send-back', async (note) => {
+    const words = String(note ?? '');
+    const file = path.join(app.getPath('userData'), 'send-back', 'book.rtbook');
+    const made = session.writeReturn(file, words);
+    if (made.error) return made;
+    try {
+      const { changed, ...book } = made;
+      const answer = await linking.sendBook({ ...book, note: words.slice(0, 2000), path: file });
+      return answer.ok ? { state: session.markSentBack(words), changed } : answer;
+    } finally {
+      // The file holds the book's words unlocked, so it is not left lying.
+      fs.rmSync(file, { force: true });
+    }
+  });
+  handleBook('press:send-back-clear', () => ({ state: session.clearSentBack() }));
+  handleBook('press:send-desk', async () => {
+    const made = session.finished();
+    if (made.error) return made;
+    const answer = await linking.sendFinished(made);
+    return answer.ok ? { sent: true } : answer;
+  });
   handleBook('press:details', (details) => session.setDetails(details ?? {}));
   handleBook('press:settings', (settings) => session.setSettings(settings ?? {}));
   handle('press:fonts', () => session?.fontChoices() ?? { bundled: [], computer: [] });

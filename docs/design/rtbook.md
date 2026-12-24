@@ -96,6 +96,23 @@ Story Tracker writes the style, every quotation arrives as a quotation.
 The optional `bundle` object, which carries the page order and the layout choices, is described in
 [the Story Tracker bundle](story-bundle.md).
 
+## Sent back
+
+A book that came from RT Story Tracker can be corrected in Press and returned (the owner's rule, 23 December 2026). Press
+calls `send_back { book_id, title, note, path }` over App Link; `path` is an `.rtbook` whose `book.json` holds:
+
+- `id`: the book's id in Story Tracker, and `title`.
+- `sections`: only the chapters and parts changed in Press, each `{ id, title, subtitle?, document }`, with the ids Story
+  Tracker sent. The list may be empty: the note says what needs looking at.
+- `return.base`: the same sections as they arrived, in the same form, so that Story Tracker can merge the changes into its own
+  text (both sides are after Press's own reading, so what Press does not hold never looks like an edit).
+- `return.holds`: `["bold", "italic"]`, the marks a change can carry. Story Tracker leaves every other mark as it has it.
+- `return.note`: the author's note.
+- Tables and pictures can't be changed in Press. One in a section of `return.base` and not in `sections` was taken out here.
+
+Answer `{ "ok": true }` once the person has seen it and the book was found; only then does Press mark the book as out for
+re-editing. `not_found` or `declined` leave it as it was. Press deletes the file after the answer.
+
 ## After reading
 
 Press keeps the book in its own encrypted project and **then deletes the `.rtbook` file**, because it holds the book
