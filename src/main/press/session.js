@@ -927,6 +927,8 @@ class Session {
     if (got.error) return { error: got.error };
     this.coverArt = { ...this.coverArt, [slot]: { ...got.art, name: path.basename(file).replace(/[\u0000-\u001f]/g, '').slice(0, 255) } };
     this.store.set('cover_art', this.coverArt);
+    // The photo and the logo are pieces on the cover, and leave the art behind them as it is.
+    if (slot === 'photo' || slot === 'logo') return this.state();
     // A picture for a place not yet in use turns that way of placing art on.
     const mode = slot === 'full' ? 'full' : 'split';
     if (this.cover.art_mode !== mode) return this.setCover({ art_mode: mode });

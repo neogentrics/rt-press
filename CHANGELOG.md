@@ -8,6 +8,19 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-24
+
+### In short
+- **Your photo and a few words about you** on the back cover.
+- **A series or title logo** on the back or the front.
+- **The spine** can have its own font and colours.
+
+### Added
+- About the author: a photo and a short biography on the back.
+- A logo, on the back beside the barcode or at the foot of the front, at the width you choose.
+- A spine font, a colour for the spine lettering and one for the book number.
+- With no ISBN, a white space for the barcode can be shown.
+
 ## [2.5.0] - 2026-12-23
 
 ### In short

@@ -203,3 +203,30 @@ Ornament around page headings	Adorno junto a los encabezados	Ornement autour des
 the contents page’s style is one of those listed	el estilo del índice es uno de los de la lista	le style de la table des matières figure dans la liste	der Stil des Inhaltsverzeichnisses ist einer der aufgeführten
 the choice is one of those listed	la opción es una de las de la lista	le choix figure dans la liste	die Auswahl ist eine der aufgeführten
 an ornament is at most 9 characters	un adorno tiene como máximo 9 caracteres	un ornement compte 9 caractères au plus	ein Ornament hat höchstens 9 Zeichen
+About the author	Sobre el autor	À propos de l’auteur	Über den Autor
+Choose the author’s photo…	Elegir la foto del autor…	Choisir la photo de l’auteur…	Autorenfoto wählen…
+Choose a series or title logo…	Elegir un logotipo de la serie o del título…	Choisir un logo de série ou de titre…	Reihen- oder Titellogo wählen…
+Logo sits	El logotipo va	Le logo se place	Das Logo steht
+On the back	En la contraportada	Au dos	Auf der Rückseite
+On the front	En la portada	En première de couverture	Auf der Vorderseite
+Logo width (in)	Ancho del logotipo (in)	Largeur du logo (po)	Logobreite (in)
+With no ISBN, show a white space for the barcode	Sin ISBN, mostrar un espacio blanco para el código de barras	Sans ISBN, montrer un espace blanc pour le code-barres	Ohne ISBN eine weiße Fläche für den Barcode zeigen
+Spine font	Fuente del lomo	Police du dos	Schrift des Buchrückens
+The book’s fonts	Las fuentes del libro	Les polices du livre	Die Schriften des Buchs
+The spine lettering has its own colour	El texto del lomo tiene su propio color	Le texte du dos a sa propre couleur	Die Rückenschrift hat eine eigene Farbe
+Spine lettering colour	Color del texto del lomo	Couleur du texte du dos	Farbe der Rückenschrift
+The book number has its own colour	El número del libro tiene su propio color	Le numéro du tome a sa propre couleur	Die Bandnummer hat eine eigene Farbe
+Book number colour	Color del número del libro	Couleur du numéro du tome	Farbe der Bandnummer
+The author’s biography is at most 600 characters.	La biografía del autor tiene como máximo 600 caracteres.	La biographie de l’auteur compte 600 caractères au plus.	Die Autorenbiografie hat höchstens 600 Zeichen.
+The logo sits on the back or the front.	El logotipo va en la contraportada o en la portada.	Le logo se place au dos ou en première de couverture.	Das Logo steht auf der Rück- oder Vorderseite.
+The logo is 0.4 to 2 in wide.	El logotipo mide de 0.4 a 2 in de ancho.	Le logo mesure de 0,4 à 2 po de large.	Das Logo ist 0,4 bis 2 in breit.
+The barcode space is shown or not.	El espacio del código de barras se muestra o no.	L’espace du code-barres est montré ou non.	Die Barcodefläche wird gezeigt oder nicht.
+The author’s photo is a picture Press can read	La foto del autor es una imagen que Press puede leer	La photo de l’auteur est une image que Press sait lire	Das Autorenfoto ist ein Bild, das Press lesen kann
+The author’s photo is sharp enough	La foto del autor es bastante nítida	La photo de l’auteur est assez nette	Das Autorenfoto ist scharf genug
+The author’s photo fits its square	La foto del autor cabe en su cuadro	La photo de l’auteur tient dans son carré	Das Autorenfoto passt in sein Quadrat
+the author’s photo isn’t a PNG or a JPEG	la foto del autor no es PNG ni JPEG	la photo de l’auteur n’est ni un PNG ni un JPEG	das Autorenfoto ist weder PNG noch JPEG
+The logo is a picture Press can read	El logotipo es una imagen que Press puede leer	Le logo est une image que Press sait lire	Das Logo ist ein Bild, das Press lesen kann
+The logo is sharp enough	El logotipo es bastante nítido	Le logo est assez net	Das Logo ist scharf genug
+The logo fits its space	El logotipo cabe en su espacio	Le logo tient dans son espace	Das Logo passt in seinen Platz
+the logo isn’t a PNG or a JPEG	el logotipo no es PNG ni JPEG	le logo n’est ni un PNG ni un JPEG	das Logo ist weder PNG noch JPEG
+The author’s biography fits beside the photo	La biografía del autor cabe junto a la foto	La biographie de l’auteur tient à côté de la photo	Die Autorenbiografie passt neben das Foto

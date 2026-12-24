@@ -9,9 +9,9 @@ const FRONT = [['front_title', 'cover-front-title'], ['front_subtitle', 'cover-f
 const COLOURS = [['background', 'cover-background'], ['text', 'cover-text']];
 const PLACES = [['title_at', 'cover-title-at'], ['author_at', 'cover-author-at']];
 // A colour a line may have of its own: the tick box, the row that shows with it, the colour, and what it starts as.
-const OWN = [['title_color', 'cover-title-color', '#000000'], ['author_color', 'cover-author-color', '#000000'], ['outline_color', 'cover-outline', '#ffffff'], ['shadow_color', 'cover-shadow', '#555555']];
-const FONTS = [['title_font', 'cover-title-font'], ['author_font', 'cover-author-font']];
-const SLOTS = ['full', 'front', 'back'];
+const OWN = [['title_color', 'cover-title-color', '#000000'], ['author_color', 'cover-author-color', '#000000'], ['outline_color', 'cover-outline', '#ffffff'], ['shadow_color', 'cover-shadow', '#555555'], ['spine_color', 'cover-spine-color', '#000000'], ['spine_number_color', 'cover-number-color', '#000000']];
+const FONTS = [['title_font', 'cover-title-font'], ['author_font', 'cover-author-font'], ['spine_font', 'cover-spine-font']];
+const SLOTS = ['full', 'front', 'back', 'photo', 'logo'];
 
 function checkRow(check) {
   const kind = !check.ok ? 'fail' : check.advice ? 'advice' : 'pass';
@@ -49,6 +49,9 @@ export function createCover({ getState, taken, say }) {
       $(`cover-art-${slot}-name`).textContent = art ? `${art.name} (${art.width} × ${art.height} px)` : '';
       $(`cover-art-${slot}-remove`).hidden = !art;
     }
+    $('cover-logo-row').hidden = !c.art.logo;
+    $('cover-logo-at').value = c.cover.design.logo_at;
+    $('cover-logo-width').value = c.cover.design.logo_width;
     $('cover-art-own').hidden = !(mode === 'split' && !c.art.front && c.bookCover);
     $('cover-front-place').hidden = !(mode === 'split' && (c.art.front || c.bookCover));
     $('cover-front-fit').value = c.cover.design.front_fit;
@@ -112,6 +115,8 @@ export function createCover({ getState, taken, say }) {
     listFonts().then(() => { for (const [key, id] of FONTS) $(id).value = c.cover.design[key]; });
     put('cover-headline', c.cover.headline);
     put('cover-website', c.cover.website);
+    put('cover-bio', c.cover.bio);
+    $('cover-barcode-box').checked = c.cover.design.barcode_box;
     $('cover-back-center').checked = c.cover.design.back_center;
   }
 
@@ -287,6 +292,10 @@ export function createCover({ getState, taken, say }) {
     for (const [key, id] of FONTS) $(id).addEventListener('change', () => change({ design: { [key]: $(id).value } }));
     $('cover-headline').addEventListener('change', () => change({ headline: $('cover-headline').value.trim() }));
     $('cover-website').addEventListener('change', () => change({ website: $('cover-website').value.trim() }));
+    $('cover-bio').addEventListener('change', () => change({ bio: $('cover-bio').value.trim() }));
+    $('cover-logo-at').addEventListener('change', () => change({ design: { logo_at: $('cover-logo-at').value } }));
+    $('cover-logo-width').addEventListener('change', () => change({ design: { logo_width: Number($('cover-logo-width').value) } }));
+    $('cover-barcode-box').addEventListener('change', () => change({ design: { barcode_box: $('cover-barcode-box').checked } }));
     $('cover-back-center').addEventListener('change', () => change({ design: { back_center: $('cover-back-center').checked } }));
     for (const [key, id] of PLACES) $(id).addEventListener('change', () => change({ design: { [key]: $(id).value } }));
     for (const [key, id] of FRONT) $(id).addEventListener('change', () => change({ design: { [key]: $(id).checked } }));
