@@ -13,6 +13,8 @@ const ART_TITLES = {
   wrap: { read: 'The wrap art is a picture Press can read', sharp: 'The wrap art is sharp enough', fits: 'The wrap art fits the shape', unread: 'the wrap art isn’t a PNG or a JPEG' },
   front: { read: 'The front art is a picture Press can read', sharp: 'The front art is sharp enough', fits: 'The front art fits the shape', unread: 'the front art isn’t a PNG or a JPEG' },
   back: { read: 'The back art is a picture Press can read', sharp: 'The back art is sharp enough', fits: 'The back art fits the shape', unread: 'the back art isn’t a PNG or a JPEG' },
+  photo: { read: 'The author’s photo is a picture Press can read', sharp: 'The author’s photo is sharp enough', fits: 'The author’s photo fits its square', unread: 'the author’s photo isn’t a PNG or a JPEG' },
+  logo: { read: 'The logo is a picture Press can read', sharp: 'The logo is sharp enough', fits: 'The logo fits its space', unread: 'the logo isn’t a PNG or a JPEG' },
 };
 const inch = (n) => `${Math.round(n * 1000) / 1000} in`;
 
@@ -48,7 +50,7 @@ function coverChecks({ wrap, paper, design, art, fits = [], isbn = '', blurb = '
   }
 
   // Type: each piece fits the room KDP leaves for it.
-  const names = { 'front-title': 'The title fits the front', 'front-author': 'The author’s name fits the front', 'back-blurb': 'The back-cover words fit the back', spine: 'The spine text fits the spine' };
+  const names = { 'front-title': 'The title fits the front', 'front-author': 'The author’s name fits the front', 'back-blurb': 'The back-cover words fit the back', 'back-bio': 'The author’s biography fits beside the photo', spine: 'The spine text fits the spine' };
   for (const fit of fits) {
     const ok = fit.size <= fit.room + 1e-6;
     check(`fit-${fit.name}`, names[fit.name] ?? fit.name, ok, ok ? `${inch(fit.size)} of ${inch(fit.room)}` : `${inch(fit.size)} is more than the ${inch(fit.room)} there is inside the safe area`);

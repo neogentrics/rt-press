@@ -69,12 +69,13 @@ function barcodeShapes(code, box, face) {
 //   isbn     what the barcode is made from, or '' for none (the space is left for the site's own)
 //   template true: the guides alone
 //   guides   true: the guides over the cover
-function generateCoverTypst({ wrap, details = {}, blurb = '', headline = '', website = '', design, fonts, fontMap = {}, art = { mode: 'none' }, isbn = '', template = false, guides = false }) {
+function generateCoverTypst({ wrap, details = {}, blurb = '', headline = '', website = '', bio = '', pieces: laid = {}, design, fonts, fontMap = {}, art = { mode: 'none' }, isbn = '', template = false, guides = false }) {
   const out = [];
   const body = family(fonts.body, fontMap);
   const title = family(fonts.title, fontMap);
   const titleFace = family(fonts.coverTitle ?? fonts.title, fontMap);
   const authorFace = family(fonts.coverAuthor ?? fonts.title, fontMap);
+  const spineFace = fonts.coverSpine ? family(fonts.coverSpine, fontMap) : null;
   const { width_in: W, height_in: H } = wrap;
   out.push(`#set document(title: ${str(`${details.title || 'Untitled'} — cover`)})`);
   out.push(`#set page(width: ${inch(W)}, height: ${inch(H)}, margin: 0pt, fill: ${template ? 'white' : rgb(design.background)})`);
@@ -123,7 +124,12 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', headline = '', web
     const authorRoom = safe.height_in * 0.14;
     const authorOn = details.author && design.front_author !== false;
     const above = authorOn && design.author_at === 'top' ? authorRoom : 0;
-    const below = authorOn && design.author_at !== 'top' ? authorRoom : 0;
+    const authorBelow = authorOn && design.author_at !== 'top' ? authorRoom : 0;
+    const logoTall = laid.logo ? design.logo_width * 0.6 : 0;
+    const logoOnFront = laid.logo && design.logo_at === 'front';
+    const below = authorBelow + (logoOnFront ? logoTall + 0.1 : 0);
+    const picture = (file, rect, how) => at(rect, `image(${str(file)}, width: ${inch(rect.width_in)}, height: ${inch(rect.height_in)}, fit: "${how}")`);
+    if (logoOnFront) out.push(picture(laid.logo, { x_in: safe.x_in + (safe.width_in - design.logo_width) / 2, y_in: safe.y_in + safe.height_in - authorBelow - logoTall - 0.05, width_in: design.logo_width, height_in: logoTall }, 'contain'));
     const titleTop = {
       top: safe.y_in + above,
       middle: safe.y_in + Math.max(above, safe.height_in * 0.08),
@@ -150,7 +156,31 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', headline = '', web
     // The back: the blurb above the barcode's box, and the barcode, on solid white, in the box KDP wants kept clear.
     const back = wrap.backSafe;
     const siteRoom = website && !wrap.barcode ? 0.35 : 0;
-    const blurbRoom = Math.max(0, (wrap.barcode ? wrap.barcode.y_in - 0.25 : back.y_in + back.height_in - siteRoom) - back.y_in);
+    const foot = wrap.barcode ? wrap.barcode.y_in - 0.25 : back.y_in + back.height_in - siteRoom;
+    // The author's photo and biography stand under the back's words, above the barcode.
+    const authorBlock = laid.photo || bio ? 1.2 : 0;
+    // A logo on the back goes beside the barcode; with no barcode space, under everything else.
+    const logoOnBack = laid.logo && design.logo_at === 'back';
+    const logoRoom = logoOnBack && !wrap.barcode ? logoTall + 0.1 : 0;
+    const blurbRoom = Math.max(0, foot - logoRoom - (authorBlock ? authorBlock + 0.1 : 0) - back.y_in);
+    if (authorBlock) {
+      const y = foot - logoRoom - authorBlock;
+      const side = laid.photo ? 1.1 : 0;
+      if (laid.photo) out.push(picture(laid.photo, { x_in: back.x_in, y_in: y, width_in: side, height_in: side }, 'cover'));
+      if (bio) {
+        const x = back.x_in + (side ? side + 0.15 : 0);
+        const width = back.width_in - (side ? side + 0.15 : 0);
+        const words = (fill) => paragraphs(bio).map((p) => `par(text(font: ${body}, size: ${pt(Math.max(7, design.blurb_pt - 1))}${fill})[#${str(p)}])`).join('; parbreak(); ');
+        out.push(at({ x_in: x, y_in: y }, `block(width: ${inch(width)}, height: ${inch(authorBlock)}, align(left + horizon, { ${words(`, fill: ${ink}`)} }))`));
+        out.push(fit('back-bio', width, authorBlock, `{ ${words('')} }`));
+      }
+    }
+    if (logoOnBack) {
+      const room = wrap.barcode ? Math.max(0.4, wrap.barcode.x_in - back.x_in - 0.15) : back.width_in;
+      const width = Math.min(design.logo_width, room);
+      const y = wrap.barcode ? wrap.barcode.y_in : back.y_in + back.height_in - siteRoom - logoTall;
+      out.push(picture(laid.logo, { x_in: back.x_in, y_in: y, width_in: width, height_in: wrap.barcode ? Math.min(logoTall, wrap.barcode.height_in - 0.3) : logoTall }, 'contain'));
+    }
     const lines = (fill) => [
       headline ? `par(text(font: ${titleFace}, size: ${pt(design.blurb_pt * 1.6)}${fill})[#${str(headline)}])` : null,
       ...paragraphs(blurb).map((p) => `par(text(font: ${body}, size: ${pt(design.blurb_pt)}${fill})[#${str(p)}])`),
@@ -172,13 +202,18 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', headline = '', web
     if (bars) {
       out.push(at(code, `rect(width: ${inch(code.width_in)}, height: ${inch(code.height_in)}, fill: white, stroke: none)`));
       out.push(bars);
+    } else if (code && design.barcode_box) {
+      // With no ISBN here, the white space the site prints its own barcode in can be shown.
+      out.push(at(code, `rect(width: ${inch(code.width_in)}, height: ${inch(code.height_in)}, fill: white, stroke: none)`));
     }
 
     // The spine: title and author in one line down it, only when the book is long enough, as big as the spine allows.
     if (wrap.spineText && design.spine_text) {
       const room = wrap.spineText;
       const size = Math.min(design.spine_pt, (room.width_in * 72) / 1.25);
-      const line = `{ text(font: ${title}, size: ${pt(size)}, fill: ${ink})[#${str(details.title || '')}]${details.author ? `; h(1.2em); text(font: ${body}, size: ${pt(size * 0.8)}, fill: ${ink}, tracking: 0.5pt)[#${str(details.author)}]` : ''}${design.spine_series && details.seriesWords?.number ? `; h(1.2em); text(font: ${title}, size: ${pt(size * 0.8)}, fill: ${ink})[#${str(details.seriesWords.number)}]` : ''} }`;
+      const spineInk = design.spine_color ? rgb(design.spine_color) : ink;
+      const numberInk = design.spine_number_color ? rgb(design.spine_number_color) : spineInk;
+      const line = `{ text(font: ${spineFace ?? title}, size: ${pt(size)}, fill: ${spineInk})[#${str(details.title || '')}]${details.author ? `; h(1.2em); text(font: ${spineFace ?? body}, size: ${pt(size * 0.8)}, fill: ${spineInk}, tracking: 0.5pt)[#${str(details.author)}]` : ''}${design.spine_series && details.seriesWords?.number ? `; h(1.2em); text(font: ${spineFace ?? title}, size: ${pt(size * 0.8)}, fill: ${numberInk})[#${str(details.seriesWords.number)}]` : ''} }`;
       out.push(at(room, `rotate(90deg, reflow: true, origin: top + left, block(width: ${inch(room.height_in)}, height: ${inch(room.width_in)}, align(horizon + left, ${line})))`));
       out.push(fit('spine', 100, room.height_in, `box(${line})`, 'width'));
     }

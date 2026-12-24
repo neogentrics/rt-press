@@ -282,3 +282,24 @@ test("the front lettering can be left to the art, one piece at a time", () => {
   assert.ok(!set({ front_title: false, front_subtitle: false }).includes("front-title"));
   assert.ok(!set({ front_author: false }).includes("front-author"));
 });
+
+test('the back can carry the author’s photo and words, a logo and a barcode space, and the spine its own colours', { skip }, async () => {
+  const one = session();
+  one.setSettings({ ...one.settings, format: 'paperback', trim: { width_in: 6, height_in: 9 }, paper: 'black-cream' });
+  one.setDetails({ title: 'The Made-Up Fox', author: 'A. Writer', series: 'Harbour', book_number: '2' });
+  const dir = fs.mkdtempSync(path.join(scratch, 'pieces-'));
+  fs.writeFileSync(path.join(dir, 'photo.png'), grey(400, 400));
+  fs.writeFileSync(path.join(dir, 'logo.png'), grey(400, 240));
+  one.setCoverArt('photo', path.join(dir, 'photo.png'));
+  one.setCoverArt('logo', path.join(dir, 'logo.png'));
+  assert.equal(one.state().cover.cover.art_mode, 'none', 'a photo leaves the art as it was');
+  const set = one.setCover({ pages: 300, blurb: 'A fox, a river and a hill.', bio: 'A. Writer lives by a made-up river.', design: { spine_color: '#804000', spine_number_color: '#004080', barcode_box: true, spine_series: true } });
+  assert.equal(set.error, undefined);
+  for (const logo_at of ['back', 'front']) {
+    one.setCover({ design: { logo_at } });
+    const built = await one.buildCover();
+    assert.equal(built.ok, true, built.messages);
+    assert.equal(built.ready, true, JSON.stringify(built.checks.filter((c) => !c.ok)));
+  }
+  assert.match(one.setCover({ bio: 'x'.repeat(601) }).error, /600/);
+});

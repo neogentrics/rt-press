@@ -294,7 +294,23 @@
           <label>Headline on the back <input id="cover-headline" type="text" maxlength="200" autocomplete="off" /></label>
           <label>Words on the back <textarea id="cover-blurb" rows="8" maxlength="4000"></textarea></label>
           <label class="check"><input id="cover-back-center" type="checkbox" /> Centre the words on the back</label>
+          <label>About the author <textarea id="cover-bio" rows="3" maxlength="600"></textarea></label>
+          <div class="drawing">
+            <button type="button" id="cover-art-photo-choose">Choose the author’s photo…</button>
+            <span id="cover-art-photo-name" translate="no"></span>
+            <button type="button" id="cover-art-photo-remove" hidden>Remove</button>
+          </div>
+          <div class="drawing">
+            <button type="button" id="cover-art-logo-choose">Choose a series or title logo…</button>
+            <span id="cover-art-logo-name" translate="no"></span>
+            <button type="button" id="cover-art-logo-remove" hidden>Remove</button>
+          </div>
+          <div class="pair" id="cover-logo-row" hidden>
+            <label>Logo sits <select id="cover-logo-at"><option value="back">On the back</option><option value="front">On the front</option></select></label>
+            <label>Logo width (in) <input id="cover-logo-width" type="number" min="0.4" max="2" step="0.1" /></label>
+          </div>
           <label>Website line <input id="cover-website" type="text" maxlength="120" autocomplete="off" /></label>
+          <label class="check"><input id="cover-barcode-box" type="checkbox" /> With no ISBN, show a white space for the barcode</label>
           <label>ISBN <input id="cover-isbn" type="text" maxlength="40" autocomplete="off" placeholder="978… (for the barcode)" /></label>
           <label>Cover art
             <select id="cover-art-mode">
@@ -375,6 +391,11 @@
             <p class="hint">Turn these off where the front art already has the lettering.</p>
             <label class="check"><input id="cover-spine-text" type="checkbox" /> Title and author on the spine</label>
             <label class="check"><input id="cover-spine-series" type="checkbox" /> Book number on the spine</label>
+            <label>Spine font <select id="cover-spine-font"><option value="">The book’s fonts</option></select></label>
+            <label class="check"><input id="cover-spine-color-on" type="checkbox" /> The spine lettering has its own colour</label>
+            <label id="cover-spine-color-row">Spine lettering colour <input id="cover-spine-color" type="color" /></label>
+            <label class="check"><input id="cover-number-color-on" type="checkbox" /> The book number has its own colour</label>
+            <label id="cover-number-color-row">Book number colour <input id="cover-number-color" type="color" /></label>
             <label>Spine type (pt) <input id="cover-spine-pt" type="number" min="6" max="48" step="1" /></label>
           </details>
           <p class="row">

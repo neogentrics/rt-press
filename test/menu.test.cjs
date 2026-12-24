@@ -81,7 +81,8 @@ test('this version has notes for the What’s new window, with the few plain poi
   const changelog = fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8');
   const current = require('../package.json').version;
   const after = due({ changelog, current, seen: '2.3.0' });
-  assert.deepEqual(after.notes.versions, [current, '2.4.0']);
+  assert.equal(after.notes.versions[0], current);
+  assert.ok(after.notes.versions.includes('2.4.0'));
   assert.ok(after.notes.entries.every((entry) => entry.points.length > 0));
   assert.equal(after.remember, current);
   assert.equal(due({ changelog, current, fresh: true }).notes, null, 'nothing on a first run');

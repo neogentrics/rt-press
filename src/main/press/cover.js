@@ -16,7 +16,11 @@ const { themeFromSettings, withDefaultSettings } = require('./settings');
 
 const MAX_ART_BYTES = 40 * 1024 * 1024;
 const MAX_BLURB = 4000;
-const ART_SLOTS = ['full', 'front', 'back'];
+// The author's photo is a square of this side; a logo's room is this much as tall as it is wide.
+const PHOTO_IN = 1.1;
+const LOGO_TALL = 0.6;
+// The last two are pieces laid on the cover, not art behind it: the author's photo and a series or title logo.
+const ART_SLOTS = ['full', 'front', 'back', 'photo', 'logo'];
 const ART_MODES = ['none', 'full', 'split'];
 
 const DEFAULT_COVER = {
@@ -25,9 +29,11 @@ const DEFAULT_COVER = {
   blurb: '',
   headline: '',
   website: '',
+  // A few lines about the author, beside their photo on the back.
+  bio: '',
   isbn: '',
   art_mode: 'none',
-  design: { background: '#ffffff', text: '#000000', spine_background: '', title_pt: 44, subtitle_pt: 18, author_pt: 20, blurb_pt: 11, spine_pt: 20, spine_text: true, front_fit: 'fill', front_across: 0, front_down: 0, title_font: '', author_font: '', title_color: '', author_color: '', outline_color: '', shadow_color: '', back_center: false, title_at: 'middle', author_at: 'bottom', front_series: false, spine_series: false, front_title: true, front_subtitle: true, front_author: true },
+  design: { background: '#ffffff', text: '#000000', spine_background: '', title_pt: 44, subtitle_pt: 18, author_pt: 20, blurb_pt: 11, spine_pt: 20, spine_text: true, front_fit: 'fill', front_across: 0, front_down: 0, title_font: '', author_font: '', spine_font: '', spine_color: '', spine_number_color: '', logo_at: 'back', logo_width: 1, barcode_box: false, title_color: '', author_color: '', outline_color: '', shadow_color: '', back_center: false, title_at: 'middle', author_at: 'bottom', front_series: false, spine_series: false, front_title: true, front_subtitle: true, front_author: true },
 };
 const LIMITS = { title_pt: [12, 120], subtitle_pt: [8, 60], author_pt: [8, 60], blurb_pt: [7, 20], spine_pt: [6, 48] };
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -56,8 +62,12 @@ function validateCover(cover) {
   need('spine_text', typeof d.spine_text === 'boolean', 'Spine text is on or off.');
   need('headline', typeof cover.headline === 'string' && cover.headline.length <= 200, 'The headline on the back is at most 200 characters.');
   need('website', typeof cover.website === 'string' && cover.website.length <= 120, 'The website line is at most 120 characters.');
-  for (const key of ['title_color', 'author_color', 'outline_color', 'shadow_color']) need(key, d[key] === '' || HEX.test(d[key] ?? ''), 'A lettering colour is six hex digits, or empty.');
-  for (const key of ['title_font', 'author_font']) need(key, typeof d[key] === 'string' && d[key].length <= 120, 'That font can’t be used.');
+  need('bio', typeof cover.bio === 'string' && cover.bio.length <= 600, 'The author’s biography is at most 600 characters.');
+  need('logo_at', ['back', 'front'].includes(d.logo_at), 'The logo sits on the back or the front.');
+  need('logo_width', Number.isFinite(d.logo_width) && d.logo_width >= 0.4 && d.logo_width <= 2, 'The logo is 0.4 to 2 in wide.');
+  need('barcode_box', typeof d.barcode_box === 'boolean', 'The barcode space is shown or not.');
+  for (const key of ['title_color', 'author_color', 'outline_color', 'shadow_color', 'spine_color', 'spine_number_color']) need(key, d[key] === '' || HEX.test(d[key] ?? ''), 'A lettering colour is six hex digits, or empty.');
+  for (const key of ['title_font', 'author_font', 'spine_font']) need(key, typeof d[key] === 'string' && d[key].length <= 120, 'That font can’t be used.');
   need('back_center', typeof d.back_center === 'boolean', 'The back words are centred or not.');
   need('front_fit', ['fill', 'fit'].includes(d.front_fit), 'The front picture fills the front or shows whole.');
   for (const key of ['front_across', 'front_down']) need(key, Number.isFinite(d[key]) && d[key] >= -100 && d[key] <= 100, 'The front picture moves from -100 to 100.');
@@ -103,6 +113,9 @@ function placeArt({ mode, art, bookCover, wrap, workDir, design }) {
     if (used.front) { write('front', used.front); regions.push({ name: 'front', width_in: W - wrap.front.x_in, height_in: H, pixels: pixels(used.front), how: { fit: design.front_fit, across: design.front_across, down: design.front_down } }); }
     if (used.back) { write('back', used.back); regions.push({ name: 'back', width_in: wrap.spine.x_in, height_in: H, pixels: pixels(used.back) }); }
   }
+  // The author's photo and the logo are drawn whatever the art behind them is.
+  if (art.photo) { write('photo', art.photo); regions.push({ name: 'photo', width_in: PHOTO_IN, height_in: PHOTO_IN, pixels: pixels(art.photo) }); }
+  if (art.logo) { write('logo', art.logo); regions.push({ name: 'logo', width_in: design.logo_width, height_in: design.logo_width * LOGO_TALL, pixels: pixels(art.logo), how: { fit: 'fit', across: 0, down: 0 } }); }
   const drawn = mode === 'full' ? (files.full ? 'full' : 'none') : mode === 'split' && (files.front || files.back) ? 'split' : 'none';
   return { mode: drawn, files, regions };
 }
@@ -120,13 +133,13 @@ async function buildCover({ trim, pages, paper, cover: given, details = {}, art 
   fs.mkdirSync(workDir, { recursive: true });
   const theme = themeFromSettings(withDefaultSettings(settings), { details: { title: details.title, author: details.author } });
   // A font chosen for the cover's own lettering is found and embedded like the book's.
-  const { title_font: titleFont, author_font: authorFont } = cover.design;
-  const lettering = { ...theme, fonts: { ...theme.fonts, ...(titleFont ? { coverTitle: titleFont } : {}), ...(authorFont ? { coverAuthor: authorFont } : {}) } };
+  const { title_font: titleFont, author_font: authorFont, spine_font: spineFont } = cover.design;
+  const lettering = { ...theme, fonts: { ...theme.fonts, ...(titleFont ? { coverTitle: titleFont } : {}), ...(authorFont ? { coverAuthor: authorFont } : {}), ...(spineFont ? { coverSpine: spineFont } : {}) } };
   const found = prepareFonts({ book: null, theme: lettering, fontFolder, workDir, computerFontFolders });
   if (!found.ok) return { ok: false, messages: found.messages };
   const placed = placeArt({ mode: cover.art_mode, art, bookCover, wrap, workDir, design: cover.design });
   const isbn = normalizeIsbn(cover.isbn) ? cover.isbn : '';
-  const { source } = generateCoverTypst({ wrap, details: { ...details, seriesWords: seriesWords(details, settings.language) }, blurb: cover.blurb, headline: cover.headline, website: cover.website, design: cover.design, fonts: { title: theme.fonts.title, body: theme.fonts.body, coverTitle: titleFont || theme.fonts.title, coverAuthor: authorFont || theme.fonts.title }, fontMap: found.fontMap, art: { places: Object.fromEntries(placed.regions.map((r) => [r.name === 'wrap' ? 'full' : r.name, { pixels: r.pixels, how: r.how }])), mode: placed.mode, ...placed.files }, isbn, template, guides });
+  const { source } = generateCoverTypst({ wrap, details: { ...details, seriesWords: seriesWords(details, settings.language) }, blurb: cover.blurb, headline: cover.headline, website: cover.website, bio: cover.bio, pieces: { photo: placed.files.photo ?? null, logo: placed.files.logo ?? null }, design: cover.design, fonts: { title: theme.fonts.title, body: theme.fonts.body, coverTitle: titleFont || theme.fonts.title, coverAuthor: authorFont || theme.fonts.title }, fontMap: found.fontMap, art: { places: Object.fromEntries(placed.regions.map((r) => [r.name === 'wrap' ? 'full' : r.name, { pixels: r.pixels, how: r.how }])), mode: placed.mode, ...placed.files }, isbn, template, guides });
   const input = path.join(workDir, template ? 'template.typ' : 'cover.typ');
   fs.writeFileSync(input, source);
   const common = { input, fontPaths: found.fontPaths, embeddedFonts: false, resourcesPath };
