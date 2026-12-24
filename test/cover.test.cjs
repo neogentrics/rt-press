@@ -303,3 +303,11 @@ test('the back can carry the author’s photo and words, a logo and a barcode sp
   }
   assert.match(one.setCover({ bio: 'x'.repeat(601) }).error, /600/);
 });
+
+test('the back’s words can stand lower on the back', () => {
+  const wrap = wrapFor({ trim: { width_in: 6, height_in: 9 }, pages: 300, paper: 'black-white' });
+  const draw = (design) => generateCoverTypst({ wrap, details: { title: 'Made Up', author: 'A. Writer' }, design: { ...DEFAULT_COVER.design, ...design }, fonts: { title: 'A', body: 'B' }, blurb: 'Words for the back.' }).source;
+  assert.match(draw({ back_place: 'bottom' }), /align\(bottom, \{/);
+  assert.match(draw({ back_place: 'middle', back_center: true }), /align\(center \+ horizon, \{/);
+  assert.doesNotMatch(draw({ back_place: 'top' }), /align\((bottom|horizon), \{/);
+});

@@ -118,6 +118,7 @@ export function createCover({ getState, taken, say }) {
     put('cover-bio', c.cover.bio);
     $('cover-barcode-box').checked = c.cover.design.barcode_box;
     $('cover-back-center').checked = c.cover.design.back_center;
+    $('cover-back-place').value = c.cover.design.back_place;
   }
 
   function showBuild(c) {
@@ -297,6 +298,7 @@ export function createCover({ getState, taken, say }) {
     $('cover-logo-width').addEventListener('change', () => change({ design: { logo_width: Number($('cover-logo-width').value) } }));
     $('cover-barcode-box').addEventListener('change', () => change({ design: { barcode_box: $('cover-barcode-box').checked } }));
     $('cover-back-center').addEventListener('change', () => change({ design: { back_center: $('cover-back-center').checked } }));
+    $('cover-back-place').addEventListener('change', () => change({ design: { back_place: $('cover-back-place').value } }));
     for (const [key, id] of PLACES) $(id).addEventListener('change', () => change({ design: { [key]: $(id).value } }));
     for (const [key, id] of FRONT) $(id).addEventListener('change', () => change({ design: { [key]: $(id).checked } }));
     $('cover-spine-text').addEventListener('change', () => change({ design: { spine_text: $('cover-spine-text').checked } }));

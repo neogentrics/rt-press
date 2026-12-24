@@ -1001,6 +1001,18 @@ async function exportPdf() {
   }
 }
 
+async function exportText(format) {
+  if (!state?.hasBook) return;
+  try {
+    const result = await window.rtPress.exportText(format);
+    if (result.cancelled) return;
+    if (result.error) set('step', result.error);
+    else set('step', result.left ? `Saved to ${result.file}. Picture pages are not in this file.` : `Saved to ${result.file}`);
+  } catch (error) {
+    set('step', error.message);
+  }
+}
+
 async function exportEbook() {
   if (!state?.hasBook) return;
   try {
@@ -1080,6 +1092,11 @@ const COMMANDS = {
   build,
   'save-pdf': exportPdf,
   'save-ebook': exportEbook,
+  'export-docx': () => exportText('docx'),
+  'export-md': () => exportText('md'),
+  'export-html': () => exportText('html'),
+  'export-txt': () => exportText('txt'),
+  'export-narration': () => exportText('narration'),
   preferences: () => openPreferences({ run, setLanguage: (code) => translator.setLanguage(code), appearance, version: info.version, restored: (result) => { refresh(result.state); syncStart(); } }),
   'backup-now': async () => {
     try {

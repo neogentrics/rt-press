@@ -36,6 +36,7 @@ const { fontFolders } = require('./typeset/computer-fonts');
 const { detailsText, osName } = require('../shared/about');
 const { createTranslator, pickLanguage, translateMenu } = require('../shared/i18n');
 const { SYSTEM_THEMES } = require('../shared/themes');
+const { FORMATS } = require('./export/manuscript');
 
 // A console that has gone away (the program that started this one captured its output and quit) must not freeze the app.
 ignoreClosedPipe(process.stdout);
@@ -759,6 +760,13 @@ function registerBook() {
     const file = await pickSaveCover(saveAs(`${bookFileName()}.epub`), 'Save the ebook', ['epub']);
     if (!file) return { cancelled: true };
     return session.exportEbookTo(file, { withCover: appSettings.values.exporting.ebookCover });
+  });
+  handleBook('press:export-text', async (format) => {
+    const kind = Object.hasOwn(FORMATS, format) ? FORMATS[format] : null;
+    if (!kind) return { error: 'Press does not write that kind of file.' };
+    const file = await pickSaveCover(saveAs(`${bookFileName()}${kind.suffix}.${kind.extension}`), 'Save the book', [kind.extension]);
+    if (!file) return { cancelled: true };
+    return session.exportTextTo(file, format);
   });
   handle('press:editions', () => (session?.book ? session.editions() : null));
   handleBook('press:editions-set', (changes) => session.setEditions(changes ?? {}));

@@ -19,6 +19,7 @@ const bookPages = require('./book-pages');
 const { findIn, replaceIn } = require('./find-text');
 const { buildBook, withFrontMatter } = require('./pipeline');
 const { buildEpub } = require('../epub/write');
+const { writeManuscript } = require('../export/manuscript');
 const coverWrap = require('./cover');
 const { imageInfo } = require('../artwork/image-size');
 const { caseOf, needsSpine, wrapFor } = require('../../shared/cover-wrap');
@@ -739,6 +740,20 @@ class Session {
     }
     fs.writeFileSync(file, bytes);
     return { ok: true, file, bytes: bytes.length, cover: Boolean(cover) };
+  }
+
+  // The book's words for another program: Word, Markdown, a web page, plain text, or a narrator's script.
+  exportTextTo(file, format) {
+    if (!this.hasBook) return { error: 'There is no book to save yet. Import some chapters first.' };
+    const set = withFrontMatter(this.book, { ...this.settings, half_title: false }, this.details);
+    let made;
+    try {
+      made = writeManuscript(format, { book: set, details: this.details, images: this.images(), sceneBreak: this.settings.scene_break });
+      fs.writeFileSync(file, made.bytes);
+    } catch (error) {
+      return { error: error.message };
+    }
+    return { ok: true, file, bytes: made.bytes.length, left: made.left };
   }
 
   // ---- The cover wrap ----

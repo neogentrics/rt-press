@@ -33,7 +33,7 @@ const DEFAULT_COVER = {
   bio: '',
   isbn: '',
   art_mode: 'none',
-  design: { background: '#ffffff', text: '#000000', spine_background: '', title_pt: 44, subtitle_pt: 18, author_pt: 20, blurb_pt: 11, spine_pt: 20, spine_text: true, front_fit: 'fill', front_across: 0, front_down: 0, title_font: '', author_font: '', spine_font: '', spine_color: '', spine_number_color: '', logo_at: 'back', logo_width: 1, barcode_box: false, title_color: '', author_color: '', outline_color: '', shadow_color: '', back_center: false, title_at: 'middle', author_at: 'bottom', front_series: false, spine_series: false, front_title: true, front_subtitle: true, front_author: true },
+  design: { back_place: 'top', background: '#ffffff', text: '#000000', spine_background: '', title_pt: 44, subtitle_pt: 18, author_pt: 20, blurb_pt: 11, spine_pt: 20, spine_text: true, front_fit: 'fill', front_across: 0, front_down: 0, title_font: '', author_font: '', spine_font: '', spine_color: '', spine_number_color: '', logo_at: 'back', logo_width: 1, barcode_box: false, title_color: '', author_color: '', outline_color: '', shadow_color: '', back_center: false, title_at: 'middle', author_at: 'bottom', front_series: false, spine_series: false, front_title: true, front_subtitle: true, front_author: true },
 };
 const LIMITS = { title_pt: [12, 120], subtitle_pt: [8, 60], author_pt: [8, 60], blurb_pt: [7, 20], spine_pt: [6, 48] };
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -69,6 +69,7 @@ function validateCover(cover) {
   for (const key of ['title_color', 'author_color', 'outline_color', 'shadow_color', 'spine_color', 'spine_number_color']) need(key, d[key] === '' || HEX.test(d[key] ?? ''), 'A lettering colour is six hex digits, or empty.');
   for (const key of ['title_font', 'author_font', 'spine_font']) need(key, typeof d[key] === 'string' && d[key].length <= 120, 'That font can’t be used.');
   need('back_center', typeof d.back_center === 'boolean', 'The back words are centred or not.');
+  need('back_place', ['top', 'middle', 'bottom'].includes(d.back_place), 'The back words stand at the top, in the middle or at the bottom.');
   need('front_fit', ['fill', 'fit'].includes(d.front_fit), 'The front picture fills the front or shows whole.');
   for (const key of ['front_across', 'front_down']) need(key, Number.isFinite(d[key]) && d[key] >= -100 && d[key] <= 100, 'The front picture moves from -100 to 100.');
   need('title_at', ['top', 'middle', 'bottom'].includes(d.title_at), 'The title sits at the top, the middle or the bottom.');

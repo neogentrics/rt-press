@@ -186,7 +186,9 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', headline = '', web
       ...paragraphs(blurb).map((p) => `par(text(font: ${body}, size: ${pt(design.blurb_pt)}${fill})[#${str(p)}])`),
     ].filter(Boolean).join('; parbreak(); ');
     if (lines('')) {
-      const words = design.back_center ? `align(center, { ${lines(`, fill: ${ink}`)} })` : `{ ${lines(`, fill: ${ink}`)} }`;
+      // Where the words stand in their space: across as ticked, down as chosen. At the top is how Typst sets them anyway.
+      const place = [design.back_center ? 'center' : null, { middle: 'horizon', bottom: 'bottom' }[design.back_place] ?? null].filter(Boolean).join(' + ');
+      const words = place ? `align(${place}, { ${lines(`, fill: ${ink}`)} })` : `{ ${lines(`, fill: ${ink}`)} }`;
       out.push(at(back, `block(width: ${inch(back.width_in)}, height: ${inch(blurbRoom)}, ${words})`));
       out.push(fit('back-blurb', back.width_in, blurbRoom, `{ ${lines('')} }`));
     }
