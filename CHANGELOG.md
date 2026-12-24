@@ -8,6 +8,16 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.11.0] - 2026-12-24
+
+### In short
+- **Tables and pictures from RT Story Tracker** now print, and go into your ebook and your exports.
+
+### Added
+- Tables in a chapter are set as ruled tables, with their heading rows repeated on each page.
+- Pictures in a chapter are set where they stand, sharp at 300 pixels to the inch; see-through PNG pictures are laid on white.
+- Both are in the EPUB, Word, web page, Markdown, plain text and narration exports.
+
 ## [2.10.0] - 2026-12-24
 
 ### In short

@@ -77,7 +77,7 @@ function sessionWith(book = null) {
   const session = Object.create(Session.prototype);
   Object.assign(session, {
     store: { get: (k, d = null) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) }, themes: new ThemeShelf(), now: () => new Date(2026, 11, 15),
-    book, settings: withDefaultSettings(), details: { title: '', subtitle: '', author: '' }, keep: [], artIds: [], building: false,
+    book, settings: withDefaultSettings(), details: { title: '', subtitle: '', author: '' }, keep: [], artIds: [], pictureKeys: [], building: false,
     cover: coverWrap.withDefaultCover(), coverArt: {}, lastCover: null, state: () => ({}), forgetDraft: () => {},
   });
   Object.defineProperty(session, 'hasBook', { get: () => Boolean(session.book) });

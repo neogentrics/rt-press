@@ -25,6 +25,8 @@ const { ornamentOf } = require('../artwork/ornament');
 const LINE_TOP_EM = 0.7;
 // How far a running head stands above the text. Close enough that it stays clear of the printer's least top margin.
 const HEAD_GAP_PT = 12;
+// What a picture among the words is never set coarser than, in pixels to the inch.
+const PICTURE_PPI = 300;
 const DROP_CAP_START = /^["“‘']?\p{L}/u;
 
 const round = (n) => Math.round(n * 1000) / 1000;
@@ -328,7 +330,7 @@ function splitContent(content, cuts) {
 //                   { type: 'feather', id, gap_pt, leading_pt }        gives one paragraph (or one piece of a cut one) a little
 //                                                                      more space before it and between its lines
 //                   { type: 'whole-word', section, block, word }       never breaks that word where it stands in that block
-//   art           { section id: file name }: where each art page's picture is, beside the document
+//   art           { section id or 'pic-<name>': file name }: where each picture is, beside the document
 //   targetPages   pin the page count (a printed spine is sized for it); the book is padded with blank pages to reach it
 function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, bleed_in = 0, trace = false, steers = [], art = {} }) {
   const bookProblems = validateBook(book);
@@ -524,7 +526,14 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     let didDrop = false;
     section.document.content.forEach((block, index) => blockIds.set(block, index));
     for (const block of section.document.content) {
-      if (block.type === 'horizontalRule') {
+      if (block.type === 'picture') {
+        const made = picture(block);
+        if (made) lines.push(made);
+        first = true;
+      } else if (block.type === 'table') {
+        lines.push(table(block, section));
+        first = true;
+      } else if (block.type === 'horizontalRule') {
         if (!sceneArt) uses('ornament', 'regular', theme.sceneBreak.text, section.title || section.id);
         const mark = sceneArt ? artBlock(sceneArt, 'center', theme.sceneBreak.space_before_pt, theme.sceneBreak.space_after_pt) : `#styled(${sceneLook})[${run(theme.sceneBreak.text)}]`;
         // The mark sits in the middle of the whole lines it takes.
@@ -565,6 +574,60 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     return lines.join('\n\n');
   }
   const inlineParagraph = (p) => `[${inlineMarkup(p.content, dashStays)}]`;
+
+  // A picture among the words: as wide as the text where it has the pixels to stay sharp there, smaller where it has not, and
+  // never taller than the page. It takes whole lines, so what follows sits where a full page's lines sit.
+  function picture(block) {
+    const file = art[`pic-${block.attrs.file}`];
+    if (!file) return null;
+    const { width, height } = block.attrs;
+    const textHeight = (theme.trim.height_in - theme.margins.top_in - theme.margins.bottom_in) * 72;
+    const tallest = Math.max(bodyPitch, textHeight - 3 * bodyPitch);
+    let across = Math.min(textWidth(theme.margins), (width / PICTURE_PPI) * 72);
+    let down = (across * height) / width;
+    if (down > tallest) [across, down] = [(tallest * width) / height, tallest];
+    const room = (Math.ceil(down / bodyPitch - 0.05) + 1) * bodyPitch;
+    return `#block(width: 100%, height: ${pt(room)}, above: 0pt, below: 0pt, breakable: false, align(center + horizon, image(${str(file)}, width: ${pt(across)}, height: ${pt(down)})))`;
+  }
+
+  // A table: ruled, its rows on the book's lines, and its heading rows repeated on each page it runs to.
+  function table(block, section) {
+    const where = section.title || section.id;
+    const taken = new Set();
+    const cells = [];
+    let columns = 0;
+    block.content.forEach((row, y) => {
+      let x = 0;
+      for (const cell of row.content) {
+        while (taken.has(`${x},${y}`)) x += 1;
+        const colspan = cell.attrs?.colspan ?? 1;
+        const rowspan = Math.min(cell.attrs?.rowspan ?? 1, block.content.length - y);
+        for (let i = 0; i < colspan; i += 1) for (let j = 0; j < rowspan; j += 1) taken.add(`${x + i},${y + j}`);
+        cells.push({ cell, x, y, colspan, rowspan });
+        x += colspan;
+        columns = Math.max(columns, x);
+      }
+    });
+    let heads = 0;
+    while (heads < block.content.length && block.content[heads].content.every((c) => c.type === 'tableHeader')) heads += 1;
+    if (heads === block.content.length || cells.some((c) => c.y < heads && c.y + c.rowspan > heads)) heads = 0;
+    const code = ({ cell, x, y, colspan, rowspan }) => {
+      const paragraphs = cell.content.map((p) => {
+        const content = cell.type === 'tableHeader' ? p.content.map((n) => (n.type === 'text' && !n.marks?.some((k) => k.type === 'bold') ? { ...n, marks: [...(n.marks ?? []), { type: 'bold' }] } : n)) : p.content;
+        usesRuns('body', content, where);
+        usesHyphens(content, where);
+        const set = `par(${inlineParagraph({ content })})`;
+        return sideOf(p) ? `align(${sideOf(p)}, ${set})` : set;
+      });
+      return `table.cell(x: ${x}, y: ${y}, colspan: ${colspan}, rowspan: ${rowspan}, ${paragraphs.length ? `{\n${paragraphs.join('\n')}\n}` : '[]'})`;
+    };
+    const head = cells.filter((c) => c.y < heads).map(code);
+    const rest = cells.filter((c) => c.y >= heads).map(code);
+    const all = [...(head.length ? [`table.header(${head.join(',\n')})`] : []), ...rest];
+    // A short cell is never broken over a page turn; a very long one has to be.
+    const small = cells.every(({ cell }) => cell.content.reduce((sum, p) => sum + p.content.reduce((n, run) => n + (run.text?.length ?? 1), 0), 0) < 600);
+    return `#block(width: 100%, above: ${pt(bodyPitch)}, below: ${pt(bodyPitch)}, {\n  set par(justify: false, first-line-indent: 0pt)\n${small ? '  set table.cell(breakable: false)\n' : ''}align(center, table(columns: ${columns}, inset: (x: 4pt, top: 1.5pt, bottom: -1.5pt), stroke: 0.75pt + black, align: left + top,\n${all.join(',\n')}\n))\n})`;
+  }
 
   // --- ornaments from drawings ---
   const textWidth = (margins) => (theme.trim.width_in - margins.inside_in - margins.outside_in) * 72;

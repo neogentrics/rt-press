@@ -3,13 +3,21 @@
 // docs/design/rtbook.md says exactly what is read. The file comes from outside, so everything in it is checked and only what
 // Press knows is taken. A chapter there is a rich-text editor's document; what a printed page has no use for is left out, and
 // said.
+const crypto = require('node:crypto');
 const { openZip } = require('./zip');
+const { flattenPng } = require('../artwork/flatten-png');
+const { imageInfo } = require('../artwork/image-size');
 const { parseDetails } = require('./rtbook-details');
 
 const VERSION = 1;
 const MAX_SECTIONS = 2000;
 const MAX_DEPTH = 8;
 const COVER_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png' };
+const PICTURE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,80}\.(png|jpe?g)$/i;
+const MAX_PICTURES = 500;
+const MAX_PICTURE = 40 * 1024 * 1024;
+const MAX_ROWS = 500;
+const MAX_COLUMNS = 30;
 
 const clean = (text, most = 100000) => String(text ?? '').replace(/[\u0000-\u0008\u000B-\u001F\u007F]/g, '').slice(0, most);
 const line = (text) => clean(text, 1000).replace(/\s+/g, ' ').trim().slice(0, 300);
@@ -56,8 +64,64 @@ function paragraphOf(node, warn, role = null) {
   return { type: 'paragraph', ...(Object.keys(attrs).length ? { attrs } : {}), content };
 }
 
-// The editor's blocks as the book's. `into` takes each one.
-function blocks(nodes, warn, into, depth = 0, quoted = false) {
+// The pictures a book's pages name, read once each from the file. `take` gives the block for one, or null and a warning.
+function pictureReader(zip, warn) {
+  const pictures = {};
+  const made = new Map();
+  const read = (name) => {
+    if (!PICTURE_NAME.test(name) || made.size >= MAX_PICTURES) return null;
+    let data = zip([name]).get(name);
+    if (!data || data.length > MAX_PICTURE) return null;
+    let info = imageInfo(data);
+    if (!info) return null;
+    if (info.alpha) {
+      data = flattenPng(data);
+      info = data && imageInfo(data);
+      if (!info) return null;
+    }
+    const key = crypto.createHash('sha256').update(data).digest('hex').slice(0, 24);
+    const type = info.type === 'png' ? 'image/png' : 'image/jpeg';
+    pictures[key] = { type, data: data.toString('base64') };
+    return { file: key, type, width: info.width, height: info.height };
+  };
+  const take = (node) => {
+    const name = String(node.attrs?.file ?? '');
+    if (!made.has(name)) made.set(name, read(name));
+    const attrs = made.get(name);
+    if (!attrs) {
+      warn('A picture in the book could not be read, so it was left out.');
+      return null;
+    }
+    const alt = line(node.attrs?.alt);
+    return { type: 'picture', attrs: { ...attrs, ...(alt ? { alt } : {}) } };
+  };
+  return { pictures, take };
+}
+
+const span = (value) => (Number.isInteger(value) && value > 1 ? Math.min(value, MAX_COLUMNS) : 1);
+
+function tableOf(node, warn, depth) {
+  const rows = (Array.isArray(node.content) ? node.content : []).filter((row) => row?.type === 'tableRow');
+  if (rows.length > MAX_ROWS) damaged();
+  const content = rows.map((row) => {
+    const cells = (Array.isArray(row.content) ? row.content : []).filter((cell) => cell?.type === 'tableCell' || cell?.type === 'tableHeader');
+    if (cells.length > MAX_COLUMNS) damaged();
+    return {
+      type: 'tableRow',
+      content: cells.map((cell) => {
+        const inside = [];
+        blocks(cell.content, warn, (block) => inside.push(block), depth + 1, true);
+        const [colspan, rowspan] = [span(cell.attrs?.colspan), span(cell.attrs?.rowspan)];
+        const attrs = { ...(colspan > 1 ? { colspan } : {}), ...(rowspan > 1 ? { rowspan } : {}) };
+        return { type: cell.type, ...(Object.keys(attrs).length ? { attrs } : {}), content: inside };
+      }),
+    };
+  }).filter((row) => row.content.length);
+  return content.some((row) => row.content.some((cell) => cell.content.length)) ? { type: 'table', content } : null;
+}
+
+// The editor's blocks as the book's. `into` takes each one. `picture` reads a picture; without it, one can't stand here.
+function blocks(nodes, warn, into, depth = 0, quoted = false, picture = null) {
   if (depth > MAX_DEPTH) damaged();
   for (const node of Array.isArray(nodes) ? nodes : []) {
     switch (node?.type) {
@@ -76,14 +140,25 @@ function blocks(nodes, warn, into, depth = 0, quoted = false) {
         break;
       case 'blockquote': {
         if (quoted) {
-          blocks(node.content, warn, into, depth + 1, true);
+          blocks(node.content, warn, into, depth + 1, true, picture);
           break;
         }
-        const inner = [];
-        blocks(node.content, warn, (block) => inner.push(block), depth + 1, true);
+        let inner = [];
+        // A table or a picture stands between the pieces of the passage around it.
+        const flush = () => {
+          if (inner.length) into(node.attrs?.kind === 'document' ? { type: 'document', content: inner } : { type: 'document', quote: true, content: inner });
+          inner = [];
+        };
+        blocks(node.content, warn, (block) => {
+          if (block.type === 'paragraph') inner.push(block);
+          else {
+            flush();
+            into(block);
+          }
+        }, depth + 1, true, picture);
         // Story Tracker's In-story document style sets attrs.kind to "document" on the blockquote. A blockquote without it is an
         // ordinary quotation, and so is one with any other kind: that is not an error, and it is set in the book's own type.
-        if (inner.length) into(node.attrs?.kind === 'document' ? { type: 'document', content: inner } : { type: 'document', quote: true, content: inner });
+        flush();
         break;
       }
       case 'bulletList':
@@ -98,9 +173,23 @@ function blocks(nodes, warn, into, depth = 0, quoted = false) {
               first = false;
             }
             into(block);
-          }, depth + 1, quoted);
+          }, depth + 1, quoted, picture);
           number += 1;
         }
+        break;
+      }
+      case 'picture':
+      case 'image': {
+        const made = picture?.(node);
+        if (made) into(made);
+        else if (!picture) warn('A picture inside a table was left out.');
+        break;
+      }
+      case 'table': {
+        // A table inside a table's cell has no cells of its own to stand in.
+        const made = picture ? tableOf(node, warn, depth) : null;
+        if (made) into(made);
+        else if (!picture) warn('A table inside a table was left out.');
         break;
       }
       default:
@@ -197,6 +286,7 @@ function readRtBook(file, { year = new Date().getFullYear() } = {}) {
   };
   const details = parseDetails(given.details);
   const seen = new Set();
+  const reader = pictureReader(zip, warn);
   let bundle = isObject(given.bundle) ? given.bundle : null;
   if (bundle && bundle.version !== BUNDLE_VERSION) {
     warn('The file’s layout choices are from a newer version of RT Story Tracker, so they were not used. The book itself is all here.');
@@ -210,7 +300,7 @@ function readRtBook(file, { year = new Date().getFullYear() } = {}) {
     if (section.type === 'part') return { type: 'part', id, title: line(section.title) };
     const content = [];
     if (section.document?.type !== 'doc') damaged();
-    blocks(section.document.content, warn, (block) => content.push(block));
+    blocks(section.document.content, warn, (block) => content.push(block), 0, false, reader.take);
     const made = { id, title: line(section.title), ...(line(section.subtitle) ? { subtitle: line(section.subtitle) } : {}), document: { type: 'doc', content } };
     // A prologue or an epilogue is set like a chapter and takes no chapter number.
     if (bundle && ['prologue', 'epilogue'].includes(section.role)) return { type: 'matter', kind: section.role, placement: section.role === 'prologue' ? 'front' : 'back', ...made };
@@ -235,6 +325,7 @@ function readRtBook(file, { year = new Date().getFullYear() } = {}) {
     language: line(given.language) || details.language || 'en',
     sections: [...matter.front, ...sections, ...matter.back],
     cover,
+    pictures: reader.pictures,
     layout: bundle ? layoutOf(bundle.layout) : null,
     warnings,
   };

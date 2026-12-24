@@ -36,6 +36,17 @@ const kindOf = (section) => (section.type === 'matter' ? section.kind : section.
 const sectionsOf = (book) => book.sections.filter((s) => s.kind !== 'contents');
 
 const plainBlock = (block) => (block.content ?? []).map((n) => (n.type === 'hardBreak' ? '\n' : n.text)).join('');
+const PICTURE_WORD = { en: 'Picture', es: 'Imagen', fr: 'Image', de: 'Bild' };
+const pictureWord = (book) => PICTURE_WORD[String(book.language ?? 'en').slice(0, 2)] ?? PICTURE_WORD.en;
+const cellText = (cell) => cell.content.map(plainBlock).join(' ').replace(/\n/g, ' ');
+const rowsOf = (block) => block.content.map((row) => row.content.map(cellText));
+// Markdown has no cells that span, and takes its first row as the headings.
+function pipeTable(block) {
+  const rows = rowsOf(block).map((row) => row.map((text) => text.replace(/[\\|]/g, '\\$&')));
+  const columns = Math.max(...rows.map((row) => row.length));
+  const line = (row) => `| ${Array.from({ length: columns }, (_, i) => row[i] ?? '').join(' | ')} |`;
+  return [line(rows[0]), line(Array(columns).fill('---')), ...rows.slice(1).map(line)].join('\n');
+}
 
 function markdown({ book }) {
   const bare = (block) => {
@@ -56,8 +67,11 @@ function markdown({ book }) {
       run = [];
     };
     for (const block of contentsOf(section)) {
+      if (block.type === 'table' || block.type === 'picture') {
+        flush();
+        out.push(block.type === 'table' ? pipeTable(block) : `*[${pictureWord(book)}${block.attrs.alt ? `: ${block.attrs.alt}` : ''}]*`);
       // A heading inside a chapter stands a level below the chapter's own.
-      if (block.attrs?.role === 'Subheading') {
+      } else if (block.attrs?.role === 'Subheading') {
         flush();
         out.push(`### ${toText({ type: 'doc', content: [{ type: 'paragraph', content: block.content }] })}`);
       } else run.push(bare(block));
@@ -76,6 +90,11 @@ function plain({ book, sceneBreak }, spoken = null) {
     for (const block of contentsOf(section)) {
       if (block.type === 'horizontalRule') lines.push(spoken ? spoken.scene : sceneBreak);
       else if (block.type === 'document') lines.push(block.content.map(plainBlock).join('\n'));
+      else if (block.type === 'table') lines.push(rowsOf(block).map((row) => row.join(spoken ? ', ' : ' | ')).join('\n'));
+      // A narrator reads what a picture is described as, and passes over one that has no description.
+      else if (block.type === 'picture') {
+        if (block.attrs.alt || !spoken) lines.push(`[${pictureWord(book)}${block.attrs.alt ? `: ${block.attrs.alt}` : ''}]`);
+      }
       else lines.push(plainBlock(block));
     }
     if (lines.length) out.push({ section, text: lines.join('\n\n') });
@@ -103,6 +122,10 @@ function narrationFiles({ book, details = {}, sceneBreak = '* * *' }) {
 }
 
 function html({ book, details, images, sceneBreak }) {
+  const source = (block) => {
+    const picture = images[`pic-${block.attrs.file}`];
+    return picture?.data ? `data:${escape(picture.type)};base64,${picture.data}` : null;
+  };
   const title = details.title || book.title || 'Untitled';
   const body = sectionsOf(book).map((section) => {
     if (section.type === 'art') {
@@ -111,7 +134,7 @@ function html({ book, details, images, sceneBreak }) {
     }
     const level = section.type === 'part' ? 1 : 2;
     const head = [section.title ? `<h${level}>${escape(section.title)}</h${level}>` : '', section.subtitle ? `<p class="subtitle">${escape(section.subtitle)}</p>` : ''];
-    return `<section class="${section.type === 'part' ? 'part' : escape(kindOf(section))}">\n${[...head, blocks(section.document, sceneBreak)].filter(Boolean).join('\n')}\n</section>`;
+    return `<section class="${section.type === 'part' ? 'part' : escape(kindOf(section))}">\n${[...head, blocks(section.document, sceneBreak, source)].filter(Boolean).join('\n')}\n</section>`;
   }).filter(Boolean).join('\n');
   return `<!doctype html>
 <html lang="${escape(book.language || 'en')}">
@@ -167,14 +190,53 @@ const STYLES = [
   style('SceneBreak', 'Scene Break', centred(0, 0)),
 ].join('');
 
-function docx({ book, details, sceneBreak }) {
+// A picture in the Word file, at 300 pixels to the inch and no wider than the page's text (6.5 in). 914400 to the inch.
+function drawing(number, { width, height, alt = '' }) {
+  const across = Math.min(6.5, width / 300);
+  const [cx, cy] = [Math.round(across * 914400), Math.round(((across * height) / width) * 914400)];
+  return `<w:p><w:pPr><w:ind w:firstLine="0"/><w:jc w:val="center"/></w:pPr><w:r><w:drawing><wp:inline><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${number}" name="Picture ${number}" descr="${xml(alt)}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${number}" name="Picture ${number}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rIdP${number}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;
+}
+
+// A table in the Word file. A cell merged downwards is said on each row it covers.
+function wordTable(block, paragraph) {
+  const edge = (name) => `<w:${name} w:val="single" w:sz="4" w:color="000000"/>`;
+  const merged = new Map(); // column -> { rows left, colspan }
+  let columns = 1;
+  const rows = block.content.map((row) => {
+    const cells = [...row.content];
+    const out = [];
+    let x = 0;
+    while (cells.length || merged.has(x)) {
+      const above = merged.get(x);
+      const cell = above ? null : cells.shift();
+      const colspan = above ? above.colspan : cell.attrs?.colspan ?? 1;
+      const rowspan = above ? 1 : cell.attrs?.rowspan ?? 1;
+      const look = `${colspan > 1 ? `<w:gridSpan w:val="${colspan}"/>` : ''}${rowspan > 1 ? '<w:vMerge w:val="restart"/>' : above ? '<w:vMerge/>' : ''}`;
+      const inside = cell?.content.length ? cell.content.map((p) => paragraph(cell.type === 'tableHeader' ? { ...p, content: p.content.map((n) => (n.type === 'text' ? { ...n, marks: [...(n.marks ?? []), { type: 'bold' }] } : n)) } : p, false, true)).join('') : '<w:p/>';
+      out.push(`<w:tc><w:tcPr>${look}</w:tcPr>${inside}</w:tc>`);
+      if (above) {
+        above.left -= 1;
+        if (!above.left) merged.delete(x);
+      } else if (rowspan > 1) merged.set(x, { left: rowspan - 1, colspan });
+      x += colspan;
+    }
+    columns = Math.max(columns, x);
+    return `<w:tr>${out.join('')}</w:tr>`;
+  });
+  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(edge).join('')}</w:tblBorders></w:tblPr><w:tblGrid>${'<w:gridCol/>'.repeat(columns)}</w:tblGrid>${rows.join('')}</w:tbl>`;
+}
+
+function docx({ book, details, images, sceneBreak }) {
   const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
   const out = [];
-  const paragraph = (block, quote) => {
+  const pictures = [];
+  const paragraph = (block, quote, cell = false) => {
     const side = sideOf(block);
     const role = block.attrs?.role;
     const look = quote ? 'Quote' : role === 'Title' ? 'Title' : role === 'Subheading' ? 'Heading3' : null;
-    return line(block.content, { style: look, side });
+    const made = line(block.content, { style: look, side });
+    // Cells are single spaced and not indented.
+    return cell ? made.replace(/^<w:p>(<w:pPr>)?/, (all, has) => `<w:p><w:pPr><w:spacing w:line="240" w:lineRule="auto"/><w:ind w:firstLine="0"/>${has ? '' : '</w:pPr>'}`) : made;
   };
   for (const section of sectionsOf(book)) {
     if (section.type === 'art') continue;
@@ -189,20 +251,28 @@ function docx({ book, details, sceneBreak }) {
     for (const block of contentsOf(section)) {
       if (block.type === 'horizontalRule') out.push(line(words(sceneBreak), { style: 'SceneBreak' }));
       else if (block.type === 'document') out.push(...block.content.map((p) => paragraph(p, true)));
+      else if (block.type === 'table') out.push(wordTable(block, paragraph), line([]));
+      else if (block.type === 'picture') {
+        const picture = images[`pic-${block.attrs.file}`];
+        if (!picture?.data) continue;
+        pictures.push(picture);
+        out.push(drawing(pictures.length, block.attrs));
+      }
       else out.push(paragraph(block, false));
     }
   }
   const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
   const files = {
-    '[Content_Types].xml': `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
+    '[Content_Types].xml': `${head}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`,
     '_rels/.rels': `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`,
     'docProps/core.xml': `${head}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${xml(details.title || book.title || '')}</dc:title><dc:creator>${xml(details.author || '')}</dc:creator></cp:coreProperties>`,
-    'word/_rels/document.xml.rels': `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
+    'word/_rels/document.xml.rels': `${head}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${pictures.map((picture, i) => `<Relationship Id="rIdP${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/${i + 1}.${picture.type === 'image/png' ? 'png' : 'jpg'}"/>`).join('')}</Relationships>`,
     'word/styles.xml': `${head}<w:styles ${W}>${STYLES}</w:styles>`,
     // US Letter with inch margins.
-    'word/document.xml': `${head}<w:document ${W}><w:body>${out.join('')}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`,
+    'word/document.xml': `${head}<w:document ${W} xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"><w:body>${out.join('')}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`,
   };
-  return Buffer.from(zipSync(Object.fromEntries(Object.entries(files).map(([name, text]) => [name, strToU8(text)]))));
+  const media = pictures.map((picture, i) => [`word/media/${i + 1}.${picture.type === 'image/png' ? 'png' : 'jpg'}`, new Uint8Array(Buffer.from(picture.data, 'base64'))]);
+  return Buffer.from(zipSync(Object.fromEntries([...Object.entries(files).map(([name, text]) => [name, strToU8(text)]), ...media])));
 }
 
 /**

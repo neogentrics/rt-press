@@ -65,6 +65,7 @@ function openBookFile(file, { year = new Date().getFullYear(), bytes = null, cha
       fileAuthor: String(read.details.author ?? '').slice(0, 200),
       language: read.language,
       cover: read.cover,
+      pictures: read.pictures,
       layout: read.layout,
       warnings: read.warnings,
       // The book keeps its own name there, so a newer copy is known to be the same book.
@@ -95,7 +96,7 @@ function openBookFile(file, { year = new Date().getFullYear(), bytes = null, cha
   book.source = found.source;
   const problems = validateBook(book);
   if (problems.length) throw new Error(`The book is not valid: ${problems.map((p) => `${p.path} ${p.message}`).join('; ')}`);
-  return { book, details: found.details, language, cover: found.cover, layout: found.layout ?? null, sealed: Boolean(bytes), levels: found.levels ?? null, fileAuthor: found.fileAuthor ?? '', listed: Boolean(found.listed), warnings: found.warnings, quoteIssues: quoteIssues(book.sections), kind };
+  return { book, details: found.details, language, cover: found.cover, pictures: found.pictures ?? {}, layout: found.layout ?? null, sealed: Boolean(bytes), levels: found.levels ?? null, fileAuthor: found.fileAuthor ?? '', listed: Boolean(found.listed), warnings: found.warnings, quoteIssues: quoteIssues(book.sections), kind };
 }
 
 module.exports = { KINDS, openBookFile };

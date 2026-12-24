@@ -13,8 +13,9 @@ A zip with the extension `.rtbook`:
 |---|---|
 | `book.json` | The book, in UTF-8. Required. |
 | `cover.jpg` or `cover.png` | The cover, if the book has one |
+| `picture-1.png`, `picture-2.jpg`, ... | The pictures in chapters, each named by the pages that show it |
 
-Press reads nothing else from it yet. Pictures inside chapters aren't set until 1.2, and Story Tracker's editor has none.
+Press reads nothing else from it.
 
 ## book.json
 
@@ -64,6 +65,8 @@ The editor's saved document (TipTap).
 | `paragraph` | A paragraph. Empty ones are dropped. Centred text stays centred; right-aligned text is set like the rest, with a notice |
 | `heading` | A subheading inside the chapter |
 | `horizontalRule` | A scene break |
+| `picture` (from 2.11.0) | The picture, centred, on lines of its own. See below |
+| `table` (from 2.11.0) | A ruled table. See below |
 | `blockquote` with `attrs.kind` = `"document"` | An in-story document (a letter, a log, a sign): indented, in the document look the theme gives it |
 | `blockquote` with no `attrs.kind`, or any other kind | An ordinary quotation: indented like a document, set upright in the book's own body font. An unknown kind is not an error |
 | `bulletList`, `orderedList` | Each item a line, with its bullet or number |
@@ -72,6 +75,18 @@ The editor's saved document (TipTap).
 | `strike`, `underline`, `highlight`, `textColor` | Left out, with a notice: the inside of the book is set in black |
 | `comment`, `mention` | Left out (Story Tracker's exports already remove them) |
 | Anything else | Left out, with a notice |
+
+### Pictures and tables (2.11.0)
+
+A picture is a block: `{ "type": "picture", "attrs": { "file": "picture-1.png", "alt": "A map of the harbour" } }`. `file` is the
+name of an entry in the zip (letters, digits, `.`, `_` and `-`, ending `.png`, `.jpg` or `.jpeg`, at most 40 MB). One picture
+used twice is one entry. `alt` is optional; it is not printed, but goes into the ebook and the narration script. A PNG with
+see-through parts is laid on white. A picture is printed as wide as the text if it has 300 pixels to the inch there, and
+smaller if it hasn't.
+
+A table is the editor's own: `table` > `tableRow` > `tableHeader` or `tableCell` (`attrs.colspan`, `attrs.rowspan`) >
+paragraphs. Column widths aren't used. Rows of header cells at the top are repeated on each page. A picture or a table inside
+a cell is left out, with a notice.
 
 **What Story Tracker must write (agreed, 12 December 2026).** An *In-story document* style in its editor that sets
 `attrs.kind` to the string `document` on a `blockquote` node. A `blockquote` without `attrs.kind` is a plain quotation. Press
