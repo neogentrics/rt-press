@@ -10,7 +10,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [2.11.0] - 2026-12-24
 
-### What's new for you
+### In short
 - **Tables and pictures from RT Story Tracker** now print, and go into your ebook and your exports.
 
 ### Added

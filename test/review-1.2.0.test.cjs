@@ -36,7 +36,7 @@ test('another book does not inherit the blurb or the cover art of the one before
   const session = Object.create(Session.prototype);
   Object.assign(session, {
     store: { get: (k, d = null) => kept.get(k) ?? d, set: (k, v) => kept.set(k, v) },
-    book: book('a'), settings: {}, details: { title: 'a', subtitle: '', author: '' }, keep: [], artIds: [],
+    book: book('a'), settings: {}, details: { title: 'a', subtitle: '', author: '' }, keep: [], artIds: [], pictureKeys: [],
     cover: { ...coverWrap.withDefaultCover(), blurb: 'about a' }, coverArt: { front: { name: 'a.png' } }, lastCover: { ok: true },
     state: () => ({}), forgetDraft: () => {},
   });
