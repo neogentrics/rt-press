@@ -1013,6 +1013,19 @@ async function exportText(format) {
   }
 }
 
+async function exportAudioCover() {
+  if (!state?.hasBook) return;
+  try {
+    set('step', 'Making the audiobook cover…');
+    const result = await window.rtPress.exportAudioCover();
+    if (result.cancelled) set('step', '');
+    else if (result.error) set('step', result.error);
+    else set('step', [`Saved to ${result.file}`, ...result.notes].join('. '));
+  } catch (error) {
+    set('step', error.message);
+  }
+}
+
 async function exportEbook() {
   if (!state?.hasBook) return;
   try {
@@ -1097,6 +1110,7 @@ const COMMANDS = {
   'export-html': () => exportText('html'),
   'export-txt': () => exportText('txt'),
   'export-narration': () => exportText('narration'),
+  'export-audio-cover': exportAudioCover,
   preferences: () => openPreferences({ run, setLanguage: (code) => translator.setLanguage(code), appearance, version: info.version, restored: (result) => { refresh(result.state); syncStart(); } }),
   'backup-now': async () => {
     try {

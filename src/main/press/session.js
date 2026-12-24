@@ -756,6 +756,18 @@ class Session {
     return { ok: true, file, bytes: made.bytes.length, left: made.left };
   }
 
+  // The square cover an audiobook shop asks for, written as a PNG.
+  async exportAudioCoverTo(file) {
+    if (!this.hasBook) return { error: 'There is no book to save yet. Import some chapters first.' };
+    const made = await coverWrap.buildAudioCover({
+      cover: this.cover, details: this.details, art: this.coverArt, bookCover: this.bookCover(), settings: this.settings,
+      fontFolder: this.fontFolder, computerFontFolders: this.computerFontFolders, resourcesPath: this.resourcesPath, workDir: path.join(this.workDir, 'audio-cover'),
+    });
+    if (!made.ok) return { error: made.messages };
+    fs.copyFileSync(made.picture, file);
+    return { ok: true, file, notes: made.notes };
+  }
+
   // ---- The cover wrap ----
 
   // The page count the cover is set for: the book's, as last built, or where there is no build yet the one the author gave.

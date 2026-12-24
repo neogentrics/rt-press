@@ -57,6 +57,52 @@ function barcodeShapes(code, box, face) {
   ].map((line) => `#${line}`).join('\n');
 }
 
+// The audiobook's cover: a square picture with the title and author on it, lettered as the front of the printed cover is.
+// The page is 10 inches, drawn at 300 to the inch. `art` is a file name in the work folder; `scale` enlarges the printed sizes.
+const SQUARE_IN = 10;
+function generateSquareTypst({ details = {}, design, fonts, fontMap = {}, art = null, scale = 1 }) {
+  const titleFace = family(fonts.coverTitle ?? fonts.title, fontMap);
+  const authorFace = family(fonts.coverAuthor ?? fonts.title, fontMap);
+  const out = [
+    `#set page(width: ${inch(SQUARE_IN)}, height: ${inch(SQUARE_IN)}, margin: 0pt, fill: ${rgb(design.background)})`,
+    `#set text(font: ${family(fonts.body, fontMap)}, lang: "en", fallback: false)`,
+    '#set par(leading: 0.55em, spacing: 0.9em, justify: false)',
+    '#set block(spacing: 0pt)',
+    '#set smartquote(enabled: false)',
+  ];
+  if (art) out.push(at({ x_in: 0, y_in: 0 }, `image(${str(art)}, width: ${inch(SQUARE_IN)}, height: ${inch(SQUARE_IN)}, fit: "cover")`));
+  const safe = { x_in: 0.6, y_in: 0.6, width_in: SQUARE_IN - 1.2, height_in: SQUARE_IN - 1.2 };
+  const outline = design.outline_color ? `, stroke: 0.014em + ${rgb(design.outline_color)}` : '';
+  const lettered = (rect, draw, ink) => {
+    if (design.shadow_color) out.push(at({ x_in: rect.x_in + 0.025, y_in: rect.y_in + 0.025 }, draw(`, fill: ${rgb(design.shadow_color)}`)));
+    out.push(at(rect, draw(`, fill: ${ink}${outline}`)));
+  };
+  const titleRoom = safe.height_in * 0.6;
+  const authorRoom = safe.height_in * 0.16;
+  const authorOn = Boolean(details.author) && design.front_author !== false;
+  const authorTop = design.author_at === 'top';
+  const above = authorOn && authorTop ? authorRoom : 0;
+  const below = authorOn && !authorTop ? authorRoom : 0;
+  const series = [details.seriesWords?.name, details.seriesWords?.number].filter(Boolean).join(', ');
+  const pieces = (fill) => [
+    design.front_title !== false ? `text(font: ${titleFace}, size: ${pt(design.title_pt * scale)}${fill})[#${str(details.title || '')}]` : null,
+    design.front_subtitle !== false && details.subtitle ? `text(font: ${titleFace}, size: ${pt(design.subtitle_pt * scale)}${fill})[#${str(details.subtitle)}]` : null,
+    design.front_series && series ? `text(font: ${titleFace}, size: ${pt(design.subtitle_pt * scale * 0.85)}${fill}, tracking: 0.5pt)[#${str(series)}]` : null,
+  ].filter(Boolean).join('; v(0.5em); ');
+  const side = { top: 'top', middle: 'horizon', bottom: 'bottom' }[design.title_at ?? 'middle'];
+  const top = { top: safe.y_in + above, middle: safe.y_in + Math.max(above, safe.height_in * 0.14), bottom: safe.y_in + safe.height_in - below - titleRoom }[design.title_at ?? 'middle'];
+  if (pieces('')) {
+    lettered({ x_in: safe.x_in, y_in: top }, (fill) => `block(width: ${inch(safe.width_in)}, height: ${inch(titleRoom)}, align(center + ${side}, { ${pieces(fill)} }))`, design.title_color ? rgb(design.title_color) : rgb(design.text));
+    out.push(fit('front-title', safe.width_in, titleRoom, `{ ${pieces('')} }`));
+  }
+  if (authorOn) {
+    const name = (fill) => `text(font: ${authorFace}, size: ${pt(design.author_pt * scale)}${fill}, tracking: 1pt)[#${str(details.author)}]`;
+    lettered({ x_in: safe.x_in, y_in: authorTop ? safe.y_in : safe.y_in + safe.height_in - authorRoom }, (fill) => `block(width: ${inch(safe.width_in)}, height: ${inch(authorRoom)}, align(center + ${authorTop ? 'top' : 'bottom'}, ${name(fill)}))`, design.author_color ? rgb(design.author_color) : rgb(design.text));
+    out.push(fit('front-author', safe.width_in, authorRoom, name('')));
+  }
+  return { source: `${out.join('\n')}\n` };
+}
+
 // Returns { source, fits: the names the document will report on }.
 // Options:
 //   wrap     from shared/cover-wrap.js's wrapFor
@@ -249,4 +295,4 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', headline = '', web
   return { source: `${out.join('\n')}\n` };
 }
 
-module.exports = { FIT_QUESTION, generateCoverTypst, paragraphs };
+module.exports = { FIT_QUESTION, generateCoverTypst, paragraphs, generateSquareTypst };

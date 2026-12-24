@@ -85,6 +85,7 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
             tell('export-html', 'Web Page…', null, { enabled: Boolean(state.hasBook) && !state.building }),
             tell('export-txt', 'Plain Text…', null, { enabled: Boolean(state.hasBook) && !state.building }),
             tell('export-narration', 'Narration Script for an Audiobook…', null, { enabled: Boolean(state.hasBook) && !state.building }),
+            tell('export-audio-cover', 'Audiobook Cover…', null, { enabled: Boolean(state.hasBook) && !state.building }),
           ],
         },
         tell('backup-now', 'Save a Backup Copy', null, { enabled: Boolean(state.hasBook) && !state.atStart && !state.building }),

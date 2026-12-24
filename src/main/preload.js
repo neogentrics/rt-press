@@ -80,6 +80,7 @@ contextBridge.exposeInMainWorld('rtPress', {
   exportPdf: () => call('press:export'),
   exportEbook: () => call('press:export-ebook'),
   exportText: (format) => call('press:export-text', format),
+  exportAudioCover: () => call('press:audio-cover'),
   setCover: (changes) => call('press:cover-set', changes),
   chooseCoverArt: (slot) => call('press:cover-art', slot),
   removeCoverArt: (slot) => call('press:cover-art-remove', slot),

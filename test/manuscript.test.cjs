@@ -63,3 +63,13 @@ test('the Word file holds the headings, the marks and the sides', () => {
 test('a kind of file Press does not write is refused', () => {
   assert.throws(() => make('exe'), /does not write/);
 });
+
+test('the audiobook cover is square, with the title and author on it', () => {
+  const { generateSquareTypst } = require('../src/main/typeset/cover-source');
+  const { DEFAULT_COVER } = require('../src/main/press/cover');
+  const { source } = generateSquareTypst({ details: { title: 'The Lantern', author: 'A. Writer' }, design: DEFAULT_COVER.design, fonts: { title: 'A', body: 'B' }, art: 'art.jpg', scale: 2 });
+  assert.match(source, /width: 10in, height: 10in/);
+  assert.match(source, /image\("art\.jpg"/);
+  assert.match(source, /size: 88pt, fill: rgb\("#000000"\)\)\[#"The Lantern"\]/);
+  assert.match(source, /"A\. Writer"/);
+});

@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, safeStorage, shell, nativeImage } = require('electron');
 const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -767,6 +767,23 @@ function registerBook() {
     const file = await pickSaveCover(saveAs(`${bookFileName()}${kind.suffix}.${kind.extension}`), 'Save the book', [kind.extension]);
     if (!file) return { cancelled: true };
     return session.exportTextTo(file, format);
+  });
+  handleBook('press:audio-cover', async () => {
+    const file = await pickSaveCover(saveAs(`${bookFileName()} - audiobook cover.jpg`), 'Save the audiobook cover', ['jpg', 'png']);
+    if (!file) return { cancelled: true };
+    if (!/\.jpe?g$/i.test(file)) return session.exportAudioCoverTo(file);
+    // The typesetter draws PNG; shops mostly ask for a JPEG.
+    const drawn = path.join(app.getPath('temp'), `rtpress-audio-${process.pid}.png`);
+    const made = await session.exportAudioCoverTo(drawn);
+    if (made.error) return made;
+    try {
+      fs.writeFileSync(file, nativeImage.createFromPath(drawn).toJPEG(92));
+    } catch (error) {
+      return { error: error.message };
+    } finally {
+      fs.rmSync(drawn, { force: true });
+    }
+    return { ...made, file };
   });
   handle('press:editions', () => (session?.book ? session.editions() : null));
   handleBook('press:editions-set', (changes) => session.setEditions(changes ?? {}));
