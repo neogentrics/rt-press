@@ -424,12 +424,20 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   const roleCode = new Map();
   const roleOf = (name) => {
     if (!name) return null;
-    if (!roleCode.has(name)) roleCode.set(name, roleLook(theme, name, fonts, fontMap));
+    if (!roleCode.has(name)) {
+      // "Name@right" is the look `Name` set to that side, with no indent.
+      const [base, side] = name.split('@');
+      const turned = side ? { ...theme, roles: { aligned: { ...lookSpec(theme, base), align: side, first_line_indent_in: 0 } } } : theme;
+      roleCode.set(name, roleLook(turned, side ? 'aligned' : name, fonts, fontMap));
+    }
     return roleCode.get(name);
   };
-  const roleFont = (name) => ({ job: lookSpec(theme, name)?.font ?? 'body', italic: lookSpec(theme, name)?.italic ?? false });
+  const roleFont = (name) => ({ job: lookSpec(theme, name.split('@')[0])?.font ?? 'body', italic: lookSpec(theme, name.split('@')[0])?.italic ?? false });
+  // Centred and right are set here. Left and justified are how the book sets its text anyway.
+  const sideOf = (node) => (['center', 'right'].includes(node.attrs?.textAlign) ? node.attrs.textAlign : null);
   // The role a paragraph is set by: its own, or the look its kind of page gives plain paragraphs.
-  const roleName = (node, section) => node.attrs?.role ?? (section.type === 'matter' && theme.matterLooks?.[section.kind] ? `matter:${section.kind}` : section.type === 'part' && theme.roles?.PartText ? 'PartText' : null);
+  const ownRole = (node, section) => node.attrs?.role ?? (section.type === 'matter' && theme.matterLooks?.[section.kind] ? `matter:${section.kind}` : section.type === 'part' && theme.roles?.PartText ? 'PartText' : null);
+  const roleName = (node, section) => (sideOf(node) ? `${ownRole(node, section) ?? 'Centred'}@${sideOf(node)}` : ownRole(node, section));
   // Whether the book has a contents page, which lists the titles in the body font.
   const hasContents = book.sections.some((x) => x.kind === 'contents');
   // --- paragraphs ---
@@ -526,7 +534,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
         // An ordinary quotation (a blockquote that is not an in-story document) is set in the book's own type, not the document's italic.
         const italic = block.quote ? false : theme.document.italic;
         for (const p of block.content) usesRuns('body', p.content, section.title || section.id, { italic });
-        const inner = block.content.map((p) => `par(${inlineParagraph(p)})`).join('\n');
+        const inner = block.content.map((p) => (sideOf(p) ? `align(${sideOf(p)}, par(justify: false, ${inlineParagraph(p)}))` : `par(${inlineParagraph(p)})`)).join('\n');
         // A document's lines are on the pitch already, so it keeps to the grid when the space around it makes whole lines.
         let [above, below] = [theme.document.space_before_pt, theme.document.space_after_pt];
         if (theme.opener.wholeLines && above + below > 0) {

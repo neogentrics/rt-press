@@ -49,9 +49,11 @@ function paragraphOf(node, warn, role = null) {
   const content = inline(node.content, warn);
   if (!hasText(content)) return null;
   const align = node.attrs?.textAlign;
-  if (align === 'right') warn('Words set to the right are set like the rest.');
+  // A centred paragraph has had its look since 1.0. Right, and a centred heading, are kept as the editor saved them.
   const look = role ?? (align === 'center' ? 'Centred' : null);
-  return { type: 'paragraph', ...(look ? { attrs: { role: look } } : {}), content };
+  const side = align === 'right' || (align === 'center' && role) ? align : null;
+  const attrs = { ...(look ? { role: look } : {}), ...(side ? { textAlign: side } : {}) };
+  return { type: 'paragraph', ...(Object.keys(attrs).length ? { attrs } : {}), content };
 }
 
 // The editor's blocks as the book's. `into` takes each one.

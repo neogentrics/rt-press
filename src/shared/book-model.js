@@ -74,6 +74,7 @@ function validateParagraph(node, path, problems) {
     return;
   }
   if (node.attrs?.role !== undefined && typeof node.attrs.role !== 'string') problems.push({ path, message: 'a role is a name' });
+  if (node.attrs?.textAlign !== undefined && !['left', 'center', 'right', 'justify'].includes(node.attrs.textAlign)) problems.push({ path, message: 'words are set left, centred, right or justified' });
   (node.content ?? []).forEach((child, i) => validateInline(child, `${path}.content[${i}]`, problems));
 }
 

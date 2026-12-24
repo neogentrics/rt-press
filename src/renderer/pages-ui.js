@@ -1,6 +1,8 @@
 // The book's pages in their order: add one, change its words, move it, take it out. A change takes effect at once. The words
 // are edited as plain text (see shared/page-text.js).
 import { h, openDialog, toast } from './dom.js';
+import { icon } from './icons.js';
+import { alignText, alignmentAt } from '../main/core/align/align.js';
 
 export const KIND_NAMES = {
   'title-page': 'Title page', copyright: 'Copyright', dedication: 'Dedication', acknowledgements: 'Acknowledgements', contents: 'Contents', introduction: 'Introduction', note: 'Note to the reader', prologue: 'Prologue', part: 'Part', chapter: 'Chapter', art: 'Picture page', epilogue: 'Epilogue', appendix: 'Appendix', preview: 'Preview of the next book', 'also-by': 'Also by', 'stay-connected': 'Stay connected', other: 'Another page',
@@ -135,6 +137,7 @@ export function openEditor(page, save, replacePicture = null) {
   const hasText = page.text !== null && !page.generated;
   const text = hasText ? h('textarea', { id: 'edit-text', rows: '18', spellcheck: 'true', translate: 'no' }) : null;
   if (text) text.value = page.text;
+  const tools = text ? paragraphTools(text) : null;
   // Ctrl+B and Ctrl+I (Cmd on a Mac) put the stars round the words, or take them off again.
   text?.addEventListener('keydown', (event) => {
     const key = event.key.toLowerCase();
@@ -168,6 +171,7 @@ export function openEditor(page, save, replacePicture = null) {
       side ? h('label', null, 'The page is', side) : null,
       picture ? h('p', { class: 'hint' }, 'To the edge of the page needs Bleed on, and a picture with 300 pixels to the inch or more at that size. A picture on a left-hand page that would otherwise be blank fills it.') : null,
       subtitle ? h('label', null, 'Subtitle', subtitle) : null,
+      tools,
       text ? h('label', null, 'Text', text) : null,
       text ? h('p', { class: 'hint' }, 'A blank line ends a paragraph. *Italic* and **bold** go between stars. A line with only * * * is a scene break. A line that starts with > belongs to a letter, a log or a sign, and one that starts with ## is a heading. End a line with \\ to keep the line break.') : null,
       folio ? h('label', { class: 'check' }, folio, 'Page numbers on this page') : null,
@@ -218,6 +222,41 @@ export function openEditor(page, save, replacePicture = null) {
 }
 
 // Stars round the selection, or round the word the cursor is in: two for bold, one for italic. The box's own undo takes it back.
+// Bold, italic and how a paragraph is set, as buttons over the words. The one that applies where the cursor is stays pressed.
+const SIDES = [['left', 'alignLeft', 'Align left'], ['center', 'alignCenter', 'Centre'], ['right', 'alignRight', 'Align right'], ['justify', 'alignJustify', 'Justify']];
+
+function paragraphTools(box) {
+  const sides = SIDES.map(([how, drawing, name]) => {
+    const button = h('button', { type: 'button', class: 'tool', id: `align-${how}`, title: name, 'aria-label': name, 'aria-pressed': 'false' }, icon(drawing));
+    button.addEventListener('click', () => {
+      const edit = alignText(box.value, box.selectionStart, box.selectionEnd, how);
+      box.focus();
+      if (edit) {
+        box.setSelectionRange(edit.from, edit.to);
+        box.ownerDocument.execCommand(edit.insert ? 'insertText' : 'delete', false, edit.insert);
+        box.setSelectionRange(edit.selFrom, edit.selTo);
+      }
+      show();
+    });
+    return button;
+  });
+  const show = () => {
+    const at = alignmentAt(box.value, box.selectionStart);
+    SIDES.forEach(([how], i) => sides[i].setAttribute('aria-pressed', String(how === at)));
+  };
+  for (const event of ['input', 'click', 'keyup', 'select', 'focus']) box.addEventListener(event, show);
+  const marks = [[2, 'B', 'Bold (Ctrl+B)', 'edit-bold'], [1, 'I', 'Italic (Ctrl+I)', 'edit-italic']].map(([stars, letter, name, id]) => {
+    const button = h('button', { type: 'button', class: 'tool', id, title: name, 'aria-label': name }, h('span', { translate: 'no' }, letter));
+    button.addEventListener('click', () => {
+      box.focus();
+      starred(box, stars);
+    });
+    return button;
+  });
+  show();
+  return h('div', { class: 'editor-tools', role: 'toolbar', 'aria-label': 'Text and paragraph' }, ...marks, h('span', { class: 'gap' }), ...sides);
+}
+
 function starred(box, stars) {
   const value = box.value;
   let [from, to] = [box.selectionStart, box.selectionEnd];

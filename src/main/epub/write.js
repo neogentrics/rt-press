@@ -26,7 +26,9 @@ function paragraph(node) {
   const role = node.attrs?.role;
   if (role === 'TitleRule') return '<hr class="title-rule"/>';
   if (role === 'TitleFoot') return '';
-  return `<p${role ? ` class="${className(role)}"` : ''}>${inline(node.content)}</p>`;
+  const side = ['center', 'right', 'justify'].includes(node.attrs?.textAlign) ? `align-${node.attrs.textAlign}` : '';
+  const names = [role ? className(role) : '', side].filter(Boolean).join(' ');
+  return `<p${names ? ` class="${names}"` : ''}>${inline(node.content)}</p>`;
 }
 
 function blocks(document, sceneBreak) {
@@ -59,6 +61,9 @@ hr.title-rule { width: 30%; margin: 2em auto; border: 0; border-top: 1px solid c
 .role-title { text-align: center; text-indent: 0; font-size: 1.8em; margin: 3em 0 0.6em; }
 .role-subtitle { text-align: center; text-indent: 0; font-size: 1.2em; font-style: italic; margin: 0 0 1.5em; }
 .role-author { text-align: center; text-indent: 0; font-size: 1.2em; margin: 2em 0 0; }
+p.align-center { text-align: center; text-indent: 0; }
+p.align-right { text-align: right; text-indent: 0; }
+p.align-justify { text-align: justify; }
 .kind-title-page p, .kind-dedication p, .kind-copyright p, .kind-also-by p, .kind-stay-connected p { text-indent: 0; }
 .kind-dedication p { text-align: center; font-style: italic; }
 .kind-dedication { margin-top: 3em; }

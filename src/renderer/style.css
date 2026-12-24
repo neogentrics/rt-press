@@ -1653,3 +1653,11 @@ dialog.find {
 .thumb .t-gap { flex: 1; background: none; }
 .thumb .t-dots { flex: 1; height: 0; border-bottom: 2px dotted; background: none; }
 .thumb .t-mark { width: 5px; height: 5px; transform: rotate(45deg); }
+
+/* The buttons over a page's words. */
+.editor-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.editor-tools .gap { width: 10px; }
+.editor-tools .tool { display: inline-flex; align-items: center; justify-content: center; min-width: 34px; height: 32px; padding: 0 8px; font-weight: 700; }
+.editor-tools #edit-italic { font-style: italic; }
+.editor-tools .tool[aria-pressed='true'] { outline: 2px solid currentColor; outline-offset: -3px; }
+.editor-tools .tool .icon { width: 18px; height: 18px; }

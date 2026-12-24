@@ -79,6 +79,16 @@ function paragraph(lines, warn, role = null) {
   return some ? { type: 'paragraph', ...(role ? { attrs: { role } } : {}), content: split } : null;
 }
 
+// The suite's saved form of alignment: a wrapper's two lines round the blocks it sets.
+const WRAP_OPEN = /^ {0,3}<div\s+align=["']?(left|center|right|justify)["']?[^>]*>\s*$/i;
+const WRAP_CLOSE = /^ {0,3}<\/div>\s*$/i;
+
+function setTo(block, textAlign) {
+  if (block.type === 'paragraph') return { ...block, attrs: { ...block.attrs, textAlign } };
+  if (block.type === 'document') return { ...block, content: block.content.map((p) => setTo(p, textAlign)) };
+  return block;
+}
+
 // Blocks of Markdown (without headings, which the caller takes) as the book's blocks.
 function readBlocks(lines, warn) {
   const blocks = [];
@@ -92,6 +102,17 @@ function readBlocks(lines, warn) {
     if (!line.trim()) {
       i += 1;
       continue;
+    }
+    const wrap = WRAP_OPEN.exec(line);
+    if (wrap) {
+      const end = lines.findIndex((l, k) => k > i && WRAP_CLOSE.test(l));
+      if (end > i) {
+        const side = wrap[1].toLowerCase();
+        const inner = readBlocks(lines.slice(i + 1, end), warn);
+        blocks.push(...(side === 'left' ? inner : inner.map((block) => setTo(block, side))));
+        i = end + 1;
+        continue;
+      }
     }
     const fence = FENCE.exec(line);
     if (fence) {
@@ -143,7 +164,7 @@ function readBlocks(lines, warn) {
       continue;
     }
     const group = [line];
-    for (i += 1; i < lines.length && lines[i].trim() && !RULE.test(lines[i]) && !HEADING.test(lines[i]) && !FENCE.test(lines[i]) && !/^ {0,3}>/.test(lines[i]) && !LIST.test(lines[i]); i += 1) group.push(lines[i]);
+    for (i += 1; i < lines.length && lines[i].trim() && !RULE.test(lines[i]) && !HEADING.test(lines[i]) && !FENCE.test(lines[i]) && !/^ {0,3}>/.test(lines[i]) && !LIST.test(lines[i]) && !WRAP_OPEN.test(lines[i]) && !WRAP_CLOSE.test(lines[i]); i += 1) group.push(lines[i]);
     const made = paragraph(group, warn);
     if (made) blocks.push(made);
   }

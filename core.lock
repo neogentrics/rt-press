@@ -1,7 +1,7 @@
 {
   "source": "neogentrics/recon-core",
-  "tag": "v0.10.0",
-  "commit": "542463205b3aaf0e142a6385b412d094bf1375bb",
+  "tag": "v0.11.0",
+  "commit": "c0000bea71cfe39bec412a8ee13383320c71f8a2",
   "into": "src/main/core",
   "pieces": {
     "update-notice": {
@@ -45,7 +45,13 @@
       "files": {
         "notes.js": "d9a47a6fb45b4e80baa0c66117e036758762e560a43baa28077e823a1897025c"
       }
+    },
+    "align": {
+      "dependencies": {},
+      "files": {
+        "align.js": "f6c6dca79acb36fe896ff5e92fde08551f4223f079aa6d6833ecdf32d0bf2d83"
+      }
     }
   },
-  "hash": "e93c2e5fe3f0d7139110d3bfcd7e6aa22481f384d778b240757399d79bfa9d2d"
+  "hash": "21467b4cd64b951172060cc36315abe971ac08cfa9e449c15d90ef78b558fa4b"
 }

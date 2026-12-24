@@ -8,14 +8,17 @@
 //   ## text          a heading inside the page
 //   {.Name} text     a paragraph with a look of its own, such as a closing line
 //   \*               a star (or any mark) that is only itself
+//   <div align="center"> … </div>   the paragraphs between are centred (or right, or justify): the suite's saved form
 // Writing a document out and reading it back gives the same document, so saving a page that wasn't changed changes nothing.
 // (A space at the edge of italic or bold words is the one thing not kept inside them: there is nothing there to slant.)
 
 const SCENE = /^\s*(?:\*\s*\*\s*\*|\*{3,}|-{3,}|_{3,})\s*$/u;
 const ROLE = /^\{\.([^}\n]{1,60})\}[ \t]?/u;
 const SUBHEADING = /^##[ \t]+/u;
-const ESCAPABLE = /[\\`*_{}[\]()#+\-.!>~|"']/u;
+const ESCAPABLE = /[\\`*_{}[\]()#+\-.!<>~|"']/u;
 const BREAK = '\u0000';
+const WRAP_OPEN = /^\s*<div\s+align=["']?(left|center|right|justify)["']?\s*>\s*$/iu;
+const WRAP_CLOSE = /^\s*<\/div>\s*$/iu;
 const ITEM = /^\s*(?:[-\u2013\u2022]|\*(?!\*)|\d{1,3}[.)])[ \t]+\S/u;
 const NBSP = '\u00a0';
 
@@ -34,6 +37,36 @@ function atItems(lines) {
     else out.at(-1).push(line);
   }
   return out;
+}
+
+// What stands between a wrapper's two lines is set that way. `make` turns a run of lines into blocks. Left is how a page is
+// set anyway, so it is not kept on the paragraph.
+function byAlignment(lines, make) {
+  const out = [];
+  let align = null;
+  let run = [];
+  const flush = () => {
+    for (const block of make(run)) out.push(align && align !== 'left' ? alignedBlock(block, align) : block);
+    run = [];
+  };
+  for (const line of lines) {
+    const open = WRAP_OPEN.exec(line);
+    if (open) {
+      flush();
+      align = open[1].toLowerCase();
+    } else if (align && WRAP_CLOSE.test(line)) {
+      flush();
+      align = null;
+    } else run.push(line);
+  }
+  flush();
+  return out;
+}
+
+function alignedBlock(block, textAlign) {
+  if (block.type === 'paragraph') return { ...block, attrs: { ...block.attrs, textAlign } };
+  if (block.type === 'document') return { ...block, content: block.content.map((p) => alignedBlock(p, textAlign)) };
+  return block;
 }
 
 // ---- reading ----
@@ -142,9 +175,9 @@ function groups(lines, ends) {
   return out.filter((group) => group.length);
 }
 
-function fromText(text) {
+// The blocks of a run of lines that no wrapper line divides.
+function blocksOf(lines) {
   const content = [];
-  const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n');
   for (const group of groups(lines, (line) => !line.trim())) {
     // A scene break and a quoted passage end a paragraph without a blank line too.
     let run = [];
@@ -152,7 +185,8 @@ function fromText(text) {
     const flush = () => {
       if (!run.length) return;
       if (kind === 'document') {
-        const inner = groups(run.map((line) => line.replace(/^\s*>[ \t]?/u, '')), (line) => !line.trim()).flatMap(atItems).map((part) => paragraphFrom(part)).filter((p) => p.content.length);
+        const quoted = run.map((line) => line.replace(/^\s*>[ \t]?/u, ''));
+        const inner = byAlignment(quoted, (part) => groups(part, (line) => !line.trim()).flatMap(atItems).map((piece) => paragraphFrom(piece)).filter((p) => p.content.length));
         if (inner.length) content.push({ type: 'document', content: inner });
       } else {
         for (const paragraph of atItems(run).map((part) => paragraphFrom(part))) if (paragraph.content.length) content.push(paragraph);
@@ -173,7 +207,12 @@ function fromText(text) {
     }
     flush();
   }
-  return { type: 'doc', content };
+  return content;
+}
+
+function fromText(text) {
+  const lines = String(text ?? '').replace(/\r\n?/g, '\n').split('\n');
+  return { type: 'doc', content: byAlignment(lines, blocksOf) };
 }
 
 // ---- writing ----
@@ -218,18 +257,44 @@ function inlineText(nodes = []) {
 function paragraphText(node) {
   let text = inlineText(node.content);
   // What would be read as something else at the start of a paragraph is marked as only itself.
-  if (/^(?:>|\{\.)/u.test(text) || SUBHEADING.test(text) || SCENE.test(text) || /^[-_]{3,}/u.test(text)) text = `\\${text}`;
+  if (/^(?:>|\{\.|<\/?div)/iu.test(text) || SUBHEADING.test(text) || SCENE.test(text) || /^[-_]{3,}/u.test(text)) text = `\\${text}`;
   if (node.attrs?.role === 'Subheading') return `## ${text}`;
   if (node.attrs?.role) return `{.${node.attrs.role}} ${text}`;
   return `${/^\u00a0*/u.exec(node.content?.[0]?.text ?? '')[0]}${text}`;
 }
 
+// The alignment a block is written with: a quoted passage has one only when all of it is set the same way.
+function alignOf(block) {
+  if (block.type === 'paragraph') return block.attrs?.textAlign && block.attrs.textAlign !== 'left' ? block.attrs.textAlign : null;
+  if (block.type !== 'document') return null;
+  const first = alignOf(block.content[0]);
+  return block.content.every((p) => alignOf(p) === first) ? first : null;
+}
+
+// Blocks as text, those set the same way standing inside one wrapper. `text` writes one block, told which wrapper it is in.
+function wrapped(blocks, text, between) {
+  const runs = [];
+  for (const block of blocks) {
+    const align = alignOf(block);
+    if (runs.length && runs.at(-1).align === align) runs.at(-1).blocks.push(block);
+    else runs.push({ align, blocks: [block] });
+  }
+  return runs.map(({ align, blocks: run }) => {
+    const inner = run.map((block) => text(block, align)).join(between);
+    return align ? [`<div align="${align}">`, inner, '</div>'].join(between) : inner;
+  }).join(between);
+}
+
+const quoteLines = (text) => text.split('\n').map((line) => (line ? `> ${line}` : '>')).join('\n');
+
 function toText(document) {
-  return (document?.content ?? []).map((block) => {
+  return wrapped(document?.content ?? [], (block, around) => {
     if (block.type === 'horizontalRule') return '* * *';
-    if (block.type === 'document') return block.content.map((p) => paragraphText(p).split('\n').map((line) => `> ${line}`).join('\n')).join('\n>\n');
-    return paragraphText(block);
-  }).join('\n\n');
+    if (block.type !== 'document') return paragraphText(block);
+    // Inside a wrapper of the whole passage, its paragraphs need none of their own.
+    if (around) return block.content.map((p) => quoteLines(paragraphText(p))).join('\n>\n');
+    return quoteLines(wrapped(block.content, (p) => paragraphText(p), '\n\n'));
+  }, '\n\n');
 }
 
 module.exports = { fromText, parseInline, toText };
