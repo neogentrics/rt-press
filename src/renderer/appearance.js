@@ -134,40 +134,53 @@ export function createAppearance({ changed, customize }) {
     return box;
   }
 
-  // Preferences → Appearance. With the suite's themes it is the same picker; without them, Follow System and what the system has.
-  function section() {
-    const box = h('section', { id: 'prefs-appearance' });
-    let mounted = null;
+  // Preferences → Appearance, in the suite's shared window: what its picker is given, and what Press puts under it. Without the
+  // suite's lists (a copy with no themes) the picker has nothing to show, and Follow System with what the system has stands there.
+  function forPreferences() {
+    const full = shared();
+    const choice = () => (full ? { theme: chosenTheme(), look: info.settings.surface, crystal: info.settings.crystal, font: info.settings.font } : { theme: 'system' });
+    let host = null;
     const draw = () => {
-      if (shared()) {
-        if (mounted) { mounted.update(); const safe = box.querySelector('#pref-colorsafe'); if (safe) safe.checked = info.settings.colorSafe; return; }
-        const host = h('div', { class: 'pref-picker' });
-        const safe = info.colorSafe ? h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'pref-colorsafe', checked: info.settings.colorSafe, onchange: (event) => choose({ colorSafe: event.target.checked }) }), 'Colour-safe colours') : null;
-        const own = h('button', { type: 'button', class: 'link', id: 'prefs-customize', onclick: () => customize() }, 'Customize Theme…');
-        box.replaceChildren(h('h3', null, 'Appearance'), host, h('div', { class: 'prefs-own' }, safe, own));
-        mounted = pickerInto(host);
+      if (!host) return;
+      if (full) {
+        const safe = host.querySelector('#pref-colorsafe');
+        if (safe) safe.checked = info.settings.colorSafe;
         return;
       }
-      mounted = null;
       const option = (t) => h('option', { value: t.id }, t.label);
       const theme = h('select', { id: 'pref-theme', onchange: (event) => choose({ theme: event.target.value }) }, h('option', { value: 'system' }, 'Follow System'), info.themes.map(option));
       theme.value = chosenTheme();
-      const rows = [h('h3', null, 'Appearance'), h('label', null, 'Theme', theme)];
+      const rows = [h('label', null, 'Theme', theme)];
       if (info.state === 'absent') rows.push(h('p', { class: 'hint', id: 'themes-state' }, 'Paper and Night are your system’s own light and dark colours. The suite’s other themes and looks come in a later version.'));
       if (info.state === 'refused') rows.push(h('p', { class: 'problem', id: 'themes-state' }, h('span', null, 'The suite’s themes weren’t loaded.'), ' ', h('span', null, info.reason)));
-      const focused = box.contains(document.activeElement) ? document.activeElement.id : null;
-      box.replaceChildren(...rows);
-      if (focused) box.querySelector(`#${focused}`)?.focus();
+      const focused = host.contains(document.activeElement) ? document.activeElement.id : null;
+      host.replaceChildren(...rows);
+      if (focused) host.querySelector(`#${focused}`)?.focus();
     };
-    views.add(draw);
-    draw();
-    // The section goes when its window is closed.
-    return { element: box, close: () => views.delete(draw) };
+    const more = (box) => {
+      host = box;
+      box.closest('section').id = 'prefs-appearance';
+      if (!full) {
+        draw();
+        return;
+      }
+      const safe = info.colorSafe ? h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'pref-colorsafe', checked: info.settings.colorSafe, onchange: (event) => choose({ colorSafe: event.target.checked }) }), 'Colour-safe colours') : null;
+      const own = h('button', { type: 'button', class: 'link', id: 'prefs-customize', onclick: () => customize() }, 'Customize Theme…');
+      box.append(h('div', { class: 'prefs-own' }, safe, own));
+    };
+    const options = full
+      ? {
+        themes: info.lists.themes, looks: info.lists.looks, fonts: info.lists.fonts, userFonts: info.hasFonts ? fontsOf() : null,
+        sections: info.hasFonts ? ['colours', 'looks', 'fonts'] : ['colours', 'looks'], auto: { id: 'system', label: 'Auto' },
+        onChange: (next) => choose({ theme: next.theme, surface: next.look, crystal: next.crystal, font: next.font }),
+      }
+      : { themes: { themes: [{ id: 'system', aliases: [] }] }, looks: { looks: [{ id: 'solid' }] }, sections: [] };
+    return { options: { ...options, choice: choice(), more }, choice, draw };
   }
 
   return {
     popover,
-    section,
+    forPreferences,
     update,
     apply,
     choose,

@@ -413,11 +413,11 @@ async function settingsWindow() {
   try {
     const { window, errors } = await opened(app);
     if (await window.isVisible('#tour-not-now')) await window.click('#tour-not-now');
-    const IDS = ['general', 'appearance', 'new-books', 'import', 'export', 'proofing', 'files', 'updates', 'link', 'privacy', 'about'];
-    const shown = () => window.evaluate(() => [...document.querySelectorAll('#preferences .prefs-pane')].filter((p) => getComputedStyle(p).visibility !== 'hidden').map((p) => p.id));
+    const IDS = ['general', 'appearance', 'new-books', 'import', 'export', 'proofing', 'privacy', 'about', 'files', 'link', 'updates'];
+    const shown = () => window.evaluate(() => [...document.querySelectorAll('#preferences .rt-prefs-pane > section')].filter((s) => !s.hidden).map((s) => s.id || s.querySelector('[id^="prefs-"]').id));
     await command(window, 'preferences');
     await visible(window, '#preferences[open]');
-    assert.deepEqual(await window.locator('#preferences [role=tab]').allTextContents(), ['General', 'Appearance', 'New books', 'Import', 'Export', 'Proofing', 'Files', 'Updates', 'Recon Towers apps', 'Privacy', 'About']);
+    assert.deepEqual(await window.locator('#preferences .rt-prefs-nav button').allTextContents(), ['General', 'Appearance', 'New books', 'Import', 'Export', 'Proofing', 'Privacy', 'About', 'Backups', 'Linked Apps', 'Updates']);
     assert.deepEqual(await shown(), ['prefs-general'], 'it opens on General');
     // Moving between sections never changes the size of the window.
     const size = () => window.evaluate(() => { const r = document.getElementById('preferences').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
@@ -425,19 +425,16 @@ async function settingsWindow() {
     for (const id of IDS) {
       await window.click(`#prefs-tab-${id}`);
       assert.deepEqual(await shown(), [`prefs-${id}`]);
-      assert.equal(await window.getAttribute(`#prefs-tab-${id}`, 'aria-selected'), 'true');
+      assert.equal(await window.getAttribute(`#prefs-tab-${id}`, 'aria-current'), 'true');
       assert.deepEqual(await size(), first, `${id}: the window keeps its size`);
     }
-    // Arrow keys move through the list, as in any list of tabs, and Home and End go to the ends.
-    await window.focus('#prefs-tab-general');
+    // The list is gone through with Tab, and Enter chooses.
     await window.click('#prefs-tab-general');
-    await window.keyboard.press('ArrowDown');
-    assert.deepEqual(await shown(), ['prefs-appearance']);
+    await window.focus('#prefs-tab-general');
+    await window.keyboard.press('Tab');
     assert.equal(await window.evaluate(() => document.activeElement.id), 'prefs-tab-appearance');
-    await window.keyboard.press('End');
-    assert.deepEqual(await shown(), ['prefs-about']);
-    await window.keyboard.press('ArrowDown');
-    assert.deepEqual(await shown(), ['prefs-general'], 'and round again');
+    await window.keyboard.press('Enter');
+    assert.deepEqual(await shown(), ['prefs-appearance']);
     // What the sections hold is still reached by Tab, and only the chosen section's controls are.
     await window.click('#prefs-tab-updates');
     assert.equal(await window.locator('#pref-updates').isVisible(), true);
@@ -449,7 +446,7 @@ async function settingsWindow() {
       await new Promise((resolve) => setTimeout(resolve, 200));
       const fit = await window.evaluate(() => {
         const box = document.getElementById('preferences').getBoundingClientRect();
-        const foot = document.querySelector('#preferences .prefs-foot').getBoundingClientRect();
+        const foot = document.querySelector('#preferences .rt-prefs-foot').getBoundingClientRect();
         return { top: box.top, bottom: box.bottom, left: box.left, right: box.right, footBottom: foot.bottom, w: innerWidth, h: innerHeight };
       });
       assert.ok(fit.top >= 0 && fit.bottom <= fit.h && fit.left >= 0 && fit.right <= fit.w, `${width}x${height}: inside the window ${JSON.stringify(fit)}`);

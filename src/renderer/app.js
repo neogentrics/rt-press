@@ -1133,7 +1133,7 @@ const COMMANDS = {
   'backup-now': async () => {
     try {
       await window.rtPress.backupNow();
-      toast('A backup copy was saved. You’ll find it in Preferences, under Files.');
+      toast('A backup copy was saved. You’ll find it in Preferences, under Backups.');
     } catch (error) {
       toast(error.message);
     }

@@ -369,7 +369,7 @@ function listRecents(everyBook = false) {
 
 // Puts another book's project in the window's hands. Everything in Press is saved as it is made, so the one being left loses
 // nothing. A project that was made and never given anything is taken away again.
-// A copy of the open book, in Preferences under Files. `always` is for when the person asks; otherwise one is made only when
+// A copy of the open book, in Preferences under Backups. `always` is for when the person asks; otherwise one is made only when
 // Preferences says so and the book has changed since the last, and a copy that can't be made doesn't stop what was going on.
 function backUp({ always = false } = {}) {
   if (ownBook || !session?.book) {

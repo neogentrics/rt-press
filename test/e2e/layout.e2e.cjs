@@ -140,16 +140,17 @@ async function preferences(window, size, { alone = false } = {}) {
   assert.deepEqual(await sideways(window, alone ? '#preferences' : null), [], where);
   const found = await window.evaluate(() => {
     const dialog = document.getElementById('preferences');
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
     const box = dialog.getBoundingClientRect();
-    const foot = dialog.querySelector('.prefs-foot').getBoundingClientRect();
-    const head = dialog.querySelector('.prefs-head').getBoundingClientRect();
-    return { width: box.width, wanted: Math.min(56 * rem, innerWidth - 2 * rem), inside: box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth, headTop: head.top, footBottom: foot.bottom, h: innerHeight };
+    const foot = dialog.querySelector('.rt-prefs-foot').getBoundingClientRect();
+    const head = dialog.querySelector('.rt-prefs-head').getBoundingClientRect();
+    return { width: box.width, wanted: Math.min(1010, innerWidth - 32), inside: box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth, headTop: head.top, footBottom: foot.bottom, h: innerHeight };
   });
   assert.ok(Math.abs(found.width - found.wanted) <= 2, `${where}: as wide as the window allows: ${JSON.stringify(found)}`);
   assert.ok(found.inside && found.footBottom <= found.h && found.headTop >= 0, `${where}: inside the window, with Done in sight: ${JSON.stringify(found)}`);
   for (const [tab, controls] of Object.entries(PREFS)) {
-    await window.click(`#prefs-tab-${tab}`);
+    // In a narrow window the list of sections is a menu.
+    if (await window.isVisible(`#prefs-tab-${tab}`)) await window.click(`#prefs-tab-${tab}`);
+    else await window.selectOption('#preferences .rt-prefs-pick', await window.getAttribute(`#prefs-tab-${tab}`, 'data-section'));
     await settle();
     // Every control of the section can be reached (scrolled to, where the section scrolls) and is in sight once it is.
     for (const id of controls) {
@@ -161,10 +162,15 @@ async function preferences(window, size, { alone = false } = {}) {
     assert.deepEqual(contrast.failures, [], `${where}, ${tab}: meets WCAG AA`);
   }
   // The keyboard reaches the tabs, the section's controls and Done, and what has the focus is in sight.
-  await window.click('#prefs-tab-general');
-  await window.focus('#prefs-tab-general');
+  if (await window.isVisible('#prefs-tab-general')) {
+    await window.click('#prefs-tab-general');
+    await window.focus('#prefs-tab-general');
+  } else {
+    await window.selectOption('#preferences .rt-prefs-pick', 'general');
+    await window.focus('#preferences .rt-prefs-pick');
+  }
   const reached = new Set();
-  for (let press = 0; press < 14; press += 1) {
+  for (let press = 0; press < 16; press += 1) {
     await window.keyboard.press('Tab');
     const id = await window.evaluate(() => document.activeElement?.id);
     if (!id) continue;
