@@ -348,7 +348,7 @@ async function fixtureThemes(chapters) {
     await withBook(window);
 
     // The theme button, in the suite's words.
-    assert.deepEqual([await window.getAttribute('#btn-theme', 'title'), await window.getAttribute('#btn-theme', 'aria-label')], ['Theme & layout', 'Theme and layout']);
+    assert.deepEqual([await window.getAttribute('#btn-theme', 'title'), await window.textContent('#btn-theme'), await window.isVisible('#btn-theme span')], ['Theme & layout', 'Theme', true]);
     await window.click('#btn-theme');
     await visible(window, '#theme-menu');
     // The suite's one picker (recon-theme v0.7.0): colours, look and, where the theme carries them, typefaces, each its own section.

@@ -8,6 +8,15 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.15.0] - 2026-12-24
+
+### In short
+- **The Theme button now says Theme,** and looks as it does in the other Recon Towers apps.
+- **Preferences and Help** are the same grey buttons, with their words on them. In a narrow window they show their pictures only.
+
+### Changed
+- The Theme button's pop-up is the suite's own: it stays inside the window as the window is resized. Colour-safe colours and Customize colours are at its foot.
+
 ## [2.14.0] - 2026-12-24
 
 ### In short

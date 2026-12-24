@@ -7,7 +7,8 @@ import { cleanBrand, hasBrand, pressCss } from '../shared/custom-theme.js';
 import { effectiveLook, effectiveTheme, resolveTheme } from '../shared/themes.js';
 import { mountPicker } from '../theme/picker.js';
 import { createUserFonts } from '../theme/fonts-user.js';
-import { h, toast } from './dom.js';
+import { mountThemeButton } from '../theme/theme-button.js';
+import { $, h, toast } from './dom.js';
 
 const QUERIES = {
   dark: '(prefers-color-scheme: dark)',
@@ -96,15 +97,34 @@ export function createAppearance({ changed, customize }) {
 
   // The suite's one picker (colour, look, typeface), drawn once into `host` and told of changes after that, so that a choice made
   // keeps the place and the focus it was made in. Auto is Press's own first choice. Without the typefaces there are two sections.
-  function pickerInto(host) {
-    const choice = () => ({ theme: chosenTheme(), look: info.settings.surface, crystal: info.settings.crystal, font: info.settings.font });
+  const nowChosen = () => ({ theme: chosenTheme(), look: info.settings.surface, crystal: info.settings.crystal, font: info.settings.font });
+  const pickerOptions = () => {
     const { themes, looks, fonts } = info.lists;
     const sections = info.hasFonts ? ['colours', 'looks', 'fonts'] : ['colours', 'looks'];
-    const picker = mountPicker(host, {
-      themes, looks, fonts, sections, choice: choice(), auto: { id: 'system', label: 'Auto' }, userFonts: info.hasFonts ? fontsOf() : null,
+    return {
+      themes, looks, fonts, sections, choice: nowChosen(), auto: { id: 'system', label: 'Auto' }, userFonts: info.hasFonts ? fontsOf() : null,
       onChange: (next) => choose({ theme: next.theme, surface: next.look, crystal: next.crystal, font: next.font }),
-    });
-    return { update: () => picker.update(choice()) };
+    };
+  };
+  function pickerInto(host) {
+    const picker = mountPicker(host, pickerOptions());
+    return { update: () => picker.update(nowChosen()) };
+  }
+
+  // The suite's Theme button (theme-button.js), put on the toolbar's own button, with Press's two choices under its picker.
+  function sharedButton() {
+    const button = $('btn-theme');
+    if (!button) return null;
+    const theme = mountThemeButton(button, pickerOptions());
+    button.title = 'Theme & layout';
+    theme.popup.id = 'theme-menu';
+    const safe = info.colorSafe ? h('input', { type: 'checkbox', id: 'pop-colorsafe', checked: info.settings.colorSafe, onchange: (event) => choose({ colorSafe: event.target.checked }) }) : null;
+    const own = h('div', { class: 'pop-own' },
+      safe ? h('label', { class: 'check' }, safe, 'Colour-safe colours') : null,
+      h('button', { type: 'button', class: 'link pop-more', id: 'btn-customize', onclick: () => { theme.close(); customize(); } }, 'Customize colours & fonts…'));
+    // Added after the button's own listener, which draws the picker the first time the pop-up opens.
+    theme.popup.addEventListener('beforetoggle', (event) => { if (event.newState === 'open' && !theme.popup.contains(own)) theme.popup.append(own); });
+    return { update() { theme.update(nowChosen()); if (safe) safe.checked = info.settings.colorSafe; } };
   }
 
   // The theme button's pop-up.
@@ -113,15 +133,11 @@ export function createAppearance({ changed, customize }) {
     let mounted = null;
     const draw = () => {
       if (!info.themes.length) return;
+      // With the suite's lists, the button and its pop-up are the shared ones, and this box of Press's own goes.
       if (shared()) {
-        if (mounted) { mounted.update(); box.querySelector('#pop-colorsafe') && (box.querySelector('#pop-colorsafe').checked = info.settings.colorSafe); return; }
-        const host = h('div', { class: 'pop-picker' });
-        const check = h('input', { type: 'checkbox', id: 'pop-colorsafe', checked: info.settings.colorSafe, onchange: (event) => choose({ colorSafe: event.target.checked }) });
-        box.replaceChildren(host, ...[
-          info.colorSafe ? h('label', { class: 'check' }, check, 'Colour-safe colours') : null,
-          h('button', { type: 'button', class: 'link pop-more', id: 'btn-customize', onclick: () => { box.hidePopover(); customize(); } }, 'Customize colours & fonts…'),
-        ].filter(Boolean));
-        mounted = pickerInto(host);
+        if (mounted) { mounted.update(); return; }
+        mounted = sharedButton();
+        if (mounted) box.remove();
         return;
       }
       mounted = null;

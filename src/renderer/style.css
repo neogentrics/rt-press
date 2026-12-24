@@ -1390,6 +1390,20 @@ table.keys td {
     white-space: nowrap;
   }
 }
+/* Preferences and Help keep their words while there is room; the Theme button always has its word. */
+@media (max-width: 70rem) {
+  :is(#tb-prefs, #tb-help) {
+    position: relative;
+  }
+  :is(#tb-prefs, #tb-help) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
 /* The page preview made larger or smaller, and one page at a time (View, Page Preview). */
 .sheet img {
   width: calc(min(100%, (100cqh - 1.7rem) * var(--page-ratio, 0.66)) * var(--preview-zoom, 1));

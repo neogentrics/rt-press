@@ -64,7 +64,7 @@ test('every step of the tutorial points at something the window has', async () =
   const targets = [...source.matchAll(/target: '#([a-z0-9-]+)'/g)].map((m) => m[1]);
   assert.equal(targets.length, 10);
   const made = `${read('src', 'renderer', 'index.html')}\n${read('src', 'renderer', 'toolbar.js')}`;
-  for (const id of targets) assert.ok(made.includes(`id="${id}"`) || made.includes(`button('${id}'`), `#${id}`);
+  for (const id of targets) assert.ok(made.includes(`id="${id}"`) || made.includes(`button('${id}'`) || made.includes(`id: '${id}'`), `#${id}`);
 });
 
 test('the practice book is a valid made-up book, the same every time', () => {
