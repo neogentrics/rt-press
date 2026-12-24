@@ -8,6 +8,18 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.8.0] - 2026-12-24
+
+### In short
+- **Left, centre, right and justify** in the page editor, with Bold and Italic buttons.
+
+### Added
+- Buttons over a page's words to set paragraphs left, centred, right or justified. It shows in the built pages and the ebook.
+
+### Fixed
+- Words set to the right in a Story Tracker book stay on the right, and a centred heading stays centred.
+- Alignment in a Markdown file comes in with it.
+
 ## [2.7.0] - 2026-12-24
 
 ### In short

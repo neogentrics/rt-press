@@ -16,7 +16,7 @@ test('core: the shared code here is exactly what core.lock says, taken in at a t
   assert.deepEqual(verify(root), []);
   assert.match(lock.tag, /^v\d+\.\d+\.\d+$/);
   assert.match(lock.commit, /^[0-9a-f]{40}$/);
-  assert.deepEqual(Object.keys(lock.pieces).sort(), ['book-file', 'close-guard', 'system-check', 'update-notice', 'whats-new', 'whats-new-notes']);
+  assert.deepEqual(Object.keys(lock.pieces).sort(), ['align', 'book-file', 'close-guard', 'system-check', 'update-notice', 'whats-new', 'whats-new-notes']);
   assert.deepEqual(Object.keys(lock.pieces['update-notice'].files), ['update-notice.css', 'update-notice.js']);
 });
 
