@@ -7,7 +7,7 @@ const path = require('node:path');
 const { assembleBook, importChapters } = require('../import/book');
 const { openBookFile } = require('../import/open');
 const { compareLayouts, layoutOf } = require('./layout');
-const { countWords, textOfNode } = require('../../shared/book-model');
+const { countWords, textOfNode, pictureKeys } = require('../../shared/book-model');
 const { changeKeepList } = require('../../shared/keep-list');
 const { DRAWINGS, designOf, sameDesign } = require('../../shared/book-themes');
 const { DrawingError, MAX_BYTES, readDrawing } = require('../artwork/svg');
@@ -83,6 +83,7 @@ function asTaken(file, read) {
     details: read.details,
     language: read.language,
     cover: read.cover,
+    pictures: read.pictures,
     layout: read.layout,
     listed: read.listed,
     fileAuthor: read.fileAuthor,
@@ -118,6 +119,7 @@ class Session {
     this.lastCover = null; // the last cover build, with its PDF
     this.coverBuilding = false;
     this.artIds = store.get('art_ids', []); // the art pages whose pictures the project holds
+    this.pictureKeys = store.get('picture_keys', []); // the pictures among the words that the project holds
     this.draft = null; // a quick preview made since, of the book as it is now
     this.building = false;
     this.previewing = false;
@@ -317,7 +319,7 @@ class Session {
     return { kind: page.kind, title: page.title, text: page.text };
   }
 
-  takeBook({ book, details, language = null, cover = null, layout = null, listed = false, fileAuthor = '', report, confirmed }) {
+  takeBook({ book, details, language = null, cover = null, pictures = {}, layout = null, listed = false, fileAuthor = '', report, confirmed }) {
     const same = sameBook(this.book, book);
     if (!confirmed && this.hasBook) {
       if (same && this.book.edited) return { confirm: 'corrections' };
@@ -393,6 +395,8 @@ class Session {
     this.report = report;
     this.last = null;
     this.forgetDraft();
+    for (const [key, picture] of Object.entries(pictures)) this.store.set(`picture:${key}`, picture);
+    this.pictureKeys = [...new Set([...this.pictureKeys, ...Object.keys(pictures)])];
     this.store.set('book', this.book);
     this.pruneImages();
     this.store.set('details', this.details);
@@ -451,11 +455,18 @@ class Session {
     for (const id of this.artIds) if (!now.includes(id)) this.store.set(`image:${id}`, null);
     this.artIds = [...held];
     this.store.set('art_ids', this.artIds);
+    const among = pictureKeys(this.book);
+    for (const key of this.pictureKeys) if (!among.includes(key)) this.store.set(`picture:${key}`, null);
+    this.pictureKeys = among;
+    this.store.set('picture_keys', among);
   }
 
-  // The pictures of the book's art pages, for the typesetter: { section id: { type, data } }.
+  // The book's pictures, for the typesetter and the exports: { section id: { type, data } } for art pages, and
+  // { 'pic-<name>': { type, data } } for the pictures among the words.
   images() {
-    return Object.fromEntries((this.book?.sections ?? []).filter((s) => s.type === 'art').map((s) => [s.id, this.store.get(`image:${s.id}`)]).filter(([, picture]) => picture));
+    const art = (this.book?.sections ?? []).filter((s) => s.type === 'art').map((s) => [s.id, this.store.get(`image:${s.id}`)]);
+    const among = pictureKeys(this.book).map((key) => [`pic-${key}`, this.store.get(`picture:${key}`)]);
+    return Object.fromEntries([...art, ...among].filter(([, picture]) => picture));
   }
 
   // Reads a picture for a page: a PNG or a JPEG that a printer takes. Gives { image: { name, type, width, height }, picture: { type, data } } or { error }.

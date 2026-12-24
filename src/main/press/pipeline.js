@@ -19,6 +19,7 @@ const { readFaces } = require('../typeset/font-file');
 const { generateTypst } = require('../typeset/typst-source');
 const { placeImages, typesetBook } = require('../typeset/typeset-book');
 const { artChecks } = require('../checks/art');
+const { pictureKeys } = require('../../shared/book-model');
 const { BLEED_IN } = require('../../shared/print-rules');
 const { printerOf } = require('../../shared/printers');
 const { BOOK_LANGUAGES, bookLanguage, knownLanguage } = require('../../shared/languages');
@@ -122,7 +123,7 @@ function prepareFonts({ book, theme, fontFolder, workDir, computerFontFolders })
   const refused = all.filter((font) => font.error);
   if (refused.length) return refuse(refused.map(fontRefused));
   // A book is checked against everything it asks of the fonts; the cover, which has no book, only that they exist.
-  const problems = book ? checkFonts(generateTypst({ book, theme, art: Object.fromEntries(book.sections.filter((s) => s.type === 'art').map((s) => [s.id, 'art.png'])) }).uses, jobs) : [];
+  const problems = book ? checkFonts(generateTypst({ book, theme, art: Object.fromEntries([...book.sections.filter((s) => s.type === 'art').map((s) => [s.id, 'art.png']), ...pictureKeys(book).map((key) => [`pic-${key}`, 'art.png'])]) }).uses, jobs) : [];
   if (problems.length) return refuse(problems.map((p) => p.message));
 
   const copies = path.join(workDir, 'computer-fonts');
@@ -207,6 +208,8 @@ async function setBook({ book, settings: given, details = {}, keep = [], workDir
   // A picture page whose picture isn't there (a book moved from another project) is said, not left out.
   const missing = book.sections.find((s) => s.type === 'art' && !images[s.id]);
   if (missing) return { ok: false, reason: 'art', messages: `The picture for “${missing.title || missing.image?.name}” is not in this project. Choose it again under Pages and their order.` };
+
+  if (pictureKeys(book).some((key) => !images[`pic-${key}`])) return { ok: false, reason: 'art', messages: 'A picture among the words is not in this project. Bring the book in again.' };
 
   const timings = {};
   const toSet = withFrontMatter(book, settings, details);

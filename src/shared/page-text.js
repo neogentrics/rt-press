@@ -290,6 +290,9 @@ const quoteLines = (text) => text.split('\n').map((line) => (line ? `> ${line}` 
 function toText(document) {
   return wrapped(document?.content ?? [], (block, around) => {
     if (block.type === 'horizontalRule') return '* * *';
+    // A table or a picture only comes in a book that is read here and not rewritten; it is shown, not typed.
+    if (block.type === 'picture') return block.attrs.alt ? `[Picture: ${block.attrs.alt}]` : '[Picture]';
+    if (block.type === 'table') return block.content.map((row) => `| ${row.content.map((cell) => cell.content.map((p) => inlineText(p.content)).join(' ')).join(' | ')} |`).join('\n');
     if (block.type !== 'document') return paragraphText(block);
     // Inside a wrapper of the whole passage, its paragraphs need none of their own.
     if (around) return block.content.map((p) => quoteLines(paragraphText(p))).join('\n>\n');

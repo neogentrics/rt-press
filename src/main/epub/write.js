@@ -31,8 +31,23 @@ function paragraph(node) {
   return `<p${names ? ` class="${names}"` : ''}>${inline(node.content)}</p>`;
 }
 
-function blocks(document, sceneBreak) {
+function table(block) {
+  const cell = (c) => {
+    const tag = c.type === 'tableHeader' ? 'th' : 'td';
+    const spans = ['colspan', 'rowspan'].map((name) => (c.attrs?.[name] > 1 ? ` ${name}="${c.attrs[name]}"` : '')).join('');
+    return `<${tag}${spans}>${c.content.map(paragraph).join('')}</${tag}>`;
+  };
+  return `<table>\n${block.content.map((row) => `<tr>${row.content.map(cell).join('')}</tr>`).join('\n')}\n</table>`;
+}
+
+// `source` says where a picture among the words is to be found.
+function blocks(document, sceneBreak, source = () => null) {
   return (document?.content ?? []).map((block) => {
+    if (block.type === 'table') return table(block);
+    if (block.type === 'picture') {
+      const at = source(block);
+      return at ? `<div class="picture"><img src="${at}" alt="${escape(block.attrs.alt ?? '')}"/></div>` : '';
+    }
     if (block.type === 'horizontalRule') return `<p class="scene">${escape(sceneBreak)}</p>`;
     if (block.type === 'document') return `<blockquote class="${block.quote ? 'quote' : 'document'}">\n${block.content.map(paragraph).join('\n')}\n</blockquote>`;
     return paragraph(block);
@@ -71,6 +86,11 @@ p.align-justify { text-align: justify; }
 .kind-copyright p { margin-bottom: 0.6em; }
 .part { text-align: center; }
 .part h1 { margin-top: 4em; }
+table { border-collapse: collapse; margin: 1em auto; }
+td, th { border: 1px solid currentColor; padding: 0.2em 0.5em; vertical-align: top; text-align: left; }
+td p, th p { text-indent: 0; }
+.picture { text-align: center; margin: 1em 0; }
+.picture img { max-width: 100%; }
 .art { text-align: center; }
 .art img, .cover img { max-width: 100%; max-height: 100%; }
 .cover { text-align: center; }
@@ -130,6 +150,16 @@ function buildEpub({ book, details = {}, images = {}, cover = null, sceneBreak =
     add('cover.xhtml', page(language, title, `<section class="cover" epub:type="cover"><img src="${name}" alt="${escape(title)}"/></section>`), xhtml, { id: 'cover', inSpine: true });
   }
 
+  const added = new Set();
+  const source = (block) => {
+    const picture = images[`pic-${block.attrs.file}`];
+    if (!picture?.data) throw new Error('A picture among the words is missing.');
+    const file = `images/pic-${block.attrs.file}.${extensionOf(picture.type)}`;
+    if (!added.has(file)) add(file, Buffer.from(picture.data, 'base64'), picture.type, { id: `pic-${block.attrs.file}` });
+    added.add(file);
+    return file;
+  };
+
   let navPlaced = false;
   const placeNav = () => {
     spine.push('<itemref idref="nav"/>');
@@ -149,7 +179,7 @@ function buildEpub({ book, details = {}, images = {}, cover = null, sceneBreak =
     let body;
     let label = section.title;
     if (section.type === 'part') {
-      body = `<section class="part" epub:type="part">\n${[heading(1), blocks(section.document, sceneBreak)].filter(Boolean).join('\n')}\n</section>`;
+      body = `<section class="part" epub:type="part">\n${[heading(1), blocks(section.document, sceneBreak, source)].filter(Boolean).join('\n')}\n</section>`;
     } else if (section.type === 'art') {
       const picture = images[section.id];
       if (!picture?.data) throw new Error(`The picture for “${section.title || section.image?.name}” is missing.`);
@@ -158,9 +188,9 @@ function buildEpub({ book, details = {}, images = {}, cover = null, sceneBreak =
       body = `<section class="art"><img src="${file}" alt="${escape(section.title)}"/></section>`;
       label = ''; // a picture's name is the author's own, and isn't printed
     } else if (section.type === 'chapter') {
-      body = `<section class="chapter" epub:type="chapter">\n${[heading(2), blocks(section.document, sceneBreak)].filter(Boolean).join('\n')}\n</section>`;
+      body = `<section class="chapter" epub:type="chapter">\n${[heading(2), blocks(section.document, sceneBreak, source)].filter(Boolean).join('\n')}\n</section>`;
     } else {
-      body = `<section class="matter kind-${escape(section.kind)}">\n${[heading(2), blocks(section.document, sceneBreak)].filter(Boolean).join('\n')}\n</section>`;
+      body = `<section class="matter kind-${escape(section.kind)}">\n${[heading(2), blocks(section.document, sceneBreak, source)].filter(Boolean).join('\n')}\n</section>`;
     }
     add(name, page(language, section.title || title, body), xhtml, { id: `s${i + 1}`, inSpine: true });
     if (label) toc.push({ part: section.type === 'part', chapter: section.type === 'chapter', label, href: name });

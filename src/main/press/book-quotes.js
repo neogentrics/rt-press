@@ -27,6 +27,8 @@ const curlParagraph = (p, quotes) => (p.content ? { ...p, content: curlRuns(p.co
 const curlBlock = (block, quotes) => {
   if (block.type === 'paragraph') return curlParagraph(block, quotes);
   if (block.type === 'document') return { ...block, content: block.content.map((p) => curlParagraph(p, quotes)) };
+  if (block.type === 'table') return { ...block, content: block.content.map((row) => ({ ...row, content: row.content.map((cell) => ({ ...cell, content: cell.content.map((p) => curlParagraph(p, quotes)) })) })) };
+  if (block.type === 'picture') return block;
   return block;
 };
 const curlLine = (text, quotes) => (text && STRAIGHT.test(text) ? curlStraight(text, quotes).join('') : text);

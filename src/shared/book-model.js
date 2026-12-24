@@ -18,6 +18,8 @@
 //            { type: 'document', content: [paragraph] }                       an in-story document (a letter, a log, a sign)
 //            { type: 'document', quote: true, content: [paragraph] }          an ordinary quotation: indented like a document, in the body type
 //            { type: 'horizontalRule' }                                       a scene break; the theme says how it looks
+//            { type: 'picture', attrs: { file, type, width, height, alt } }   a picture among the words; `file` names its bytes, kept beside the book
+//            { type: 'table', content: [tableRow] }                           rows of 'tableCell' or 'tableHeader' { attrs?: { colspan, rowspan }, content: [paragraph] }
 //   inline   { type: 'text', text, marks?: [{ type: 'italic' | 'bold' }] }
 //            { type: 'hardBreak' }
 //
@@ -78,8 +80,35 @@ function validateParagraph(node, path, problems) {
   (node.content ?? []).forEach((child, i) => validateInline(child, `${path}.content[${i}]`, problems));
 }
 
+// Every paragraph a block holds, itself included.
+function paragraphsOf(block) {
+  if (block.type === 'paragraph') return [block];
+  if (block.type === 'document') return block.content;
+  if (block.type === 'table') return block.content.flatMap((row) => row.content.flatMap((cell) => cell.content));
+  return [];
+}
+
+// The names of the pictures among a book's words, once each.
+function pictureKeys(book) {
+  return [...new Set((book?.sections ?? []).flatMap((section) => (section.document?.content ?? []).filter((b) => b.type === 'picture').map((b) => b.attrs.file)))];
+}
+
 function validateBlock(node, path, problems) {
   if (node.type === 'horizontalRule') return;
+  if (node.type === 'picture') {
+    const { file, type, width, height } = node.attrs ?? {};
+    if (!/^[a-f0-9]{8,64}$/.test(file ?? '') || !ART_TYPES.includes(type) || !(width > 0) || !(height > 0)) problems.push({ path, message: 'a picture is a PNG or JPEG with its size' });
+    return;
+  }
+  if (node.type === 'table') {
+    const rows = node.content ?? [];
+    if (!rows.length || rows.some((row) => row.type !== 'tableRow' || !row.content?.every((cell) => ['tableCell', 'tableHeader'].includes(cell.type)))) {
+      problems.push({ path, message: 'a table is rows of cells' });
+      return;
+    }
+    rows.forEach((row, r) => row.content.forEach((cell, c) => (cell.content ?? []).forEach((child, i) => validateParagraph(child, `${path}.content[${r}].content[${c}].content[${i}]`, problems))));
+    return;
+  }
   if (node.type === 'document') {
     if (!node.content?.length) problems.push({ path, message: 'an in-story document has no paragraphs' });
     if (node.quote !== undefined && typeof node.quote !== 'boolean') problems.push({ path, message: 'quote is true or false' });
@@ -138,4 +167,4 @@ function validateBook(book) {
   return problems;
 }
 
-module.exports = { ART_FITS, ART_SIDES, FORMAT, MARKS, MATTER_KINDS, PLACEMENTS, SECTION_TYPES, countWords, createBook, emptyDocument, textOfNode, validateBook };
+module.exports = { ART_FITS, ART_SIDES, FORMAT, MARKS, MATTER_KINDS, PLACEMENTS, SECTION_TYPES, countWords, createBook, emptyDocument, paragraphsOf, pictureKeys, textOfNode, validateBook };
