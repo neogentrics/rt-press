@@ -1,5 +1,6 @@
 'use strict';
 const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, safeStorage, shell, nativeImage } = require('electron');
+const { spawn } = require('node:child_process');
 const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -24,6 +25,8 @@ const { FOLDER: THEME_FOLDER, readSharedTheme } = require('./theme/loader');
 const { RELEASES_URL, Updater, isPortable } = require('./updater');
 const { ignoreClosedPipe } = require('./crash-guard');
 const { Session, sameBook } = require('./press/session');
+const { Claude } = require('./claude');
+const { desktopFiles, findClaudeCode, installable } = require('./claude/setup');
 const { createCloseGuard } = require('./core/close-guard/close-guard');
 const { Library } = require('./press/library');
 const { Backups } = require('./press/backups');
@@ -56,6 +59,7 @@ let current = 'main'; // the one `session` holds
 let atStart = false; // no book is open in the window: the start screen is showing
 let startBeforePractice = false;
 let recents = []; // [{ id, title, author }], the last opened first, as the start screen and the File menu list them
+let claude = null; // Connect Claude (claude/index.js), off until the person turns it on
 let ownBook = null; // the person's own session, set aside while the tutorial's practice book is open
 let sessionError = null;
 let commands = new Map();
@@ -196,6 +200,28 @@ async function showBox(box) {
   return response;
 }
 
+// A question about a book another app sent. The person answers in the box; where they let Claude use Press, Claude can answer
+// for them (claude/tools.js, answer_question), which closes the box.
+let question = null;
+let keepOthers = false; // Claude opened a sent book: it takes a project of its own, and no other book's place
+let lastSent = null; // how the last sent book ended, for Claude: { opened, title } or { error }
+function askPerson(box, about) {
+  showWindow();
+  const closing = new AbortController();
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = (yes) => {
+      if (done) return;
+      done = true;
+      question = null;
+      resolve(yes);
+    };
+    question = { ...about, answer: (yes) => { finish(yes); closing.abort(); } };
+    const options = { ...box, signal: closing.signal };
+    (mainWindow ? dialog.showMessageBox(mainWindow, options) : dialog.showMessageBox(options)).then(({ response }) => finish(response === 0), () => finish(false));
+  });
+}
+
 async function askToOpen({ title, from }) {
   const box = {
     type: 'question',
@@ -211,7 +237,7 @@ async function askToOpen({ title, from }) {
   if (answer === 'open') return true;
   if (answer === 'decline') return false;
   if (answer === 'silent') return new Promise(() => {});
-  return (await showBox(box)) === 0;
+  return askPerson(box, { kind: 'open', title: title ?? '', from: from?.name ?? '' });
 }
 
 const REPLACING = {
@@ -221,7 +247,7 @@ const REPLACING = {
 async function askToReplace(kind) {
   const [message, detail] = REPLACING[kind];
   if (testing() && process.env.RTPRESS_TEST_REPLACE_ANSWER) return process.env.RTPRESS_TEST_REPLACE_ANSWER === 'replace';
-  return (await showBox({ type: 'warning', message: words(message), detail: words(detail), buttons: [words('Replace'), words('Cancel')], defaultId: 1, cancelId: 1, noLink: true })) === 0;
+  return askPerson({ type: 'warning', message: words(message), detail: words(detail), buttons: [words('Replace'), words('Cancel')], defaultId: 1, cancelId: 1, noLink: true }, { kind: `replace ${kind === 'another' ? 'another book' : 'corrections'}`, title: session.details.title ?? '', from: '' });
 }
 
 // Resolves true when the book was opened, false when the person said Not now (or the other app gave up waiting), and throws a SentError
@@ -237,6 +263,7 @@ async function receiveSentBook(given, from = null, sent = { late: false }) {
     const got = session.readFile(file);
     if (got.error) throw new SentError('failed', got.error);
     const title = cleanTitle(got.read.details.title || got.read.book.title);
+    lastSent = { opened: false, title };
     if (!(await askToOpen({ title, from })) || sent.late) return false;
     let result = await takeIn(got.read.book, () => session.takeRead(file, got.read));
     if (result.confirm) {
@@ -246,9 +273,14 @@ async function receiveSentBook(given, from = null, sent = { late: false }) {
     if (result.error) throw new SentError(result.error.startsWith('Wait') ? 'busy' : 'failed', result.error);
     const { refreshed, removed, removeError, ...state } = result;
     tellWindow({ state, refreshed, removed, removeError });
+    lastSent = { opened: true, title };
     return true;
+  } catch (error) {
+    lastSent = { opened: false, error: error.message };
+    throw error;
   } finally {
     receiving = false;
+    keepOthers = false;
   }
 }
 
@@ -411,7 +443,7 @@ async function goToProjectFor(book) {
     return held?.sections?.some((s) => s.type === 'chapter') && sameBook(held, book);
   });
   if (same) return switchTo(same);
-  if (atStart && session.book) return switchTo(library.fresh());
+  if ((atStart || keepOthers) && session.book) return switchTo(library.fresh());
   return switchTo(current);
 }
 
@@ -488,6 +520,48 @@ function handle(channel, fn) {
     } catch (error) {
       return { ok: false, error: error.message };
     }
+  });
+}
+
+function makeClaude() {
+  const test = (name) => (app.isPackaged ? '' : process.env[name] ?? '');
+  const home = app.getPath('home');
+  return new Claude({
+    dir: app.getPath('userData'),
+    app: claudeApp,
+    // What Claude changed shows in the window at once, and in the menus.
+    send: (channel, data) => {
+      if (data.changed) rebuildMenu();
+      send(channel, data);
+    },
+    exe: process.execPath,
+    bridge: path.join(app.getAppPath(), 'src', 'main', 'claude', 'bridge.js'),
+    installable: () => installable({
+      packaged: app.isPackaged,
+      fromSource: test('RTPRESS_CLAUDE_FROM_SOURCE') === '1',
+      portable: Boolean(process.env.PORTABLE_EXECUTABLE_DIR),
+      appImage: process.env.APPIMAGE,
+      execPath: process.execPath,
+      platform: process.platform,
+    }),
+    desktopFiles: () => desktopFiles({ home, override: test('RTPRESS_CLAUDE_DESKTOP_CONFIG') }),
+    findCode: () => findClaudeCode({ home, override: test('RTPRESS_CLAUDE_BIN') }),
+    spawn,
+  });
+}
+
+function registerClaude() {
+  handle('press:claude-state', () => claude.state());
+  handle('press:claude-status', () => claude.status());
+  handle('press:claude-on', (on) => claude.setOn(on === true));
+  handle('press:claude-add', (target) => claude.add(target));
+  handle('press:claude-remove', () => claude.remove());
+  handle('press:claude-level', (level) => claude.setLevel(level));
+  handle('press:claude-all', (level) => claude.setAll(level));
+  handle('press:claude-list', () => claude.list());
+  handleBook('press:claude-answer', (what, id) => {
+    if (!['accept', 'reject', 'putBack'].includes(what)) throw new Error('That isn’t an answer.');
+    return claude.answer(what, id);
   });
 }
 
@@ -619,6 +693,166 @@ const saveFolder = () => {
   return app.getPath('documents');
 };
 
+// The audiobook's square cover, as a JPEG where the name asks for one: the typesetter draws PNG, and shops mostly ask for JPEG.
+async function saveAudioCover(file) {
+  if (!/\.jpe?g$/i.test(file)) return session.exportAudioCoverTo(file);
+  const drawn = path.join(app.getPath('temp'), `rtpress-audio-${process.pid}.png`);
+  const made = await session.exportAudioCoverTo(drawn);
+  if (made.error) return made;
+  try {
+    fs.writeFileSync(file, nativeImage.createFromPath(drawn).toJPEG(92));
+  } catch (error) {
+    return { error: error.message };
+  } finally {
+    fs.rmSync(drawn, { force: true });
+  }
+  return { ...made, file };
+}
+// The narration's folder of files: a folder of its own, and never over one that is there.
+function narrationFolder(into, name) {
+  let folder = path.join(into, name);
+  for (let i = 2; fs.existsSync(folder); i += 1) folder = path.join(into, `${name} ${i}`);
+  return folder;
+}
+
+async function sendBack(note) {
+  const words = String(note ?? '');
+  const file = path.join(app.getPath('userData'), 'send-back', 'book.rtbook');
+  const made = session.writeReturn(file, words);
+  if (made.error) return made;
+  try {
+    const { changed, ...book } = made;
+    const answer = await linking.sendBook({ ...book, note: words.slice(0, 2000), path: file });
+    return answer.ok ? { state: session.markSentBack(words), changed } : answer;
+  } finally {
+    // The file holds the book's words unlocked, so it is not left lying.
+    fs.rmSync(file, { force: true });
+  }
+}
+
+async function sendDesk() {
+  const made = session.finished();
+  if (made.error) return made;
+  const answer = await linking.sendFinished(made);
+  return answer.ok ? { sent: true } : answer;
+}
+
+// A page kept for new books takes the place of the one of its kind that was kept before.
+function keepPage(id) {
+  const page = session.pageForNewBooks(String(id));
+  if (page.error) return page;
+  const others = appSettings.values.backPages.filter((kept) => kept.kind !== page.kind || (page.kind === 'other' && kept.title !== page.title));
+  if (others.length >= 12) return { error: 'There are twelve pages for new books already. Remove one in Preferences, then New books.' };
+  appSettings.save({ backPages: [...others, page] });
+  return { ok: true };
+}
+
+async function restoreBackup(id, stamp) {
+  if (session.building) return { error: 'Wait for the build to finish.' };
+  if (ownBook) return { error: 'Finish the tutorial first.' };
+  const fresh = library.fresh();
+  backupShelf().restoreTo(String(id), String(stamp), library.dir(fresh));
+  await switchTo(fresh);
+  atStart = false;
+  listRecents();
+  return { state: session.state() };
+}
+
+// Claude saves where the person's own Save windows open, under the name they would be offered or one asked for, and never over a
+// file that is there.
+async function claudeExport(kind, asked) {
+  const clean = String(asked ?? '').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 100);
+  const name = clean || bookFileName();
+  const free = (ending) => freeName(path.join(saveFolder(), `${name}${ending}`));
+  if (kind === 'interior_pdf') return session.exportTo(free(clean ? '.pdf' : ' - interior.pdf'));
+  if (kind === 'cover_pdf') return session.exportCoverTo(free(clean ? '.pdf' : ' - cover.pdf'));
+  if (kind === 'cover_template') return session.exportTemplateTo(free(clean ? '.pdf' : ' - cover template.pdf'));
+  if (kind === 'ebook') return session.exportEbookTo(free('.epub'), { withCover: appSettings.values.exporting.ebookCover });
+  if (kind === 'audiobook_cover') return saveAudioCover(free(clean ? '.jpg' : ' - audiobook cover.jpg'));
+  if (kind === 'narration') return session.exportNarrationTo(narrationFolder(saveFolder(), `${name}${FORMATS.narration.suffix}`));
+  if (kind === 'editions') return session.saveEditions(saveFolder(), { name, free: freeName });
+  return session.exportTextTo(free(`${FORMATS[kind].suffix}.${FORMATS[kind].extension}`), kind);
+}
+
+// What Claude may do with the app itself. claude/tools.js has checked how far it was let in before any of these is called.
+const claudeApp = {
+  // The person's own book while it is on the screen: never the start screen's, and never the tutorial's.
+  session: () => (session && !atStart && !ownBook && session.hasBook ? session : null),
+  // The books Claude may be told of: not one from a locked file, and not one the writer shut it out of.
+  books() {
+    return listRecents(true).filter(({ id }) => claude.access.levelOf(...bookKey(id)) !== 'off').map(({ id, title, author }) => ({ id, title, author }));
+  },
+  summary() {
+    const open = claudeApp.session();
+    const { newBooks, importing, exporting, proofing, autoBackup } = appSettings.values;
+    const shared = open && claude.access.level(open) !== 'off';
+    return {
+      app: 'RT Press', version: app.getVersion(),
+      open_book: shared ? { title: open.details.title || open.book.title, you_may: claude.access.level(open) } : null,
+      books: claudeApp.books(),
+      you_may_elsewhere: claude.access.all,
+      question_waiting: question ? { kind: question.kind, title: question.title, from: question.from, answer_with: 'answer_question' } : null,
+      last_sent_book: lastSent,
+      preferences: { newBooks, importing, exporting: { naming: exporting.naming, versions: exporting.versions, ebookCover: exporting.ebookCover }, proofing, autoBackup },
+    };
+  },
+  async answer(yes) {
+    if (!question) return { nothing_to_answer: true, last_sent_book: lastSent };
+    const asked = question.kind;
+    if (asked === 'open') keepOthers = true;
+    // Corrections made here would be taken over by the sent words: a backup copy holds them first.
+    else if (yes) backUp({ always: true });
+    question.answer(yes);
+    // Until the book is in, or another question comes up.
+    for (let i = 0; i < 600 && receiving && !question; i += 1) await new Promise((resolve) => setTimeout(resolve, 100));
+    return { answered: asked, yes, question_waiting: question ? { kind: question.kind, title: question.title } : null, book: lastSent };
+  },
+  async openBook(id) {
+    if (!claudeApp.books().some((book) => book.id === id)) return Promise.reject(new Error('That book isn’t one Claude can open. get_app lists them.'));
+    if (session.building) throw new Error('Wait for the build to finish.');
+    if (ownBook) throw new Error('The writer is in the tutorial.');
+    await switchTo(id);
+    atStart = false;
+    listRecents();
+    return { opened: true, title: session.details.title || session.book.title };
+  },
+  closeBook() {
+    if (session.building) throw new Error('Wait for the build to finish.');
+    if (ownBook) throw new Error('The writer is in the tutorial.');
+    backUp();
+    atStart = true;
+    listRecents();
+    return { closed: true };
+  },
+  backUp: () => backUp({ always: true }),
+  backups: () => backupShelf().list().filter(({ id }) => claude.access.levelOf(...bookKey(id)) !== 'off'),
+  async restore(id, stamp) {
+    if (!claudeApp.backups().some((copy) => copy.id === id && String(copy.stamp) === stamp)) throw new Error('There is no such copy. list_backups gives them.');
+    const answer = await restoreBackup(id, stamp);
+    if (answer.error) throw new Error(answer.error);
+    return { opened: true, title: session.details.title || session.book?.title };
+  },
+  setPreferences(changes) {
+    const { newBooks, importing, exporting, proofing, autoBackup } = changes;
+    // Where files are saved is the person's to choose.
+    const { folder, ...naming } = exporting ?? {};
+    appSettings.save({ newBooks, importing, exporting: exporting ? naming : undefined, proofing, autoBackup });
+    return claudeApp.summary().preferences;
+  },
+  keepPage,
+  exportAs: claudeExport,
+  sendDesk,
+  sendBack,
+  // Whether the page editor is open, whose words would be saved over what Claude changed.
+  editing: async () => Boolean(await mainWindow?.webContents.executeJavaScript('Boolean(document.querySelector("dialog.editor[open]"))')),
+};
+// A kept book's id as the access list knows it (the book's own), and whether it came from a locked file.
+function bookKey(project) {
+  if (project === current) return [session.book?.id, Boolean(session.store.get('sealed'))];
+  const held = library.read(project);
+  return [held?.book?.id, Boolean(held?.sealed)];
+}
+
 function registerBook() {
   handleBook('press:state', () => session.state());
   handleBook('press:files-info', () => ({ books: listRecents(true), backups: backupShelf().list() }));
@@ -627,16 +861,7 @@ function registerBook() {
     return { backups: backupShelf().list() };
   });
   // A copy is opened as a book of its own, so restoring one changes no book that is here.
-  handleBook('press:backup-restore', async (id, stamp) => {
-    if (session.building) return { error: 'Wait for the build to finish.' };
-    if (ownBook) return { error: 'Finish the tutorial first.' };
-    const fresh = library.fresh();
-    backupShelf().restoreTo(String(id), String(stamp), library.dir(fresh));
-    await switchTo(fresh);
-    atStart = false;
-    listRecents();
-    return { state: session.state() };
-  });
+  handleBook('press:backup-restore', restoreBackup);
   handleBook('press:find', (query, options) => session.find(query, options ?? {}));
   handleBook('press:replace', (query, replacement, options) => {
     // What the book said before is kept as a backup copy first: a replacement through a whole book has no Undo.
@@ -684,27 +909,9 @@ function registerBook() {
   handleBook('press:open-file', (confirmed, level) => bringIn('file', confirmed === true, Number.isInteger(level) && level > 0 && level < 10 ? level : null));
   handleBook('press:open-locked', (password, confirmed) => openLocked(password, confirmed));
   handle('press:forget-locked', () => forgetLocked());
-  handleBook('press:send-back', async (note) => {
-    const words = String(note ?? '');
-    const file = path.join(app.getPath('userData'), 'send-back', 'book.rtbook');
-    const made = session.writeReturn(file, words);
-    if (made.error) return made;
-    try {
-      const { changed, ...book } = made;
-      const answer = await linking.sendBook({ ...book, note: words.slice(0, 2000), path: file });
-      return answer.ok ? { state: session.markSentBack(words), changed } : answer;
-    } finally {
-      // The file holds the book's words unlocked, so it is not left lying.
-      fs.rmSync(file, { force: true });
-    }
-  });
+  handleBook('press:send-back', sendBack);
   handleBook('press:send-back-clear', () => ({ state: session.clearSentBack() }));
-  handleBook('press:send-desk', async () => {
-    const made = session.finished();
-    if (made.error) return made;
-    const answer = await linking.sendFinished(made);
-    return answer.ok ? { sent: true } : answer;
-  });
+  handleBook('press:send-desk', sendDesk);
   handleBook('press:details', (details) => session.setDetails(details ?? {}));
   handleBook('press:settings', (settings) => session.setSettings(settings ?? {}));
   handle('press:fonts', () => session?.fontChoices() ?? { bundled: [], computer: [] });
@@ -725,15 +932,7 @@ function registerBook() {
   handleBook('press:page-edit', (id, changes) => session.editPage(String(id), changes));
   handleBook('press:page-move', (id, by) => session.movePage(String(id), Number(by)));
   handleBook('press:page-remove', (id) => session.removePage(String(id)));
-  // A page kept for new books takes the place of the one of its kind that was kept before.
-  handleBook('press:page-keep', (id) => {
-    const page = session.pageForNewBooks(String(id));
-    if (page.error) return page;
-    const others = appSettings.values.backPages.filter((kept) => kept.kind !== page.kind || (page.kind === 'other' && kept.title !== page.title));
-    if (others.length >= 12) return { error: 'There are twelve pages for new books already. Remove one in Preferences, then New books.' };
-    appSettings.save({ backPages: [...others, page] });
-    return { ok: true };
-  });
+  handleBook('press:page-keep', keepPage);
   handleBook('press:leave-out-empty', () => session.leaveOutEmpty());
   handleBook('press:drawing', async (slot) => {
     const file = await pickDrawing();
@@ -793,11 +992,7 @@ function registerBook() {
         into = canceled ? null : filePaths[0];
       }
       if (!into) return { cancelled: true };
-      // A folder of its own, and never over one that is there.
-      const name = `${bookFileName()}${kind.suffix}`;
-      let folder = path.join(into, name);
-      for (let i = 2; fs.existsSync(folder); i += 1) folder = path.join(into, `${name} ${i}`);
-      return session.exportNarrationTo(folder);
+      return session.exportNarrationTo(narrationFolder(into, `${bookFileName()}${kind.suffix}`));
     }
     const file = await pickSaveCover(saveAs(`${bookFileName()}${kind.suffix}.${kind.extension}`), 'Save the book', [kind.extension]);
     if (!file) return { cancelled: true };
@@ -806,19 +1001,7 @@ function registerBook() {
   handleBook('press:audio-cover', async () => {
     const file = await pickSaveCover(saveAs(`${bookFileName()} - audiobook cover.jpg`), 'Save the audiobook cover', ['jpg', 'png']);
     if (!file) return { cancelled: true };
-    if (!/\.jpe?g$/i.test(file)) return session.exportAudioCoverTo(file);
-    // The typesetter draws PNG; shops mostly ask for a JPEG.
-    const drawn = path.join(app.getPath('temp'), `rtpress-audio-${process.pid}.png`);
-    const made = await session.exportAudioCoverTo(drawn);
-    if (made.error) return made;
-    try {
-      fs.writeFileSync(file, nativeImage.createFromPath(drawn).toJPEG(92));
-    } catch (error) {
-      return { error: error.message };
-    } finally {
-      fs.rmSync(drawn, { force: true });
-    }
-    return { ...made, file };
+    return saveAudioCover(file);
   });
   handle('press:editions', () => (session?.book ? session.editions() : null));
   handleBook('press:editions-set', (changes) => session.setEditions(changes ?? {}));
@@ -1033,8 +1216,11 @@ if (!app.requestSingleInstanceLock()) {
     applySystemColours(); // before the window, so it opens in the chosen one
     clearPractice(); // one left behind by a tutorial that was never closed
     startSession();
+    claude = makeClaude();
     registerFrame();
     registerBook();
+    registerClaude();
+    claude.apply();
     rebuildMenu();
     // Only an installed copy says it is installed. A test names a pretend place to start it from.
     const launch = (testing() && process.env.RTPRESS_INSTALLED_LAUNCH) || (app.isPackaged ? launchPathFor({ execPath: process.execPath, appImage: process.env.APPIMAGE, env: process.env }) : null);
@@ -1074,6 +1260,7 @@ if (!app.requestSingleInstanceLock()) {
   // The book is put away only when the app really is quitting. At before-quit the windows haven't been asked yet, and an answer
   // of Keep editing cancels the quit: the book has to be still there then.
   app.on('will-quit', () => {
+    claude?.close();
     linking?.close().catch(() => {});
     try {
       session?.close();

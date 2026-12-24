@@ -710,6 +710,48 @@ textarea {
   resize: vertical;
 }
 
+/* ---- Claude ---- */
+dialog.claude {
+  width: min(calc(100vw - 2rem), max(60vw, 40rem));
+  max-height: calc(100vh - 3rem);
+}
+#claude-levels label {
+  align-items: baseline;
+}
+.claude-list {
+  list-style: none;
+  padding: 0;
+}
+.claude-item {
+  padding: 0.75rem 0;
+  border-top: 1px solid var(--rule-strong);
+}
+.claude-item h4 {
+  margin: 0 0 0.25rem;
+}
+.claude-label {
+  margin: 0.5rem 0 0.15rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.claude-words {
+  max-height: 12rem;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tb-count {
+  margin-inline-start: 0.35rem;
+  padding: 0 0.4rem;
+  border: 1px solid currentcolor;
+  border-radius: 999px;
+  font-size: 0.75rem;
+}
+
 /* ---- dialogs ---- */
 dialog {
   width: min(34rem, calc(100vw - 2rem));

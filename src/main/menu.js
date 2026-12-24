@@ -108,6 +108,7 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
       submenu: [
         tell('go-to', 'Go to…', 'CmdOrCtrl+K'),
         tell('command-palette', 'Find a Command…', 'CmdOrCtrl+Shift+K'),
+        tell('claude', 'Claude…', null, { enabled: Boolean(state.hasBook) && !state.atStart }),
         separator,
         {
           label: 'Pages',

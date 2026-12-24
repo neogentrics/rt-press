@@ -8,6 +8,20 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.16.0] - 2026-12-24
+
+### In short
+- **Connect Claude.** Turn it on in Preferences, then AI and Claude, and Claude Desktop or Claude Code can work in RT Press for you: read your book, suggest or make changes, set it up, build it, save it and send it.
+- **A book sent from RT Story Tracker** can be opened by asking Claude, with no click.
+- **Claude never deletes anything.**
+
+### Added
+- Connect Claude (issue 70), off until turned on. It works through RT Press's own connector on this computer, while RT Press is open; Claude needs no control of the computer. Add it to Claude Desktop or Claude Code from Preferences.
+- Four levels, for every book in Preferences and for one book under View, then Claude: Off, Read only, Suggest, and Use RT Press for me (what it starts with).
+- A list of what Claude suggested (accept or reject) and what it changed (put it back). A button on the toolbar counts what waits.
+- The help page lists what Claude can't do and why: deleting, choosing files or folders from the computer, the window's look, password books, and its own settings.
+- A book from a file locked with a password is never shared with Claude.
+
 ## [2.15.0] - 2026-12-24
 
 ### In short

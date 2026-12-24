@@ -360,6 +360,8 @@ rule set plus whatever its files need, not a change to the typesetter.
 
 ## v1.8 — Claude and AI
 
+Connect Claude came first, in 2.16.0: see [the guide](help/08-claude.md). The features below are not built.
+
 An add-on, off until you turn it on, with your choice of service, including a model on your own computer.
 
 | Feature | Size | Details |
