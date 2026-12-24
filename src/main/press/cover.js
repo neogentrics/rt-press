@@ -7,7 +7,7 @@ const { coverChecks } = require('../checks/cover');
 const { imageInfo } = require('../artwork/image-size');
 const { compile, evaluate, renderPages } = require('../typesetter');
 const { seriesWords } = require('./pipeline');
-const { FIT_QUESTION, generateCoverTypst } = require('../typeset/cover-source');
+const { FIT_QUESTION, generateCoverTypst, generateSquareTypst } = require('../typeset/cover-source');
 const { needsSpine, wrapFor } = require('../../shared/cover-wrap');
 const { printerOf } = require('../../shared/printers');
 const { normalizeIsbn } = require('../../shared/barcode');
@@ -162,4 +162,38 @@ async function buildCover({ trim, pages, paper, cover: given, details = {}, art 
   return { ok: true, output: made.output, bytes: made.bytes, wrap, checks, ready: checks.every((c) => c.ok), fonts: found.fonts, picture, messages: made.messages };
 }
 
-module.exports = { ART_SLOTS, SIZE_MESSAGES, DEFAULT_COVER, buildCover, readArt, validateCover, withDefaultCover };
+// The audiobook's square cover, 3000 pixels a side, as a PNG in the work folder. It takes the printed cover's lettering and
+// its front picture, cut to a square. Returns { ok, picture, notes } or { ok: false, messages }.
+async function buildAudioCover({ cover: given, details = {}, art = {}, bookCover = null, settings, fontFolder, computerFontFolders = null, resourcesPath = null, workDir }) {
+  const cover = withDefaultCover(given);
+  const problems = validateCover(cover);
+  if (problems.length) return { ok: false, messages: problems.map((p) => p.message).join('. ') };
+  fs.mkdirSync(workDir, { recursive: true });
+  const theme = themeFromSettings(withDefaultSettings(settings), { details: { title: details.title, author: details.author } });
+  const { title_font: titleFont, author_font: authorFont } = cover.design;
+  const lettering = { ...theme, fonts: { ...theme.fonts, ...(titleFont ? { coverTitle: titleFont } : {}), ...(authorFont ? { coverAuthor: authorFont } : {}) } };
+  const found = prepareFonts({ book: null, theme: lettering, fontFolder, workDir, computerFontFolders });
+  if (!found.ok) return { ok: false, messages: found.messages };
+  const notes = [];
+  const picture = cover.art_mode === 'none' ? null : art.front ?? bookCover ?? null;
+  let file = null;
+  if (picture) {
+    file = `art.${picture.type === 'image/png' ? 'png' : 'jpg'}`;
+    fs.writeFileSync(path.join(workDir, file), Buffer.from(picture.data, 'base64'));
+    if (Math.min(picture.width ?? 0, picture.height ?? 0) < 2400) notes.push('The front picture is under 2400 pixels, so it is enlarged and may look soft.');
+    if (cover.design.front_title === false || cover.design.front_author === false) notes.push('Lettering in the picture may be cut by the square: check the title and author.');
+  } else if (cover.art_mode === 'full' && art.full) notes.push('A picture for the whole wrap cannot be cut to a square: choose a front picture for it.');
+  const width = withDefaultSettings(settings).trim?.width_in || 6;
+  const { source } = generateSquareTypst({ details: { ...details, seriesWords: seriesWords(details, settings.language) }, design: cover.design, fonts: lettering.fonts, fontMap: found.fontMap, art: file, scale: 10 / width });
+  const input = path.join(workDir, 'audio-cover.typ');
+  fs.writeFileSync(input, source);
+  const common = { input, fontPaths: found.fontPaths, embeddedFonts: false, resourcesPath };
+  const asked = await evaluate({ ...common, expression: FIT_QUESTION });
+  if (!asked.ok) return { ok: false, messages: asked.messages };
+  if (asked.value.some((one) => one.size > one.room + 0.01)) notes.push('The title or the author does not fit: make its type smaller on the Cover tab.');
+  const drawn = await renderPages({ input, outDir: path.join(workDir, 'picture'), fontPaths: found.fontPaths, embeddedFonts: false, ppi: 300, resourcesPath });
+  if (!drawn.ok) return { ok: false, messages: drawn.messages };
+  return { ok: true, picture: drawn.files[0], notes };
+}
+
+module.exports = { buildAudioCover, ART_SLOTS, SIZE_MESSAGES, DEFAULT_COVER, buildCover, readArt, validateCover, withDefaultCover };

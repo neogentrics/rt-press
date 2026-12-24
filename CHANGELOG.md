@@ -8,6 +8,18 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.10.0] - 2026-12-24
+
+### In short
+- **An audiobook cover**: a square picture with your title and author, from File, Export.
+- **The narration script is now a file for each chapter**, with a list of word counts.
+
+### Added
+- File, Export, Audiobook Cover: 3000 pixels square, as JPEG or PNG, lettered like the printed cover, with its front picture cut to fit.
+
+### Changed
+- The narration script is a folder: opening credits, a file a chapter, closing credits and a chapter list with word counts.
+
 ## [2.9.0] - 2026-12-24
 
 ### In short

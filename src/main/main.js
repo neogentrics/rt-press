@@ -1,5 +1,5 @@
 'use strict';
-const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, safeStorage, shell, nativeImage } = require('electron');
 const os = require('node:os');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
@@ -764,9 +764,40 @@ function registerBook() {
   handleBook('press:export-text', async (format) => {
     const kind = Object.hasOwn(FORMATS, format) ? FORMATS[format] : null;
     if (!kind) return { error: 'Press does not write that kind of file.' };
+    if (kind.folder) {
+      // A test names the folder to save into.
+      let into = process.env.RTPRESS_TEST_SAVE_FOLDER;
+      if (!into) {
+        const { canceled, filePaths } = await dialog.showOpenDialog(mainWindow, { title: words('Choose a folder for the narration files'), defaultPath: saveFolder(), properties: ['openDirectory', 'createDirectory'] });
+        into = canceled ? null : filePaths[0];
+      }
+      if (!into) return { cancelled: true };
+      // A folder of its own, and never over one that is there.
+      const name = `${bookFileName()}${kind.suffix}`;
+      let folder = path.join(into, name);
+      for (let i = 2; fs.existsSync(folder); i += 1) folder = path.join(into, `${name} ${i}`);
+      return session.exportNarrationTo(folder);
+    }
     const file = await pickSaveCover(saveAs(`${bookFileName()}${kind.suffix}.${kind.extension}`), 'Save the book', [kind.extension]);
     if (!file) return { cancelled: true };
     return session.exportTextTo(file, format);
+  });
+  handleBook('press:audio-cover', async () => {
+    const file = await pickSaveCover(saveAs(`${bookFileName()} - audiobook cover.jpg`), 'Save the audiobook cover', ['jpg', 'png']);
+    if (!file) return { cancelled: true };
+    if (!/\.jpe?g$/i.test(file)) return session.exportAudioCoverTo(file);
+    // The typesetter draws PNG; shops mostly ask for a JPEG.
+    const drawn = path.join(app.getPath('temp'), `rtpress-audio-${process.pid}.png`);
+    const made = await session.exportAudioCoverTo(drawn);
+    if (made.error) return made;
+    try {
+      fs.writeFileSync(file, nativeImage.createFromPath(drawn).toJPEG(92));
+    } catch (error) {
+      return { error: error.message };
+    } finally {
+      fs.rmSync(drawn, { force: true });
+    }
+    return { ...made, file };
   });
   handle('press:editions', () => (session?.book ? session.editions() : null));
   handleBook('press:editions-set', (changes) => session.setEditions(changes ?? {}));
