@@ -417,7 +417,7 @@ async function settingsWindow() {
     const shown = () => window.evaluate(() => [...document.querySelectorAll('#preferences .rt-prefs-pane > section')].filter((s) => !s.hidden).map((s) => s.id || s.querySelector('[id^="prefs-"]').id));
     await command(window, 'preferences');
     await visible(window, '#preferences[open]');
-    assert.deepEqual(await window.locator('#preferences .rt-prefs-nav button').allTextContents(), ['General', 'Appearance', 'New books', 'Import', 'Export', 'Proofing', 'Privacy', 'About', 'Backups', 'Linked Apps', 'Updates']);
+    assert.deepEqual(await window.locator('#preferences .rt-prefs-nav button').allTextContents(), ['General', 'Appearance', 'New books', 'Import', 'Export', 'Proofing', 'Privacy', 'AI and Claude', 'About', 'Backups', 'Linked Apps', 'Updates']);
     assert.deepEqual(await shown(), ['prefs-general'], 'it opens on General');
     // Moving between sections never changes the size of the window.
     const size = () => window.evaluate(() => { const r = document.getElementById('preferences').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });

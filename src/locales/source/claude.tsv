@@ -1,0 +1,46 @@
+en	es	fr	de
+Claude…	Claude…	Claude…	Claude …
+AI and Claude	IA y Claude	IA et Claude	KI und Claude
+Connect Claude	Conectar Claude	Connecter Claude	Claude verbinden
+This app sends nothing over the internet itself. What Claude reads goes to Anthropic through Claude’s own app, under your Claude account’s terms.	Esta aplicación no envía nada por internet. Lo que Claude lee llega a Anthropic a través de la propia aplicación de Claude, según las condiciones de tu cuenta de Claude.	Cette application n’envoie rien elle-même sur Internet. Ce que Claude lit est transmis à Anthropic par l’application de Claude, selon les conditions de votre compte Claude.	Diese App sendet selbst nichts über das Internet. Was Claude liest, geht über Claudes eigene App an Anthropic, nach den Bedingungen deines Claude-Kontos.
+Add to Claude Desktop	Añadir a Claude Desktop	Ajouter à Claude Desktop	Zu Claude Desktop hinzufügen
+Add to Claude Code	Añadir a Claude Code	Ajouter à Claude Code	Zu Claude Code hinzufügen
+Added. Quit Claude Desktop and open it again to see it.	Añadido. Cierra Claude Desktop y vuelve a abrirlo para verlo.	Ajouté. Quittez Claude Desktop puis rouvrez-le pour le voir.	Hinzugefügt. Beende Claude Desktop und öffne es erneut, um es zu sehen.
+Added. Quit Claude Code and open it again to see it.	Añadido. Cierra Claude Code y vuelve a abrirlo para verlo.	Ajouté. Quittez Claude Code puis rouvrez-le pour le voir.	Hinzugefügt. Beende Claude Code und öffne es erneut, um es zu sehen.
+Claude Desktop isn’t installed here.	Claude Desktop no está instalado aquí.	Claude Desktop n’est pas installé ici.	Claude Desktop ist hier nicht installiert.
+Claude Code isn’t installed here.	Claude Code no está instalado aquí.	Claude Code n’est pas installé ici.	Claude Code ist hier nicht installiert.
+Remove from Claude’s apps	Quitar de las aplicaciones de Claude	Retirer des applications Claude	Aus Claudes Apps entfernen
+If you turn on Connect Claude, what Claude reads goes to Anthropic through Claude’s own app.	Si activas Conectar Claude, lo que Claude lee llega a Anthropic a través de la propia aplicación de Claude.	Si vous activez Connecter Claude, ce que Claude lit est transmis à Anthropic par l’application de Claude.	Wenn du „Claude verbinden“ einschaltest, geht das, was Claude liest, über Claudes eigene App an Anthropic.
+Connect Claude is off.	Conectar Claude está desactivado.	Connecter Claude est désactivé.	„Claude verbinden“ ist ausgeschaltet.
+Turn it on in Preferences…	Activarlo en Preferencias…	L’activer dans les Préférences…	In den Einstellungen einschalten …
+What Claude may do with this book	Lo que Claude puede hacer con este libro	Ce que Claude peut faire avec ce livre	Was Claude mit diesem Buch tun darf
+Off	Desactivado	Désactivé	Aus
+Read only	Solo lectura	Lecture seule	Nur lesen
+Suggest	Sugerir	Proposer	Vorschlagen
+Claude can’t see this book.	Claude no puede ver este libro.	Claude ne voit pas ce livre.	Claude kann dieses Buch nicht sehen.
+Claude can read and search the book. Nothing can change.	Claude puede leer el libro y buscar en él. Nada puede cambiar.	Claude peut lire le livre et y chercher. Rien ne peut changer.	Claude kann das Buch lesen und durchsuchen. Nichts kann sich ändern.
+Claude can read, and suggest changes. They wait in a list for you to accept or reject.	Claude puede leer y sugerir cambios. Esperan en una lista hasta que los aceptes o rechaces.	Claude peut lire et proposer des changements. Ils attendent dans une liste que vous les acceptiez ou refusiez.	Claude kann lesen und Änderungen vorschlagen. Sie warten in einer Liste, bis du sie annimmst oder ablehnst.
+This book came from a file locked with a password, so Claude can never reach it.	Este libro viene de un archivo bloqueado con contraseña, así que Claude nunca puede acceder a él.	Ce livre vient d’un fichier verrouillé par mot de passe : Claude ne peut jamais y accéder.	Dieses Buch stammt aus einer passwortgeschützten Datei, deshalb kann Claude nie darauf zugreifen.
+Waiting for you	Esperándote	En attente de votre réponse	Wartet auf dich
+Nothing is waiting.	No hay nada pendiente.	Rien n’est en attente.	Nichts wartet.
+Now	Ahora	Actuellement	Jetzt
+Suggested	Sugerido	Proposé	Vorschlag
+Before	Antes	Avant	Vorher
+After	Después	Après	Nachher
+The words have changed since Claude suggested this, so it can’t be accepted.	El texto ha cambiado desde que Claude lo sugirió, así que no se puede aceptar.	Le texte a changé depuis la proposition de Claude : elle ne peut pas être acceptée.	Der Text hat sich seit Claudes Vorschlag geändert, deshalb kann er nicht angenommen werden.
+Accept	Aceptar	Accepter	Annehmen
+Reject	Rechazar	Refuser	Ablehnen
+Put it back	Restaurar	Rétablir	Zurücksetzen
+Claude suggested a change.	Claude ha sugerido un cambio.	Claude a proposé un changement.	Claude hat eine Änderung vorgeschlagen.
+This copy is running from its source. Install the app to connect Claude.	Esta copia se ejecuta desde el código fuente. Instala la aplicación para conectar Claude.	Cette copie s’exécute depuis ses sources. Installez l’application pour connecter Claude.	Diese Kopie läuft aus dem Quellcode. Installiere die App, um Claude zu verbinden.
+This is a portable copy, which can be moved at any time, so Claude couldn’t be relied on to find it. Install the app to connect Claude.	Esta es una copia portátil, que se puede mover en cualquier momento, así que Claude no siempre la encontraría. Instala la aplicación para conectar Claude.	Il s’agit d’une copie portable, qui peut être déplacée à tout moment : Claude ne la retrouverait pas à coup sûr. Installez l’application pour connecter Claude.	Dies ist eine portable Kopie, die jederzeit verschoben werden kann, sodass Claude sie nicht zuverlässig fände. Installiere die App, um Claude zu verbinden.
+An AppImage runs from a new place each time, so Claude couldn’t find it again. Install the .deb package to connect Claude.	Un AppImage se ejecuta cada vez desde un sitio distinto, así que Claude no volvería a encontrarlo. Instala el paquete .deb para conectar Claude.	Un AppImage s’exécute chaque fois depuis un nouvel emplacement : Claude ne le retrouverait pas. Installez le paquet .deb pour connecter Claude.	Ein AppImage läuft jedes Mal von einem neuen Ort, sodass Claude es nicht wiederfände. Installiere das .deb-Paket, um Claude zu verbinden.
+Move RT Press to your Applications folder and open it from there, then connect Claude.	Mueve RT Press a la carpeta Aplicaciones, ábrelo desde allí y conecta Claude.	Déplacez RT Press dans le dossier Applications, ouvrez-le depuis là, puis connectez Claude.	Verschiebe RT Press in den Ordner „Programme“, öffne es von dort und verbinde dann Claude.
+Use RT Press for me	Usar RT Press por mí	Utiliser RT Press à ma place	RT Press für mich bedienen
+Claude can also change, build, save and send, as you can. It never deletes anything.	Claude también puede cambiar, componer, guardar y enviar, como usted. Nunca borra nada.	Claude peut aussi modifier, composer, enregistrer et envoyer, comme vous. Il ne supprime jamais rien.	Claude kann auch ändern, setzen, speichern und senden, so wie Sie. Gelöscht wird nie etwas.
+Let Claude, in Claude Desktop or Claude Code, work in RT Press for you: read your book, suggest or make changes, build it, save it and send it. It never deletes anything, and works only while RT Press is open.	Deje que Claude, en Claude Desktop o Claude Code, trabaje en RT Press por usted: leer su libro, proponer o hacer cambios, componerlo, guardarlo y enviarlo. Nunca borra nada y solo funciona mientras RT Press está abierto.	Laissez Claude, dans Claude Desktop ou Claude Code, travailler dans RT Press à votre place : lire votre livre, proposer ou faire des modifications, le composer, l’enregistrer et l’envoyer. Il ne supprime jamais rien et ne fonctionne que lorsque RT Press est ouvert.	Lassen Sie Claude in Claude Desktop oder Claude Code in RT Press für Sie arbeiten: Ihr Buch lesen, Änderungen vorschlagen oder vornehmen, es setzen, speichern und senden. Gelöscht wird nie etwas, und es geht nur, solange RT Press geöffnet ist.
+What Claude may do	Lo que Claude puede hacer	Ce que Claude peut faire	Was Claude darf
+One book can be given its own choice: View, then Claude.	Un libro puede tener su propia opción: Ver y después Claude.	Un livre peut avoir son propre choix : Affichage, puis Claude.	Ein Buch kann eine eigene Wahl bekommen: Ansicht, dann Claude.
+As in Preferences	Como en Preferencias	Comme dans les Préférences	Wie in den Einstellungen
+Now:	Ahora:	Actuellement :	Jetzt:
+Changes made	Cambios hechos	Modifications faites	Vorgenommene Änderungen

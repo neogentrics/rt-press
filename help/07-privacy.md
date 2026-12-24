@@ -2,7 +2,7 @@
 
 Your book and your settings are kept in an encrypted project in RT Press's own folder, with a key of its own. With no password set, any copy of RT Press can open it, so that is privacy from a casual look, not secrecy.
 
-Your words never leave your computer. RT Press has no account and sends nothing about you or your book.
+RT Press has no account and sends nothing about you or your book. Your words stay on your computer unless you turn on [Connect Claude](#help=claude) and let Claude into a book: what Claude reads then goes to Anthropic through Claude’s own app.
 
 ## What goes online
 

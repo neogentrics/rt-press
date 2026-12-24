@@ -87,6 +87,7 @@ function asTaken(file, read) {
     pictures: read.pictures,
     layout: read.layout,
     listed: read.listed,
+    sealed: Boolean(read.sealed),
     fileAuthor: read.fileAuthor,
     report: {
       folder: path.basename(file),
@@ -326,7 +327,7 @@ class Session {
     return { kind: page.kind, title: page.title, text: page.text };
   }
 
-  takeBook({ book, details, language = null, cover = null, pictures = {}, layout = null, listed = false, fileAuthor = '', report, confirmed }) {
+  takeBook({ book, details, language = null, cover = null, pictures = {}, layout = null, listed = false, fileAuthor = '', report, confirmed, sealed = false }) {
     const same = sameBook(this.book, book);
     if (!confirmed && this.hasBook) {
       // Corrections that were sent back are in the copy that comes again, so nothing is lost by taking it.
@@ -407,6 +408,7 @@ class Session {
     this.last = null;
     this.forgetDraft();
     this.store.set('st_base', arrived);
+    this.store.set('sealed', sealed); // from a file locked with a password: Connect Claude never reaches it
     this.store.set('sent_back', null);
     for (const [key, picture] of Object.entries(pictures)) this.store.set(`picture:${key}`, picture);
     this.pictureKeys = [...new Set([...this.pictureKeys, ...Object.keys(pictures)])];

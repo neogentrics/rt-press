@@ -93,7 +93,7 @@ class Library {
     try {
       if (!fs.existsSync(this.dir(id))) return null;
       store = openStore(this.dir(id));
-      return { book: store.get('book'), details: store.get('details', {}) };
+      return { book: store.get('book'), details: store.get('details', {}), sealed: Boolean(store.get('sealed')) };
     } catch {
       return null;
     } finally {

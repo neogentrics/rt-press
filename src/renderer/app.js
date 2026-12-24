@@ -23,6 +23,7 @@ import { openFind } from './find-ui.js';
 import { createTour } from './tour.js';
 import { reveal, wireSide } from './side.js';
 import { drawToolbar } from './toolbar.js';
+import { createClaude } from './claude-ui.js';
 import { announce } from './apps-panel.js';
 import { createUpdateNotice } from '../main/core/update-notice/update-notice.js';
 import { checkForUpdates } from './updates.js';
@@ -788,6 +789,7 @@ function refresh(next) {
   showSettings();
   cover.show();
   showBuild(state.build);
+  claudeUi?.update();
 }
 
 // Bringing a book in, from a folder of chapters or from one file. Where it would undo work done here, Press asks first.
@@ -1097,7 +1099,10 @@ const openPalette = createPalette({
 });
 
 // Every command, by the name the menus use.
+let claudeUi = null;
+
 const COMMANDS = {
+  claude: () => claudeUi.open(),
   'import-chapters': importChapters,
   'open-book': openBook,
   'new-book': () => switchBook(() => window.rtPress.newBook()),
@@ -1269,6 +1274,7 @@ async function start() {
     storageProblem = status.storage.ok ? '' : status.storage.error ?? 'a check failed';
     translator.setLanguage((await window.rtPress.appSettings()).resolvedLanguage);
     drawToolbar({ platform: info.platform, run });
+    claudeUi = createClaude({ openPreferences: () => openPreferences({ run, setLanguage: (code) => translator.setLanguage(code), appearance, version: info.version, section: 'claude', restored: (result) => { refresh(result.state); syncStart(); } }), refresh, showNow: async () => refresh(await window.rtPress.getState()) });
     document.body.append(appearance.popover());
     wire();
     window.rtPress.onAppearance((next) => appearance.update(next));

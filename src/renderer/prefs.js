@@ -9,7 +9,9 @@ import { h, toast } from './dom.js';
 import { mountPreferences } from '../theme/preferences.js';
 
 // Press's own sections, between Appearance and the ones every app shares; and the shared names for two of Press's.
-const OWN = [['new-books', 'New books'], ['import', 'Import'], ['export', 'Export'], ['proofing', 'Proofing'], ['privacy', 'Privacy'], ['about', 'About']];
+import { claudePane } from './claude-ui.js';
+
+const OWN = [['new-books', 'New books'], ['import', 'Import'], ['export', 'Export'], ['proofing', 'Proofing'], ['privacy', 'Privacy'], ['claude', 'AI and Claude'], ['about', 'About']];
 const SHARED_NAMES = { files: 'backups', link: 'linkedApps' };
 
 const TEXT_SIZES = [10.5, 11, 11.5, 12, 12.5, 13, 13.5, 14];
@@ -202,7 +204,9 @@ export async function openPreferences({ run, setLanguage, appearance, restored, 
         h('li', null, 'To ask GitHub whether there is a new version, and to download it. You can turn that off under Updates.'),
         h('li', null, 'On Linux, spell check downloads its dictionary from Google. You can turn that off under Proofing.'),
         h('li', null, 'A link you click, such as Report a Problem, opens in your browser.')),
+      h('p', null, 'If you turn on Connect Claude, what Claude reads goes to Anthropic through Claude’s own app.'),
       h('p', { class: 'hint' }, 'A PDF, ebook or cover you save is an ordinary file, not encrypted, wherever you save it.')),
+    claude: claudePane(),
     about: h('div', { id: 'prefs-about' },
       h('p', null, h('span', { translate: 'no' }, `RT Press ${version}`)),
       h('p', null, h('button', { type: 'button', id: 'prefs-about-open', onclick: () => { prefs.close(); run('about'); } }, 'More about RT Press…'))),

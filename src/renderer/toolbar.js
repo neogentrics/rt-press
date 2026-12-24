@@ -33,6 +33,8 @@ export function drawToolbar({ platform, run }) {
       button('tb-close', 'Close Book', 'CmdOrCtrl+W', 'close', 'close-book', { text: 'Close book' })),
     h('span', { id: 'header-title', class: 'header-title', translate: 'no' }),
     h('div', { class: 'tool-group end' },
+      h('button', { type: 'button', id: 'tb-claude', class: 'tool tb-btn', title: 'Claude', hidden: true, onclick: () => run('claude') },
+        h('span', null, 'Claude'), h('span', { id: 'tb-claude-count', class: 'tb-count', translate: 'no', hidden: true })),
       button('tb-goto', 'Go to…', 'CmdOrCtrl+K', 'search', 'go-to'),
       h('button', { type: 'button', id: 'btn-theme', class: 'rt-util rt-themebtn', title: 'Theme & layout', popovertarget: 'theme-menu', hidden: true }, icon('theme'), h('span', null, 'Theme')),
       shared('preferences', { id: 'tb-prefs', name: 'Preferences', accelerator: 'CmdOrCtrl+,', onClick: () => run('preferences'), platform }),

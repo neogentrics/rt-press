@@ -150,8 +150,9 @@ npm run dist:linux
 | **Looks for updates** | On a Mac, the `.deb` and the `.rpm` it tells you where to get a new version. On Windows and the Linux AppImage it downloads one and offers *Restart to update*, which [has been tried against a real release only on Linux](#what-hasnt-been-checked). You can turn the check off |
 | **The suite's themes** | Ten themes from the theme button, or *Auto* to follow your system, each with a *Solid*, *Metallic* or *Glass* look, and colour-safe colours. The page preview stays plain white paper |
 | **For everyone** | Every button is named, the text meets WCAG AA contrast in every theme with every look, and everything can be reached from the keyboard, all checked by the tests |
+| **Connect Claude** | Off until you turn it on. Claude Desktop or Claude Code can then work in RT Press for you, with no control of your computer: read the book, suggest or make changes, set it up, build it, save it and send it. It never deletes anything, and [the guide](help/08-claude.md) lists what it cannot do |
 | **Private by default** | Your book is kept in an encrypted project on your own computer |
-| **Works offline** | No account, no server, and your writing never leaves your computer. The one thing it asks the internet is whether there's a newer version, and you can turn that off |
+| **Works offline** | No account, no server, and your writing never leaves your computer unless you connect Claude and let it read your book. The one thing it asks the internet is whether there's a newer version, and you can turn that off |
 
 **Next:** 1.2, art on the page. See the [roadmap](ROADMAP.md).
 
@@ -160,7 +161,7 @@ npm run dist:linux
 - Edit a book that lives in RT Story Tracker. Its words stay there: you fix a typo there and bring the book in again. (A button that jumps to the chapter comes in 1.7.)
 - Paint or draw. Cover art and sketches are made elsewhere and placed here.
 - Upload to a store. It writes the files and checks them, and you upload them yourself.
-- Need AI. That's an add-on, off until you turn it on, with your choice of service, including a model on your own computer.
+- Need AI. Everything works without it, and Connect Claude is off until you turn it on.
 
 ## How your book is kept
 
