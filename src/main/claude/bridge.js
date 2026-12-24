@@ -60,9 +60,10 @@ const TOOLS = [
   tool('export', 'Save a file of the book into the writer’s save folder (Documents unless they chose another). Never writes over a file.', { kind: { type: 'string', enum: ['interior_pdf', 'cover_pdf', 'cover_template', 'ebook', 'docx', 'md', 'html', 'txt', 'narration', 'audiobook_cover', 'editions'] }, name: string('A file name without the ending, if the writer asked for one.') }, ['kind'], 'add'),
   tool('send_to_author_desk', 'Tell RT Author Desk this book’s print files are ready. Build first.', {}, [], 'add'),
   tool('send_back_to_story_tracker', 'Send words corrected here back to RT Story Tracker.', { note: string('A note for the writer there.') }, [], 'add'),
+  tool('backup_now', 'Make a backup copy of the open book now.', {}, [], 'add'),
   tool('list_backups', 'The backup copies of books.', {}, [], 'read'),
   tool('restore_backup', 'Open a backup copy as a book of its own. No book that is here is changed.', { id: bookId, stamp: string('The copy’s stamp, from list_backups.') }, ['id', 'stamp'], 'add'),
-  tool('set_preferences', 'Change what new books start with, how books are brought in and saved, and automatic backups; get_app shows them.', { preferences: set('newBooks, importing, exporting or autoBackup, with what to change.') }, ['preferences']),
+  tool('set_preferences', 'Change what new books start with, how books are brought in and saved, and automatic backups; get_app shows them.', { preferences: set('newBooks, importing, exporting, proofing or autoBackup, with what to change.') }, ['preferences']),
 ];
 
 function version() {

@@ -75,7 +75,7 @@ setTimeout(() => {
     await step('the helper Claude starts answers, and reads the open book', async () => {
       const hello = await helper.ask('initialize', { protocolVersion: '2025-06-18' });
       assert.equal(hello.result.serverInfo.name, 'rt-press');
-      assert.equal((await helper.ask('tools/list', {})).result.tools.length, 34);
+      assert.equal((await helper.ask('tools/list', {})).result.tools.length, 35);
       const got = await helper.tool('get_book');
       assert.equal(got.data?.you_may, 'full', got.text);
     });
@@ -133,7 +133,10 @@ setTimeout(() => {
       assert.equal((await helper.tool('set_details', { details: { title: 'The Fox at the River', author: 'Pat Example' } })).error, false);
       await window.waitForFunction(() => document.querySelector('#header-title')?.textContent.includes('The Fox at the River'));
       assert.equal((await helper.tool('set_settings', { settings: { paper: 'black-cream' } })).error, false);
+      assert.equal((await helper.tool('backup_now')).error, false);
+      assert.equal((await helper.tool('set_preferences', { preferences: { proofing: { spellcheck: false } } })).data.proofing.spellcheck, false);
       const built = (await helper.tool('build')).data;
+      assert.equal(typeof built.page_turns.moved_to_next_page.count, 'number', JSON.stringify(built));
       assert.equal(built.ready_to_save, true, JSON.stringify(built));
       const seen = await helper.tool('see_page', { page: 3 });
       assert.equal(seen.picture?.mimeType, 'image/png', seen.text);

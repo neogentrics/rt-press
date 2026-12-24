@@ -784,7 +784,7 @@ const claudeApp = {
   },
   summary() {
     const open = claudeApp.session();
-    const { newBooks, importing, exporting, autoBackup } = appSettings.values;
+    const { newBooks, importing, exporting, proofing, autoBackup } = appSettings.values;
     const shared = open && claude.access.level(open) !== 'off';
     return {
       app: 'RT Press', version: app.getVersion(),
@@ -793,7 +793,7 @@ const claudeApp = {
       you_may_elsewhere: claude.access.all,
       question_waiting: question ? { kind: question.kind, title: question.title, from: question.from, answer_with: 'answer_question' } : null,
       last_sent_book: lastSent,
-      preferences: { newBooks, importing, exporting: { naming: exporting.naming, versions: exporting.versions, ebookCover: exporting.ebookCover }, autoBackup },
+      preferences: { newBooks, importing, exporting: { naming: exporting.naming, versions: exporting.versions, ebookCover: exporting.ebookCover }, proofing, autoBackup },
     };
   },
   async answer(yes) {
@@ -833,10 +833,10 @@ const claudeApp = {
     return { opened: true, title: session.details.title || session.book?.title };
   },
   setPreferences(changes) {
-    const { newBooks, importing, exporting, autoBackup } = changes;
+    const { newBooks, importing, exporting, proofing, autoBackup } = changes;
     // Where files are saved is the person's to choose.
     const { folder, ...naming } = exporting ?? {};
-    appSettings.save({ newBooks, importing, exporting: exporting ? naming : undefined, autoBackup });
+    appSettings.save({ newBooks, importing, exporting: exporting ? naming : undefined, proofing, autoBackup });
     return claudeApp.summary().preferences;
   },
   keepPage,

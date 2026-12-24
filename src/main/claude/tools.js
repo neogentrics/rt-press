@@ -51,8 +51,10 @@ const exact = (session, id, old, text) => {
   return section;
 };
 const titleOf = (section) => section.title || section.kind || '';
+// What the page-turn repair did, as the report in the window lists it.
+const turnsOf = (repair) => (repair ? Object.fromEntries([['moved_to_next_page', repair.moved], ['still_split', repair.left], ['split_on_purpose', repair.kept]].map(([name, entries]) => [name, { count: entries?.length ?? 0, sentences: (entries ?? []).slice(0, 40).map((e) => e.sentence) }])) : undefined);
 const checksOf = (summary) => (summary.ok
-  ? { built: true, pages: summary.pages, ready_to_save: summary.ready, checks_not_passed: (summary.checks ?? []).filter((c) => !c.ok).map((c) => c.summary), notes: (summary.notes ?? []).map((n) => n.summary ?? n) }
+  ? { built: true, page_turns: turnsOf(summary.repair), pages: summary.pages, ready_to_save: summary.ready, checks_not_passed: (summary.checks ?? []).filter((c) => !c.ok).map((c) => c.summary), notes: (summary.notes ?? []).map((n) => n.summary ?? n) }
   : { built: false, why: summary.messages ?? summary.reason });
 const picture = (url, about) => {
   if (!url) throw new ToolError('There is no such picture yet.');
@@ -66,6 +68,7 @@ const TOOLS = {
   answer_question: { needs: 'full', changes: true, run: ({ app }, { yes }) => app.answer(yes === true) },
   open_book: { needs: 'full', changes: true, run: ({ app }, { id }) => app.openBook(string(id, 80, 'id')) },
   close_book: { needs: 'full', changes: true, run: ({ app }) => app.closeBook() },
+  backup_now: { needs: 'full', book: true, changes: true, run: ({ app }) => { app.backUp(); return { backed_up: true }; } },
   list_backups: { needs: 'read', run: ({ app }) => ({ backups: app.backups() }) },
   restore_backup: { needs: 'full', changes: true, run: ({ app }, { id, stamp }) => app.restore(string(id, 80, 'id'), string(stamp, 80, 'stamp')) },
   set_preferences: { needs: 'full', changes: true, run: ({ app }, { preferences }) => app.setPreferences(object(preferences, 'preferences')) },

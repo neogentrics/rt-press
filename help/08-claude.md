@@ -37,7 +37,7 @@ A change Claude makes to the words is listed under **View**, then **Claude…**,
 - Build the interior and the cover, look at the pages, and read the checks.
 - Save the print PDFs, cover template, e-book, Word, Markdown, web page, text, narration scripts and audiobook cover. Files go to your save folder (Documents unless you chose another), and never over a file that is there.
 - Send to RT Author Desk, and send corrections back to RT Story Tracker.
-- Open a backup copy as a book of its own, and change what new books start with.
+- Make a backup copy, open one as a book of its own, and change what new books start with, how books are brought in and saved, proofing and automatic backups.
 
 ## What Claude can't do, and why
 
@@ -45,7 +45,8 @@ A change Claude makes to the words is listed under **View**, then **Claude…**,
 - **Leave out empty pages**: that takes pages out of the book.
 - **Choose files from your computer**: bringing in chapters or a folder, pictures, drawings, cover art or theme files. Claude has no access to your files; choose them yourself.
 - **Choose where files are saved**: you pick the folder, in your computer's own window.
-- **Change the window's theme, colours and fonts**: that is how the app looks to you.
+- **Start a new, empty book**: a book begins with files you choose.
+- **Change the window's theme, colours, fonts or language**: that is how the app looks to you.
 - **Open a book locked with a password**, or see anything from it.
 - **Turn Connect Claude or App Link on or off**, link apps, update RT Press, or run the tutorial.
 
