@@ -5,6 +5,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const fs = require('node:fs');
 const { AppSettings } = require('./app-settings');
+const { due } = require('./core/whats-new-notes/notes');
 const { readGuides } = require('./help');
 const { launchPathFor, sharedFolder } = require('./installed');
 const { Linking, linkAllFrom } = require('./linking');
@@ -836,7 +837,7 @@ function registerFrame() {
   });
   handle('press:save-app-settings', (changes) => {
     // App Link's switch is changed only through press:link-set, which starts or stops listening with it.
-    const { appLink: _switch, ...rest } = changes && typeof changes === 'object' ? changes : {};
+    const { appLink: _switch, seenVersion: _seen, ...rest } = changes && typeof changes === 'object' ? changes : {};
     if (rest.exporting?.folder) delete rest.exporting.folder; // a folder is named only by the system's window
     const values = settingsForWindow(appSettings.save(rest));
     mainWindow?.webContents.session.setSpellCheckerEnabled(appSettings.values.proofing.spellcheck);
@@ -881,6 +882,14 @@ function registerFrame() {
   handle('press:commands', () => commandList(commands));
   handle('press:run-command', (key) => runCommand(commands, key));
   handle('press:about', aboutDetails);
+  // The notes of what changed: after an update, or asked for from Help.
+  handle('press:whats-new', (options) => {
+    let changelog = '';
+    try { changelog = fs.readFileSync(path.join(app.getAppPath(), 'CHANGELOG.md'), 'utf8'); } catch { /* nothing to show */ }
+    const { notes, remember } = due({ changelog, current: app.getVersion(), seen: appSettings.values.seenVersion, fresh: appSettings.fresh, onStart: options?.onStart !== false });
+    if (remember) appSettings.save({ seenVersion: remember });
+    return notes;
+  });
   handle('press:copy-details', async () => {
     clipboard.writeText(detailsText(await aboutDetails()));
     return true;

@@ -1,7 +1,7 @@
 {
   "name": "rt-press",
   "productName": "RT Press",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "Designed print interiors and cover wraps, checked against the printer's rules, for Windows, macOS and Linux.",
   "author": "Recon Towers Dev Department <author@neogentrics.com>",
   "license": "SEE LICENSE IN LICENSE",
@@ -58,6 +58,7 @@
     },
     "files": [
       "src/main/**",
+        "CHANGELOG.md",
       "src/shared/**",
       "src/theme/**",
       "src/locales/*.json",
@@ -87,6 +88,7 @@
       ],
       "files": [
         "src/main/**",
+        "CHANGELOG.md",
         "src/shared/**",
         "src/theme/**",
         "src/locales/*.json",
@@ -146,6 +148,7 @@
       "hardenedRuntime": false,
       "files": [
         "src/main/**",
+        "CHANGELOG.md",
         "src/shared/**",
         "src/theme/**",
         "src/locales/*.json",
@@ -196,6 +199,7 @@
       "synopsis": "Designed print interiors and cover wraps, checked against the printer's rules",
       "files": [
         "src/main/**",
+        "CHANGELOG.md",
         "src/shared/**",
         "src/theme/**",
         "src/locales/*.json",

@@ -108,6 +108,7 @@ contextBridge.exposeInMainWorld('rtPress', {
   commands: () => call('press:commands'),
   runCommand: (key) => call('press:run-command', key),
   about: () => call('press:about'),
+  whatsNew: (options) => call('press:whats-new', options),
   copyDetails: () => call('press:copy-details'),
   checkUpdates: () => call('press:check-updates'),
   installUpdate: () => call('press:install-update'),

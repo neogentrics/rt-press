@@ -133,7 +133,7 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
         tell('tutorial', 'Tutorial', null),
         tell('keyboard-shortcuts', 'Keyboard Shortcuts', null),
         update,
-        act('recent-changes', 'Recent Changes', null, () => actions.openLink?.(`${REPO}/releases/tag/v${version}`)),
+        tell('whats-new', 'What’s New', null),
         act('report-problem', 'Report a Problem', null, () => actions.openLink?.(`${REPO}/issues/new`)),
         separator,
         about,

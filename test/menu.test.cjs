@@ -15,7 +15,7 @@ test('the menus are File, Edit, View and Help, each short', () => {
 });
 
 test('Help is in the suite\'s order, with the version on About', () => {
-  assert.deepEqual(labels(named(make(), 'Help')), ['Help Center', 'Tutorial', 'Keyboard Shortcuts', 'Check for Updates…', 'Recent Changes', 'Report a Problem', 'About RT Press 1.2.3']);
+  assert.deepEqual(labels(named(make(), 'Help')), ['Help Center', 'Tutorial', 'Keyboard Shortcuts', 'Check for Updates…', 'What’s New', 'Report a Problem', 'About RT Press 1.2.3']);
   assert.equal(named(make(), 'Help').submenu[0].accelerator, 'F1');
 });
 
@@ -45,7 +45,7 @@ test('Preferences is Ctrl+, and Go to is Ctrl+K; nothing reloads the window', ()
 test('every command in the menus can be run by name, and what can\'t be used now does nothing', () => {
   sent.length = 0;
   const empty = collectCommands(make({ state: {} }));
-  assert.deepEqual([...empty.keys()], ['new-book', 'open-book', 'import-story-tracker', 'import-chapters', 'book-details', 'book-pages', 'build', 'save-pdf', 'export-cover', 'export-template', 'save-ebook', 'backup-now', 'close-book', 'preferences', 'find-text', 'find-next', 'replace-text', 'go-to', 'command-palette', 'first-spread', 'previous-spread', 'next-spread', 'last-spread', 'preview-zoom-in', 'preview-zoom-out', 'preview-fit', 'preview-one', 'preview-two', 'help-center', 'tutorial', 'keyboard-shortcuts', 'check-updates', 'recent-changes', 'report-problem', 'about']);
+  assert.deepEqual([...empty.keys()], ['new-book', 'open-book', 'import-story-tracker', 'import-chapters', 'book-details', 'book-pages', 'build', 'save-pdf', 'export-cover', 'export-template', 'save-ebook', 'backup-now', 'close-book', 'preferences', 'find-text', 'find-next', 'replace-text', 'go-to', 'command-palette', 'first-spread', 'previous-spread', 'next-spread', 'last-spread', 'preview-zoom-in', 'preview-zoom-out', 'preview-fit', 'preview-one', 'preview-two', 'help-center', 'tutorial', 'keyboard-shortcuts', 'check-updates', 'whats-new', 'report-problem', 'about']);
   assert.equal(empty.get('next-spread').path, 'View › Pages');
   assert.equal(runCommand(empty, 'build'), false, 'there is no book');
   assert.equal(runCommand(empty, 'import-chapters'), true);
@@ -72,4 +72,17 @@ test('File lists the books opened before, and Close Book is off on the start scr
   assert.equal(open.get('close-book').accelerator, 'CmdOrCtrl+W');
   assert.equal(open.get('close-book').enabled, true);
   assert.deepEqual(named(make(), 'File').submenu.find((i) => i.label === 'Open Recent').submenu, [{ label: 'No books yet', enabled: false }]);
+});
+
+test('this version has notes for the What’s new window, with the few plain points first', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const { due } = require('../src/main/core/whats-new-notes/notes.js');
+  const changelog = fs.readFileSync(path.join(__dirname, '..', 'CHANGELOG.md'), 'utf8');
+  const current = require('../package.json').version;
+  const after = due({ changelog, current, seen: '2.3.0' });
+  assert.deepEqual(after.notes.versions, [current, '2.4.0']);
+  assert.ok(after.notes.entries.every((entry) => entry.points.length > 0));
+  assert.equal(after.remember, current);
+  assert.equal(due({ changelog, current, fresh: true }).notes, null, 'nothing on a first run');
 });

@@ -8,24 +8,44 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
-## 2.4.0 (23 December 2026)
+## [2.5.0] - 2026-12-23
+
+### In short
+- **What’s new.** After an update, Press shows you what changed. It’s also under Help.
+
+### Added
+- A What’s new window, the same one as in every Recon Towers app. Help, What’s New opens it at any time, in place of
+  Recent Changes.
+
+## [2.4.0] - 2026-12-23
+
+### In short
+- **Contents page styles.** Choose how the contents page looks.
+- **Front pages your way.** Their own font, size and place on the page.
+
+### Changes
 
 - **Contents page styles** (Interior tab, Contents and front pages): dots, no dots, centred, chapter number over its
   title, or with an ornament between entries, with the text's size and spacing.
 - **Title page and other front and back pages**: a font, size, starting height and ornament of their own, apart from the
   book theme.
 
-## 2.3.0 (23 December 2026)
+## [2.3.0] - 2026-12-23
+
+### In short
+- **Paperback and hardcover together.** One button checks and saves both.
+
+### Changes
 
 - **Paperback and hardcover together** (Interior tab): tick the editions, give each its size and ISBN, and one button builds,
   checks and saves every interior and cover into one folder, with the edition in each file name.
 
-## 2.2.0 (23 December 2026)
+## [2.2.0] - 2026-12-23
 
 - **Cover lettering of your own**: a font and colour for the title and for the author, an outline and a shadow.
 - **The back cover** can have a headline, centred words and a website line.
 
-## 2.1.0 (23 December 2026)
+## [2.1.0] - 2026-12-23
 
 - **The looks can be seen**: Matte, Metallic, Neon, Retro CRT, Carbon and Holographic show their textures on every colour, and High Contrast buttons have an outline (the suite's theme 0.7.2).
 - **Signing out of Linux loses nothing**: what is half typed is copied into the book's encrypted project as you type, and saved the next time RT Press starts.
@@ -38,14 +58,14 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **Front cover art** can fill the front or show whole, and can be moved left, right, up or down, so you choose what is cut.
 - **The cover preview fits the window**, with zoom in and out, and can show where the sheet is trimmed and folded.
 
-## 2.0.1 (23 December 2026)
+## [2.0.1] - 2026-12-23
 
 - A greyed **Save the cover** now says why, beside the button.
 - The cover screen no longer shows an empty white card before a cover has been made.
 - The art sharpness check now measures the side that had to be enlarged more. A picture that is cropped to fit could pass
   at under 300 pixels per inch; it no longer does.
 
-## 2.0.0 (23 December 2026)
+## [2.0.0] - 2026-12-23
 
 - **More than KDP.** Choose a print site on the Interior tab: KDP, Lulu, IngramSpark or B&N Press. Sizes, page limits, margins,
   bleed, checks and the cover follow it. What could not be confirmed for a site is listed as not checked.
@@ -72,7 +92,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   not a server edition. A copy already installed keeps working, and isn't offered updates.
 - The updater's one outside package with a known weakness was updated, and the build tools too.
 
-## 1.9.2 (22 December 2026)
+## [1.9.2] - 2026-12-22
 
 - **A typeface for the window.** The theme button now offers six typefaces that come with Press: Atkinson Hyperlegible Next, Lexend,
   OpenDyslexic, Inter, Literata and JetBrains Mono. They set the app around your book, never the printed pages.
@@ -80,7 +100,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   responsible for the licence of any font you add.
 - **The suite's shared theme picker** takes the place of Press's own, with a line on what each look does (recon-theme v0.7.0).
 
-## 1.9.1 (22 December 2026)
+## [1.9.1] - 2026-12-22
 
 - **The look reaches the whole window.** Crystal, Metallic, Glass and the other looks stopped at the toolbar: the start screen and the
   cards below it stayed flat. Each look’s background now runs behind the window, the start screen and the pages of the window (the
@@ -95,7 +115,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   starts and tells of a new version with the download page.
 - RT Story Tracker’s *Send to RT Press* is now said to come with RT Story Tracker 4.0 (Export for RT Press works since 3.16.1).
 
-## 1.9.0 (22 December 2026)
+## [1.9.0] - 2026-12-22
 
 - **Series, book number, edition and editor on the title page.** New boxes on the Book tab. An empty one leaves no gap. With any of them
   filled in, the author’s name stands at the foot of the page, under a rule.
@@ -105,13 +125,13 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
   keeps the title page it had.
 - An RT Story Tracker file’s edition fills the Edition box, and so will its series name and number once Story Tracker sends them.
 
-## 1.8.0 (17 December 2026)
+## [1.8.0] - 2026-12-17
 
 - **Your back matter, in every new book.** Write your *Also By* or *Stay Connected* once, then choose *Use in new books* on it in
   File, Pages and Their Order. Each new book you bring in gets those pages at the back, unless it has its own. Preferences, New books
   lists them and takes them off again. A book you already have isn't touched.
 
-## 1.7.1 (16 December 2026)
+## [1.7.1] - 2026-12-16
 
 - **The Author box is the only source of the author’s name.** A name in a file’s properties, in Markdown front matter or in an RT Story
   Tracker file is never put in it. An empty box takes the name in Preferences. A name an older version took from a file comes off when
@@ -124,14 +144,14 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - A new book whose file had a contents list of its own gets the contents page switched on.
 - *Import from RT Story Tracker* says how to do it today: *Export for RT Press*, in Story Tracker 3.16.1 and newer.
 
-## 1.7.0 (16 December 2026)
+## [1.7.0] - 2026-12-16
 
 - **The cover for a hardcover.** Set the Edition to Hardcover and the Cover tab makes KDP's case wrap: the wider spine, the part
   that folds over the boards, and the hinges that type and the barcode keep off. The artist's template is made for it too. For books
   of 75 to 550 pages, which is what KDP binds.
 - **Fixed: after a change of paper, the Cover tab said the book was "now 300 pages, not 300".** It says what changed: the spine.
 
-## 1.6.0 (16 December 2026)
+## [1.6.0] - 2026-12-16
 
 - **A new PDF doesn't write over the last one.** When a file of that name is already there, the Save window offers the next
   name: "v2", then "v3". The same for the cover, the artist's template and the ebook. Preferences, Export turns it off.
@@ -145,7 +165,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **Fixed: updating on Windows while Press is open.** Setup says Press is open and offers to close it, and *Restart to update* quits
   before the installer starts.
 
-## 1.5.0 (16 December 2026)
+## [1.5.0] - 2026-12-16
 
 - **Preferences has all its settings**, in a larger window:
   - *New books*: your author name, book size, paper, bleed, design, text size (13 or 14 pt if you like), inside margin, and
@@ -160,7 +180,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **Save a Backup Copy**, in the File menu.
 - **The page preview** can be made larger or smaller, and can show one page at a time (View, Page Preview).
 
-## 1.4.0 (16 December 2026)
+## [1.4.0] - 2026-12-16
 
 - **A start screen.** RT Press opens on it, and comes back to it when you close a book: open a book, start a new one, import
   chapters, import from RT Story Tracker, or pick one of your recent books.
@@ -173,7 +193,7 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 - **The menus are regrouped**, with Start a New Book, Open Recent and an Export submenu in File, and Keyboard Shortcuts, Recent
   Changes and Report a Problem in Help. The import buttons on the toolbar have words on them where the window is wide enough.
 
-## 1.3.0 (16 December 2026)
+## [1.3.0] - 2026-12-16
 
 Fixes from trying 1.2.0 with a full manuscript:
 
@@ -202,7 +222,7 @@ New:
 - **The third-party notices list the libraries the Linux AppImage carries**, with their licences (libindicator is GPL 3), the
   exact versions of libindicator and libappindicator, and where their source is.
 
-## 1.2.0 (15 December 2026)
+## [1.2.0] - 2026-12-15
 
 - **A portable Windows copy**, `RTPress-1.2.0-Portable.exe`: run it from any folder, nothing is installed. It doesn't update
   itself; it says when a new version is out and opens the download page. A `.sha256` checksum is published beside it.

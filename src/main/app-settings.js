@@ -61,7 +61,7 @@ function cleanBackPages(value) {
     .map((page) => ({ kind: page.kind, title: page.title.replace(/\s+/gu, ' ').trim().slice(0, 300), text: page.text }));
 }
 
-const DEFAULTS = Object.freeze({ backPages: Object.freeze([]), newBooks: NEW_BOOKS, importing: IMPORTING, exporting: EXPORTING, proofing: PROOFING, channel: 'stable', autoBackup: true, language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', crystal: false, font: 'theme', colorSafe: false, brand: EMPTY, appLink: false, tutorial: Object.freeze({ state: 'new', step: 0 }) });
+const DEFAULTS = Object.freeze({ seenVersion: '', backPages: Object.freeze([]), newBooks: NEW_BOOKS, importing: IMPORTING, exporting: EXPORTING, proofing: PROOFING, channel: 'stable', autoBackup: true, language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', crystal: false, font: 'theme', colorSafe: false, brand: EMPTY, appLink: false, tutorial: Object.freeze({ state: 'new', step: 0 }) });
 
 function cleanTutorial(value) {
   const state = TUTORIAL_STATES.includes(value?.state) ? value.state : DEFAULTS.tutorial.state;
@@ -81,6 +81,8 @@ function cleanSettings(source = {}) {
     brand: cleanBrand(source.brand),
     appLink: source.appLink === true, // off until the person turns it on
     tutorial: cleanTutorial(source.tutorial),
+    // The version whose "What's new" was last seen. Only the app writes it: the window can't.
+    seenVersion: typeof source.seenVersion === 'string' && /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(source.seenVersion) ? source.seenVersion : '',
     backPages: cleanBackPages(source.backPages),
     newBooks: cleanNewBooks(source.newBooks ?? {}),
     importing: cleanImporting(source.importing ?? {}),
@@ -94,6 +96,8 @@ function cleanSettings(source = {}) {
 class AppSettings {
   constructor(folder) {
     this.file = path.join(folder, 'settings.json');
+    // Whether this is a first run: asked before anything has had a chance to write the file.
+    this.fresh = !fs.existsSync(this.file);
     this.values = cleanSettings(this.read());
   }
 
@@ -126,6 +130,7 @@ class AppSettings {
       if (key === 'backPages' && Array.isArray(raw)) next.backPages = raw;
       if (key === 'channel' && CHANNELS.includes(raw)) next.channel = raw;
       if (key === 'autoBackup' && typeof raw === 'boolean') next.autoBackup = raw;
+      if (key === 'seenVersion' && typeof raw === 'string') next.seenVersion = raw;
     }
     this.values = cleanSettings(next);
     fs.mkdirSync(path.dirname(this.file), { recursive: true });
