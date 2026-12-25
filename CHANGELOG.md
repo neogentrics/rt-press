@@ -8,6 +8,26 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.17.0] - 2026-12-24
+
+### In short
+- **IngramSpark's spine width is worked out for you.** No more typing it from a template for a paperback.
+- **IngramSpark now offers only the papers and hardcover sizes it really prints.**
+- **Support us on Patreon:** a new button in About.
+
+### Added
+- A paperback cover for IngramSpark takes its spine width from the page count and paper, as IngramSpark's own spine calculator answers (read on 24 December 2026).
+- A "Support us on Patreon" button in About. It opens the Recon Towers page in your browser.
+
+### Changed
+- For IngramSpark: 7 × 10, 8 × 10 and 8.5 × 11 are no longer offered on cream or groundwood paper, 5.25 × 8 is not offered in premium colour, and only the sizes it makes in hardcover are listed under hardcover. A book already set that way needs another paper or size.
+- The "Not checked for IngramSpark" list is shorter: its pages were read again, and its sizes are confirmed.
+- A spine width you typed for IngramSpark before is no longer used.
+
+### Not yet
+- A hardcover cover for IngramSpark or B&N Press, and B&N Press's margins, bleed and spine width: they are in guides that have not been read.
+- No file made by Press has been uploaded to any print site.
+
 ## [2.16.0] - 2026-12-24
 
 ### In short

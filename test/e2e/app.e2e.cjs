@@ -1235,6 +1235,13 @@ async function appLink() {
     assert.equal(links.length, 6);
     assert.ok(links.every((href) => href.startsWith('https://')), links.join(' '));
     assert.ok(await window.evaluate(() => document.querySelector('#about img').naturalWidth > 0), 'the icon is shown');
+    // The support button: those words, and that address, handed to the browser and not opened in the window.
+    assert.equal(await window.textContent('#about-patreon'), 'Support us on Patreon');
+    await app.evaluate(({ shell }) => { shell.openExternal = async (url) => { global.openedOutside = url; }; });
+    await window.focus('#about-patreon');
+    await window.keyboard.press('Enter');
+    await window.waitForTimeout(500);
+    assert.equal(await app.evaluate(() => global.openedOutside), 'https://www.patreon.com/ReconTowersSoftware');
     await window.click('#about-copy');
     await window.waitForFunction(() => /copied/i.test(document.getElementById('toast').textContent));
     assert.match(await app.evaluate(({ clipboard }) => clipboard.readText()), new RegExp(`^RT Press ${pkg.version.replace(/\./g, '\\.')}\\n`));

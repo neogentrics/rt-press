@@ -18,7 +18,7 @@ Use **Pages and their order…**, on the **Book** tab or under **File**. See [th
 
 ## Does RT Press make the cover?
 
-Not yet. The cover wrap, with the spine width for your page count, is planned.
+Yes, on the [Cover tab](#help=cover): the whole wrap, with the spine width for your page count. For B&N Press you type the spine width from its template. A hardcover cover is made for KDP and Lulu only.
 
 ## Where is the PDF?
 

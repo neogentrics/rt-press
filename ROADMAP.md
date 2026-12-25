@@ -39,10 +39,10 @@ losing anything, and pass its automated tests on Windows, Mac and Linux.
 | [v1.6](#v16--every-other-format) | Every other format | Planned |
 | [v1.7](#v17--the-recon-towers-suite) | The Recon Towers suite | Planned |
 | [v1.8](#v18--claude-and-ai) | Claude and AI | Planned |
-| [v2.x](#v2x--lulu) | Lulu | Researched, planned after 1.8 |
-| [v3.x](#v3x--ingramspark) | IngramSpark | Researched, planned after Lulu |
-| [v4.x](#v4x--barnes--noble-press) | Barnes & Noble Press | Partly researched, planned after IngramSpark |
-| [v5.x](#v5x--google-play-books) | Google Play Books (ebooks) | Researched, planned after B&N Press |
+| [v2.x](#v2x--lulu) | Lulu | ✅ Interiors, paperback and hardcover cover built (2.0.0). **Lulu’s previewer has seen none** |
+| [v3.x](#v3x--ingramspark) | IngramSpark | 🔨 Interiors and paperback cover (2.0.0; spine width worked out since 2.17.0). No hardcover cover yet |
+| [v4.x](#v4x--barnes--noble-press) | Barnes & Noble Press | 🔨 Interiors and paperback cover (2.0.0). Margins, bleed and spine not confirmed; no hardcover cover |
+| [v5.x](#v5x--google-play-books) | Google Play Books (ebooks) | ✅ EPUB for Play Books (2.0.0). Never uploaded there |
 | [Later](#later--only-if-needed) | Only if needed | Ideas |
 | [Ongoing](#ongoing--polish--distribution) | Polish & distribution | Ongoing |
 

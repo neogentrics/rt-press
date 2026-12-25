@@ -72,10 +72,22 @@ const LULU = {
   notChecked: ['which sizes come in hardcover', 'the file size limit', 'the hardcover cover’s full size', 'the barcode box’s size'],
 };
 
-// --- IngramSpark: read on 27 November 2026; its pages refused to be read on 23 December ---
+// --- IngramSpark: its help pages and spine calculator, read on 24 December 2026 ---
 const INGRAM_TRIMS = [[4, 6], [5, 8], [5.25, 8], [5.5, 8.5], [6, 9], [6.14, 9.21], [7, 10], [8, 10], [8.5, 11]];
 const INGRAM_PAPERS = kdp.PAPERS;
-const INGRAM_FORMATS = { paperback: listed(INGRAM_TRIMS, INGRAM_PAPERS, [18, 900]), hardcover: listed(INGRAM_TRIMS, INGRAM_PAPERS, [18, 840]) };
+// Which paper each size comes on, and which sizes come as a case laminate hardcover, as IngramSpark's spine calculator offered
+// them on 24 December 2026. The larger sizes have no cream or groundwood, and 5.25 × 8 has no premium colour.
+const NO_CREAM = ['black-white', 'standard-colour', 'premium-colour'];
+const sizes = (...list) => INGRAM_TRIMS.filter(([w, h]) => list.some((s) => s === `${w}x${h}`));
+const INGRAM_LARGE = ['7x10', '8x10', '8.5x11'];
+const INGRAM_FORMATS = {
+  paperback: [
+    ...listed(sizes('4x6', '5x8', '5.5x8.5', '6x9', '6.14x9.21'), INGRAM_PAPERS, [18, 900]),
+    ...listed(sizes('5.25x8'), INGRAM_PAPERS.filter((paper) => paper !== 'premium-colour'), [18, 900]),
+    ...listed(sizes(...INGRAM_LARGE), NO_CREAM, [18, 900]),
+  ],
+  hardcover: [...listed(sizes('5x8', '5.5x8.5', '6x9', '6.14x9.21'), INGRAM_PAPERS, [18, 840]), ...listed(sizes(...INGRAM_LARGE), NO_CREAM, [18, 840])],
+};
 const INGRAM = {
   id: 'ingramspark',
   name: 'IngramSpark',
@@ -84,7 +96,9 @@ const INGRAM = {
   isCustomTrim: (w, h) => between(w, [4, 8.5]) && between(h, [6, 11]),
   pageLimits(format, width_in, height_in, paper) {
     const found = limitsIn(INGRAM_FORMATS)(format, width_in, height_in, paper);
-    if (found || format !== 'paperback' || !this.isCustomTrim(width_in, height_in) || !INGRAM_PAPERS.includes(paper)) return found;
+    // A listed size is held to the papers listed for it; only another size is a custom one.
+    const known = INGRAM_TRIMS.some(([w, h]) => same(w, width_in) && same(h, height_in));
+    if (found || known || format !== 'paperback' || !this.isCustomTrim(width_in, height_in) || !INGRAM_PAPERS.includes(paper)) return found;
     return { min: 18, max: 900 };
   },
   bleed: 'outside',
@@ -96,7 +110,7 @@ const INGRAM = {
   file: NO_FILE_RULES,
   greyIsAdvice: false,
   lastPageBlank: true,
-  notChecked: ['anything since 27 November, as IngramSpark’s pages couldn’t be read again', 'the list of sizes and which come in hardcover', 'PDF/X-1a and CMYK, which Press doesn’t make', 'the total ink limit'],
+  notChecked: ['PDF/X-1a and CMYK, which Press doesn’t make', 'the total ink limit', 'the hardcover case’s size: make that cover from their template'],
 };
 
 // --- Barnes & Noble Press: sizes and pages only; its formatting guide couldn't be read ---
