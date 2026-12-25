@@ -10,7 +10,7 @@ const { prepare, sources } = require('../src/main/typeset/bundled-fonts');
 const { textLines } = require('../src/main/pdf/text');
 const { readPdf } = require('../src/main/pdf/read');
 const { cutLines, findMidSentenceTurns, locate } = require('../src/main/steer/turns');
-const { nearlyFull, repairAll, tryPush } = require('../src/main/steer/repair');
+const { nearlyFull, repairAll, strandedMoves, tryPush } = require('../src/main/steer/repair');
 const { TEST_FONTS, chapter, fakeBook, fakeTheme, text } = require('./helpers/fake-book.cjs');
 const { withDefaults } = require('../src/shared/theme');
 
@@ -203,4 +203,19 @@ test('allowed to add pages but held to a pinned count, the repair keeps the move
   assert.ok(repaired.steers.length >= 1, JSON.stringify(repaired.history));
   assert.equal(repaired.final.pages, targetPages);
   assert.ok(repaired.turns.pages.length < repaired.history[0].midSentence);
+});
+
+// Issue 74. Every chapter here is the same run of paragraphs, one on which a move asked for in the first round is carried to the
+// top of the next page by the moves before it.
+test('a moved sentence never leaves a page with only a line or two on it', { skip }, async () => {
+  const book = shaped([1, 3, 2, 2, 5, 3, 4, 5, 1, 2, 3, 6, 5, 6, 1, 6, 3, 1, 4, 5, 4]);
+  const repaired = await repairAll({ set: (steers) => set({ book, steers }), readPdfBytes: readBytes, book, theme, keepPages: false, maxRounds: 4, maxPushLines: 3 });
+  assert.ok(repaired.steers.length > 0, 'sentences were moved');
+  const last = await set({ book, steers: repaired.steers });
+  assert.deepEqual(strandedMoves({ result: last, steers: repaired.steers, theme, maxPushLines: 3 }), []);
+  const starts = new Set(last.units.map((u) => u.page));
+  const lines = new Map();
+  for (const line of last.trace.lines) lines.set(line.page, (lines.get(line.page) ?? 0) + 1);
+  const short = [...lines].filter(([page, count]) => lines.has(page + 1) && !starts.has(page + 1) && !starts.has(page) && count < 20);
+  assert.deepEqual(short, [], 'no page whose text carries on is left nearly empty');
 });

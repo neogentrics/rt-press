@@ -4,6 +4,7 @@
 // the paragraph at the start of the sentence and begins a new page there.
 const { keepMatcher, sameWords } = require('../../shared/keep-list');
 const { cutLines, findMidSentenceTurns } = require('./turns');
+const { bottomLine, pagesOf } = require('./even');
 
 // A line left before a moved sentence is spread to the full width only if no space has to grow by more than this much of the type
 // size to do it, which is about half a space again. Any shorter and it stays short, as the last line of a paragraph does.
@@ -36,16 +37,34 @@ async function tryPush({ candidate, baseline, set, readPdfBytes, book, theme }) 
   return { ok: true, steer, result, turns, ms: result.compileMs + result.evalMs, unitsMoved, ...compareSettings(baseline.turns, turns, candidate.page) };
 }
 
+// The moves that leave their page nearly empty. Moves are asked for together, and one made earlier in a section carries lines
+// down into the pages after it: a sentence that stood at the foot of a page can end up near the top of the next one, and its
+// new page then starts after only a line or two. A move may leave `maxPushLines` lines, and one more where the typesetter
+// won't leave a paragraph's line alone; `result` is a setting of `steers` with tracing on.
+function strandedMoves({ result, steers, theme, maxPushLines }) {
+  const pushes = steers.filter((s) => s.type === 'push');
+  if (!pushes.length) return [];
+  const { pages, paras } = pagesOf(result, theme);
+  const { y: foot, pitch } = bottomLine(theme);
+  const startsOn = new Map(paras.filter((p) => p.id).map((p) => [p.id, p.page]));
+  return pushes.filter((s) => {
+    const piece = pushes.filter((o) => o.section === s.section && o.block === s.block && o.at <= s.at).length;
+    const left = pages.get(startsOn.get(`${s.section}#${s.block}.${piece}`) - 1);
+    return Boolean(left) && (foot - left.at(-1).y) / pitch > maxPushLines + 1.5;
+  });
+}
+
 // The finishing touch on a repair: the cut lines that are nearly full are spread to the full width like the lines above them, and
 // the rest are left short. Spreading a line can change how its paragraph breaks, so the book is set again, and the change is kept
 // only if no section moved, no page was added and no more turns split a sentence. `setting` is { result, turns, steers } as the
 // repair left it, set with every cut line short; `set` returns each result with its PDF in `pdf`.
-async function settleCutLines({ setting, set, book, theme }) {
+async function settleCutLines({ setting, set, book, theme, maxPushLines }) {
   const full = cutLines({ result: setting.result, pdf: setting.result.pdf, theme }).filter((line) => nearlyFull(line, theme));
   if (!full.length) return setting;
   const steers = setting.steers.map((s) => (full.some((line) => sameSteer(line, s)) ? { ...s, justify: true } : s));
   const result = await set(steers);
   if (!result.ok || startsOf(result) !== startsOf(setting.result) || result.pages !== setting.result.pages || result.contentPages !== setting.result.contentPages) return setting;
+  if (strandedMoves({ result, steers, theme, maxPushLines }).length) return setting;
   const turns = findMidSentenceTurns({ result, pdf: result.pdf, book, theme });
   return turns.pages.length > setting.turns.pages.length ? setting : { result, turns, steers };
 }
@@ -152,12 +171,27 @@ async function repairAll({ set: write, readPdfBytes, book, theme, maxRounds = 8,
       }
       if (!kept.length) break;
     }
-    steers.push(...kept);
+    // A move that now strands a page is taken back and the book set again: the first in each section, because taking it back
+    // moves what follows it there. The page turn it was for is looked at again in the next round.
+    let list = [...steers, ...kept];
+    for (;;) {
+      const stranded = next.ok ? strandedMoves({ result: next, steers: list, theme, maxPushLines }) : [];
+      if (!stranded.length) break;
+      const first = new Map();
+      for (const s of stranded) {
+        const held = first.get(s.section);
+        if (!held || s.block < held.block || (s.block === held.block && s.at < held.at)) first.set(s.section, s);
+      }
+      list = list.filter((s) => first.get(s.section) !== s);
+      next = await set(list);
+    }
+    if (!acceptable(next)) break;
+    steers.splice(0, steers.length, ...list);
     result = next;
   }
-  if (best) best = await settleCutLines({ setting: best, set, book, theme });
+  if (best) best = await settleCutLines({ setting: best, set, book, theme, maxPushLines });
   const report = best ? reportOf({ setting: best, asked, turnedDown, keep, isKept, maxPushLines }) : null;
   return { steers: best?.steers ?? [], history, final: best?.result ?? result, turns: best?.turns ?? null, report };
 }
 
-module.exports = { compareSettings, nearlyFull, repairAll, tryPush };
+module.exports = { compareSettings, nearlyFull, repairAll, strandedMoves, tryPush };

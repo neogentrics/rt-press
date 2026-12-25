@@ -8,6 +8,14 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.17.1] - 2026-12-24
+
+### In short
+- **No more pages with only a line or two in the middle of a chapter.** Mending page turns could leave one.
+
+### Fixed
+- When page turns were mended, a sentence moved early could be carried to the top of the next page by the moves before it, and the new page it asked for then left one with only one to three lines. Press now takes such a move back and looks at that page turn again (issue 74). Build the interior again to mend a book already built.
+
 ## [2.17.0] - 2026-12-24
 
 ### In short

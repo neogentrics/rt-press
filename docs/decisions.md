@@ -446,6 +446,12 @@ such lines.
 *Mend, adding no pages* means the book's page count: a round of moves is turned down if any section starts on a new page, or
 if the book gains a page at the end.
 
+### A move that strands a page is taken back (issue 74, 24 December 2026)
+
+The moves of a round are tried together, so one made earlier in a section can carry the sentence of a later one to the top of
+the next page. Its page break then left a page of one to three lines. After each round, a move that leaves more blank lines
+than a move may (and one more, for a paragraph's widow) is taken back, the first in each section, and the book set again.
+
 ### How the repair finds its moves, and evens the pages
 
 ✅ The build session's choices, 27 November 2026, open to the owner. A round's moves are tried together, and when that doesn't

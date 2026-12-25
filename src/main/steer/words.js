@@ -8,8 +8,9 @@ const keyOf = (w) => `${w.section}#${w.block}:${w.word}`;
 const startsOf = (result) => result.units.map((u) => u.page).join(',');
 
 // `set(steers)` sets the book, tracing on, with these steers added to whatever it already has. `keepPages` as in repair.js.
+// `holds` says whether a setting still keeps what was mended before this.
 // Returns { steers, left: [page numbers still ending inside a word] }.
-async function keepWordsWhole({ set, readPdfBytes, book, theme, keepPages = false, maxRounds = 4 }) {
+async function keepWordsWhole({ set, readPdfBytes, book, theme, keepPages = false, maxRounds = 4, holds = () => true }) {
   const run = async (steers) => {
     const result = await set(steers);
     if (!result.ok) return null;
@@ -20,7 +21,7 @@ async function keepWordsWhole({ set, readPdfBytes, book, theme, keepPages = fals
   if (!now) return { steers: [], left: [] };
   const steers = [];
   const tried = new Set();
-  const acceptable = (next) => next && next.sentences <= now.sentences && (!keepPages || (startsOf(next.result) === startsOf(now.result) && next.result.pages === now.result.pages));
+  const acceptable = (next) => next && holds(next.result) && next.sentences <= now.sentences && (!keepPages || (startsOf(next.result) === startsOf(now.result) && next.result.pages === now.result.pages));
   for (let round = 0; round < maxRounds; round += 1) {
     const fresh = now.split.filter((w) => w.word && !tried.has(keyOf(w))).map((w) => ({ type: 'whole-word', section: w.section, block: w.block, word: w.word }));
     if (!fresh.length) break;
