@@ -1,6 +1,6 @@
 // Help → About RT Press: the icon, the version, where it lives on the web, and the details a bug report needs, copied in one click.
 // The layout and the wording are RT Markdown Reader's, as the suite asks.
-import { aboutLinks, legalLinks } from '../shared/about.js';
+import { PATREON, aboutLinks, legalLinks } from '../shared/about.js';
 import { h, openDialog, outside, toast } from './dom.js';
 
 export async function openAbout() {
@@ -13,6 +13,9 @@ export async function openAbout() {
   }
   const copy = h('button', { type: 'button', class: 'link', id: 'about-copy' }, 'Copy Version Details');
   const done = h('button', { type: 'button', class: 'primary', id: 'about-done' }, 'Done');
+  // The window never goes there itself: the main process hands the address to the person's browser.
+  const support = h('button', { type: 'button', id: 'about-patreon', translate: 'no' }, 'Support us on Patreon');
+  support.addEventListener('click', () => window.open(PATREON));
   const dialog = openDialog({
     id: 'about',
     labelledby: 'about-title',
@@ -28,7 +31,7 @@ export async function openAbout() {
       h('p', { class: 'about-tech', id: 'about-tech', translate: 'no' }, `Electron ${info.electron} · Chromium ${info.chrome} · Node ${info.node} · Typst ${info.typst} · ${info.os}`),
       h('p', { class: 'about-tech' }, 'Your book is kept in ', h('span', { class: 'mono', translate: 'no' }, info.bookFolder), '.'),
       h('p', { class: 'about-legal' }, `© ${info.year} Recon Towers. All rights reserved.`, legalLinks().map((link) => [' · ', outside(link.url, link.label)])),
-      h('div', { class: 'actions' }, copy, h('span', { class: 'spacer' }), done),
+      h('div', { class: 'actions' }, copy, h('span', { class: 'spacer' }), support, done),
     ],
   });
   copy.addEventListener('click', async () => {

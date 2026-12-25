@@ -12,6 +12,7 @@ const { buildCover } = require('../src/main/press/cover');
 const { prepare } = require('../src/main/typeset/bundled-fonts');
 const { PRINTER_IDS, pageSize, printerOf } = require('../src/shared/printers');
 const { wrapFor } = require('../src/shared/cover-wrap');
+const { caseSpine } = require('../src/shared/ingram-spine');
 const { createTranslator } = require('../src/shared/i18n');
 
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'press-printers-'));
@@ -55,9 +56,35 @@ test('Lulu’s spine: a formula for a paperback, a table for a hardcover', () =>
   assert.equal(hard.height_in, 1.5 + 9.25);
 });
 
+test('IngramSpark’s paperback spine is what its calculator answers, without anything typed', () => {
+  const spine = (pages, paper) => wrapFor({ printer: 'ingramspark', trim: { width_in: 6, height_in: 9 }, pages, paper }).spine_in;
+  assert.equal(spine(400, 'black-white'), 0.821);
+  assert.equal(spine(400, 'standard-colour'), 0.821);
+  assert.equal(spine(400, 'black-cream'), 0.89);
+  assert.equal(spine(400, 'premium-colour'), 1.039);
+  // Between two readings: the calculator gave 0.211 for 102 pages and 0.229 for 110.
+  assert.ok(Math.abs(spine(102, 'black-white') - 0.211) <= 0.002);
+  assert.ok(Math.abs(spine(110, 'black-white') - 0.229) <= 0.002);
+  assert.equal(wrapFor({ printer: 'ingramspark', trim: { width_in: 6, height_in: 9 }, pages: 16, paper: 'black-white' }), null);
+});
+
+test('IngramSpark’s hardcover spine goes up in its own steps', () => {
+  assert.deepEqual([18, 98, 100, 200, 400, 840, 842].map((pages) => caseSpine(pages, 'black-white')), [0.25, 0.25, 0.313, 0.5, 0.875, 1.75, null]);
+  assert.equal(caseSpine(200, 'black-cream'), 0.625);
+});
+
+test('IngramSpark’s larger sizes have no cream paper, and not every size comes in hardcover', () => {
+  const site = printerOf('ingramspark');
+  assert.equal(site.pageLimits('paperback', 8.5, 11, 'black-cream'), null);
+  assert.deepEqual(site.pageLimits('paperback', 8.5, 11, 'black-white'), { min: 18, max: 900 });
+  assert.equal(site.pageLimits('paperback', 5.25, 8, 'premium-colour'), null);
+  assert.equal(site.pageLimits('hardcover', 4, 6, 'black-white'), null);
+  assert.deepEqual(site.pageLimits('hardcover', 6, 9, 'black-cream'), { min: 18, max: 840 });
+});
+
 test('a site with no spine formula waits for the width from its template', () => {
   const size = { trim: { width_in: 6, height_in: 9 }, pages: 200, paper: 'black-white' };
-  for (const printer of ['ingramspark', 'bn']) {
+  for (const printer of ['bn']) {
     assert.equal(wrapFor({ printer, ...size }), null);
     assert.equal(wrapFor({ printer, ...size, spine_in: 0.5 }).spine_in, 0.5);
     assert.equal(wrapFor({ printer, ...size, format: 'hardcover' }), null);
@@ -82,7 +109,7 @@ test('a frame chosen for KDP moves in for Lulu and does not stop the change of s
   assert.equal(themeFromSettings(settings).frame.outside_in, 0.5);
 });
 
-for (const [printer, format, extra] of [['lulu', 'paperback', {}], ['lulu', 'hardcover', {}], ['ingramspark', 'paperback', { spine_in: 0.5 }], ['bn', 'paperback', { spine_in: 0.5 }]]) {
+for (const [printer, format, extra] of [['lulu', 'paperback', {}], ['lulu', 'hardcover', {}], ['ingramspark', 'paperback', {}], ['bn', 'paperback', { spine_in: 0.5 }]]) {
   test(`a ${format} cover is made and passes for ${printer}`, async () => {
     const fontFolder = prepare({ folder: path.join(scratch, 'fonts') });
     const workDir = path.join(scratch, `cover-${printer}-${format}`);

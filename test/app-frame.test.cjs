@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
-const { aboutLinks, detailsText, legalLinks, osName } = require('../src/shared/about');
+const { PATREON, aboutLinks, detailsText, legalLinks, osName } = require('../src/shared/about');
 const { AppSettings, cleanSettings } = require('../src/main/app-settings');
 const { launchPathFor, readInstalled, removeInstalled, sharedFolder, writeInstalled } = require('../src/main/installed');
 const { fuzzy, prettyShortcut, readQuery, search } = require('../src/shared/palette');
@@ -20,6 +20,10 @@ test('About links to the website, this version\'s notes, the issues and the sour
   assert.match(links[1].url, /\/releases\/tag\/v1\.2\.3$/);
   assert.deepEqual(legalLinks().map((l) => l.label), ['License', 'Open-source notices']);
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'THIRD_PARTY_NOTICES.md')) && fs.existsSync(path.join(__dirname, '..', 'LICENSE')));
+});
+
+test('the support button goes to the Recon Towers Patreon page', () => {
+  assert.equal(PATREON, 'https://www.patreon.com/ReconTowersSoftware');
 });
 
 test('the copied details name the versions and the system, and nothing about the person or the book', () => {

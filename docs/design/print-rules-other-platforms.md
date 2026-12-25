@@ -51,6 +51,23 @@ All four platforms moved into version 2.0.0, with Lulu built first, so their pag
 - **Still not found anywhere read:** the casewrap's full page size and hinge width in numbers beyond "about 0.25 in", the barcode
   area's size and place, a file size limit, and which bindings and papers each trim size allows.
 
+## Read again on 24 December 2026 (for 2.17.0)
+
+**IngramSpark.** Its help pages (cover files, interior files, case laminate, trim sizes) and its public
+[spine calculator](https://myaccount.ingramspark.com/Portal/Tools/SpineCalculator) were read in an ordinary browser.
+
+- The interior and cover figures under IngramSpark below still stand. Spine text is for books of 48 pages and up.
+- **Spine width:** no formula is published. The calculator answers for any page count; its answers are kept as data in
+  `src/shared/ingram-spine.js`. Paperback widths rise smoothly (400 pages: white 0.821 in, cream 0.89, groundwood 0.994,
+  premium colour 1.039); case laminate widths come in steps of 1/16 in, from 0.25. The trim size makes no difference.
+- **Papers by size:** 5.25 x 8 has no premium colour; 7 x 10, 8 x 10 and 8.5 x 11 have no cream or groundwood.
+- **Case laminate sizes:** 5 x 8, 5.5 x 8.5, 6 x 9, 6.14 x 9.21, 7 x 10, 8 x 10 and 8.5 x 11 of the sizes Press lists.
+- **Still not found:** the size of a case laminate cover's boards against the trim. The page gives the 0.625 in wrap and the
+  0.5 in hinge only, so Press does not make this cover. The File Creation Guide (a PDF) is the next place to look.
+
+**B&N Press.** The Create a PDF Cover page adds that the front template for 6 x 9 is 6.125 x 9.25 in. Its Formatting Guide
+refused an automated request, so margins, bleed, spine width and the hardcover case are still unconfirmed.
+
 ## Lulu (version 2)
 
 Sources: Lulu's [Interior Formatting: The Basics](https://help.lulu.com/en/support/solutions/articles/64000255590),

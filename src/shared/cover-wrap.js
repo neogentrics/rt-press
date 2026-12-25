@@ -2,6 +2,7 @@
 // The cover wrap, paperback and hardcover, as numbers: how wide the spine is, where the back, the spine and the front sit on the one page KDP takes,
 // where the type may go and where the barcode goes. KDP's figures are in docs/design/print-rules.md (read from its pages on
 // 11 December 2026) and are data here, in inches, measured from the top left of the file's page. Nothing here draws anything.
+const { paperbackSpine } = require('./ingram-spine');
 const { BLEED_IN } = require('./print-rules');
 
 // The spine's width for each page, by paper. KDP's standard-colour paper has two figures (0.002252 on the cover page and 0.002347
@@ -56,7 +57,7 @@ const LULU_SPINE = (pages) => pages / 444 + 0.06;
 const SITE_COVERS = {
   kdp: { safe_in: COVER.safe_in, spine: (pages, paper) => (SPINE_PER_PAGE_IN[paper] ? pages * SPINE_PER_PAGE_IN[paper] : null), spine_text_from_pages: COVER.spine_text_from_pages, spine_edge: () => COVER.spine_text_edge_in, barcode: COVER.barcode },
   lulu: { safe_in: 0.5, spine: LULU_SPINE, spine_text_from_pages: 81, spine_edge: () => 0.125, barcode: { ...COVER.barcode, from_spine_in: 0.5, from_trim_in: 0.5 } },
-  ingramspark: { safe_in: 0.25, spine: null, spine_text_from_pages: 48, spine_edge: (spine) => (spine >= 0.35 ? 0.0625 : 0.03125), barcode: COVER.barcode },
+  ingramspark: { safe_in: 0.25, spine: paperbackSpine, spine_text_from_pages: 48, spine_edge: (spine) => (spine >= 0.35 ? 0.0625 : 0.03125), barcode: COVER.barcode },
   bn: { safe_in: 0.125, spine: null, spine_text_from_pages: 80, spine_edge: () => 0.0625, barcode: null },
 };
 // Lulu's casewrap: the sheet runs 0.75 in past each cover, which is 0.125 in wider and 0.25 in taller than the pages, and bends

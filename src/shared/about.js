@@ -7,6 +7,9 @@ const REPO = 'https://github.com/neogentrics/rt-press';
 // The Recon Towers page for this app comes when the app is listed. Until then the link goes to the page that lists the projects.
 const WEBSITE = 'https://recontowers.com/projects/';
 
+// Where the About window's support button goes: the person's own browser, never inside the app.
+const PATREON = 'https://www.patreon.com/ReconTowersSoftware';
+
 // The four links, each with the words that say where it goes. `version` is the one that is running.
 const aboutLinks = (version) => [
   { key: 'website', label: 'Website', about: 'RT Press on Recon Towers', url: WEBSITE },
@@ -30,4 +33,4 @@ const detailsText = (info) => [
   info.os,
 ].join('\n');
 
-module.exports = { REPO, WEBSITE, aboutLinks, detailsText, legalLinks, osName };
+module.exports = { PATREON, REPO, WEBSITE, aboutLinks, detailsText, legalLinks, osName };
