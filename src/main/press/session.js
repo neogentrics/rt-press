@@ -24,6 +24,7 @@ const { narrationFiles, writeManuscript } = require('../export/manuscript');
 const coverWrap = require('./cover');
 const { imageInfo } = require('../artwork/image-size');
 const { caseOf, needsSpine, wrapFor } = require('../../shared/cover-wrap');
+const { freeName } = require('./free-name');
 const { PRINTER_IDS, printerOf } = require('../../shared/printers');
 const { ThemeShelf } = require('./theme-shelf');
 const { BACK_PAGE_KINDS } = require('../app-settings');
@@ -946,7 +947,7 @@ class Session {
         });
         if (!cover.ok) return stopped(cover.messages);
         if (!cover.ready) return stopped(cover.checks.filter((c) => !c.ok).map((c) => c.summary).join('; '));
-        made.push({ file: `${name} - ${edition} - cover.pdf`, data: fs.readFileSync(cover.output) });
+        for (const part of cover.parts ?? [{ output: cover.output }]) made.push({ file: `${name} - ${edition} - ${part.side ? `${part.side} ` : ''}cover.pdf`, data: fs.readFileSync(part.output) });
       }
       const files = made.map(({ file, data }) => {
         const to = free(path.join(folder, file));
@@ -1002,6 +1003,8 @@ class Session {
       spineText: wrap ? Boolean(wrap.spineText) : null,
       // A paperback for a site that publishes no spine formula: the width is typed in.
       asksSpine: settings.format === 'paperback' && needsSpine(settings.printer),
+      // The front and back go as two files.
+      parts: Boolean(wrap?.parts),
       siteName: printerOf(settings.printer).name,
       size: wrap ? { width_in: wrap.width_in, height_in: wrap.height_in, bleed_in: wrap.bleed_in, spine_x_in: wrap.spine.x_in, spine_width_in: wrap.spine.width_in } : null,
       // The book's pages (or its paper) changed since the cover was last built, so its spine is the old width.
@@ -1086,6 +1089,16 @@ class Session {
     if (this.lastCover.key !== this.coverKey()) return { error: 'Something has changed since the cover was made. Make the cover again.' };
     if (!this.lastCover.ready) return { error: `The cover did not pass: ${this.lastCover.checks.filter((c) => !c.ok).map((c) => c.summary).join('; ')}` };
     if (/\p{Extended_Pictographic}/u.test(path.basename(file))) return { error: 'KDP refuses a file with emoji in its name. Save it under another name.' };
+    if (this.lastCover.parts) {
+      // Two files, named from the one chosen, and neither over a file already there.
+      const stem = file.replace(/\.pdf$/i, '');
+      const saved = this.lastCover.parts.map((part) => {
+        const to = freeName(`${stem} - ${part.side}.pdf`);
+        fs.copyFileSync(part.output, to);
+        return to;
+      });
+      return { ok: true, file: saved[0], files: saved, bytes: this.lastCover.bytes };
+    }
     fs.copyFileSync(this.lastCover.output, file);
     return { ok: true, file, bytes: this.lastCover.bytes };
   }

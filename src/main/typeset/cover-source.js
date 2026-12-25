@@ -115,7 +115,7 @@ function generateSquareTypst({ details = {}, design, fonts, fontMap = {}, art = 
 //   isbn     what the barcode is made from, or '' for none (the space is left for the site's own)
 //   template true: the guides alone
 //   guides   true: the guides over the cover
-function generateCoverTypst({ wrap, details = {}, blurb = '', headline = '', website = '', bio = '', pieces: laid = {}, design, fonts, fontMap = {}, art = { mode: 'none' }, isbn = '', template = false, guides = false }) {
+function generateCoverTypst({ wrap, details = {}, blurb = '', headline = '', website = '', bio = '', pieces: laid = {}, design, fonts, fontMap = {}, art = { mode: 'none' }, isbn = '', template = false, guides = false, side = null }) {
   const out = [];
   const body = family(fonts.body, fontMap);
   const title = family(fonts.title, fontMap);
@@ -129,6 +129,7 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', headline = '', web
   out.push('#set par(leading: 0.55em, spacing: 0.9em, justify: false)');
   out.push('#set block(spacing: 0pt)');
   out.push('#set smartquote(enabled: false)');
+  const setup = out.length;
 
   if (!template) {
     const panel = (rect, extra) => `rect(width: ${inch(rect.width_in)}, height: ${inch(rect.height_in)}, ${extra})`;
@@ -291,6 +292,13 @@ function generateCoverTypst({ wrap, details = {}, blurb = '', headline = '', web
       out.push(note({ x_in: 0.2, y_in: H - 0.115, width_in: W - 0.4, height_in: 0.1 }, `Whole page ${W} × ${H} in = ${Math.round(W * 300)} × ${Math.round(H * 300)} px at 300 ppi (red, ${wrap.format === 'hardcover' ? `${round(wrap.bleed_in)} in folds over the boards), cover edges black, hinges grey` : 'bleed 0.125 in), trim black'}, safe area blue, ${wrap.pages} pages, spine ${wrap.spine_in} in`, 6));
       out.push(note(wrap.spine, wrap.spineText ? `SPINE ${wrap.spine_in} in` : `SPINE ${wrap.spine_in} in: no text`, 7));
     }
+  }
+  // One half of a cover that goes as two files: the whole is drawn, moved so that this half is on the page, and clipped to it.
+  if (side && wrap.parts) {
+    const { width_in: P } = wrap.parts;
+    out[1] = out[1].replace(`width: ${inch(W)}`, `width: ${inch(P)}`);
+    const drawn = out.splice(setup);
+    out.push(`#place(top + left, box(width: ${inch(P)}, height: ${inch(H)}, clip: true)[#place(top + left, dx: ${inch(side === 'front' ? -P : 0)}, box(width: ${inch(W)}, height: ${inch(H)})[`, ...drawn, '])])');
   }
   return { source: `${out.join('\n')}\n` };
 }

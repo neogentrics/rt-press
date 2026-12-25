@@ -140,7 +140,8 @@ async function buildCover({ trim, pages, paper, cover: given, details = {}, art 
   if (!found.ok) return { ok: false, messages: found.messages };
   const placed = placeArt({ mode: cover.art_mode, art, bookCover, wrap, workDir, design: cover.design });
   const isbn = normalizeIsbn(cover.isbn) ? cover.isbn : '';
-  const { source } = generateCoverTypst({ wrap, details: { ...details, seriesWords: seriesWords(details, settings.language) }, blurb: cover.blurb, headline: cover.headline, website: cover.website, bio: cover.bio, pieces: { photo: placed.files.photo ?? null, logo: placed.files.logo ?? null }, design: cover.design, fonts: { title: theme.fonts.title, body: theme.fonts.body, coverTitle: titleFont || theme.fonts.title, coverAuthor: authorFont || theme.fonts.title }, fontMap: found.fontMap, art: { places: Object.fromEntries(placed.regions.map((r) => [r.name === 'wrap' ? 'full' : r.name, { pixels: r.pixels, how: r.how }])), mode: placed.mode, ...placed.files }, isbn, template, guides });
+  const drawing = { wrap, details: { ...details, seriesWords: seriesWords(details, settings.language) }, blurb: cover.blurb, headline: cover.headline, website: cover.website, bio: cover.bio, pieces: { photo: placed.files.photo ?? null, logo: placed.files.logo ?? null }, design: cover.design, fonts: { title: theme.fonts.title, body: theme.fonts.body, coverTitle: titleFont || theme.fonts.title, coverAuthor: authorFont || theme.fonts.title }, fontMap: found.fontMap, art: { places: Object.fromEntries(placed.regions.map((r) => [r.name === 'wrap' ? 'full' : r.name, { pixels: r.pixels, how: r.how }])), mode: placed.mode, ...placed.files }, isbn, template, guides };
+  const { source } = generateCoverTypst(drawing);
   const input = path.join(workDir, template ? 'template.typ' : 'cover.typ');
   fs.writeFileSync(input, source);
   const common = { input, fontPaths: found.fontPaths, embeddedFonts: false, resourcesPath };
@@ -158,8 +159,21 @@ async function buildCover({ trim, pages, paper, cover: given, details = {}, art 
     const drawn = await renderPages({ input, outDir: dir, fontPaths: found.fontPaths, embeddedFonts: false, ppi: template ? 300 : 100, resourcesPath });
     if (drawn.ok) picture = { dir, files: drawn.files };
   }
+  // B&N Press's two files, set from the same drawing.
+  let parts = null;
+  if (wrap.parts && !template) {
+    parts = [];
+    for (const side of ['front', 'back']) {
+      const from = path.join(workDir, `cover-${side}.typ`);
+      fs.writeFileSync(from, generateCoverTypst({ ...drawing, side }).source);
+      const file = path.join(workDir, `cover-${side}.pdf`);
+      const one = await compile({ ...common, input: from, output: file, timestamp: Math.floor(now().getTime() / 1000) });
+      if (!one.ok) return { ok: false, messages: one.messages };
+      parts.push({ side, output: one.output, bytes: one.bytes });
+    }
+  }
   const checks = template ? [] : coverChecks({ wrap, paper, design: cover.design, art: { mode: placed.mode, regions: placed.regions }, fits, isbn: cover.isbn, blurb: cover.blurb, bytes: made.bytes });
-  return { ok: true, output: made.output, bytes: made.bytes, wrap, checks, ready: checks.every((c) => c.ok), fonts: found.fonts, picture, messages: made.messages };
+  return { ok: true, output: made.output, parts, bytes: made.bytes, wrap, checks, ready: checks.every((c) => c.ok), fonts: found.fonts, picture, messages: made.messages };
 }
 
 // The audiobook's square cover, 3000 pixels a side, as a PNG in the work folder. It takes the printed cover's lettering and

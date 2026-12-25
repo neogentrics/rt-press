@@ -67,8 +67,18 @@ const LULU_CASE = { wrap_in: 0.75, wider_in: 0.125, taller_in: 0.25, hinge_in: 0
 // pages and 0.25 in taller, with a 0.5 in hinge between each board and the spine and 0.625 in folding over every outer edge. A
 // cover as it is seen here runs from the spine, so it has the hinge in it.
 const INGRAM_CASE = { wrap_in: 0.625, wider_in: 0.5 - 0.185, taller_in: 0.25, hinge_in: 0.5, margin_in: 0.25, least_pages: 18, most_pages: 840, barcode: { from_hinge_in: 0.25, from_edge_in: 0.375 } };
-// The hardcover each site offers here. B&N Press's spine width isn't published, so Press doesn't make its wrap.
-const SITE_CASES = { kdp: CASE, lulu: LULU_CASE, ingramspark: INGRAM_CASE, bn: null };
+// B&N Press's printed case, front or back, by trim size: the page of each file, from its Print Formatting Guide (read on
+// 24 December 2026). The outer edges fold 0.75 in over the boards.
+const BN_CASE = {
+  wrap_in: 0.75, margin_in: 0.5, least_pages: 18, most_pages: 800,
+  pages: {
+    '5x8': [5.954, 9.5], '5.5x8.5': [6.454, 10], '5.83x8.27': [6.767, 9.832], '6x9': [6.943, 10.5], '6.14x9.21': [7.079, 10.71],
+    '7x10': [7.943, 11.5], '7.5x9.25': [8.442, 10.75], '8x8': [8.943, 9.5], '8x10': [8.943, 11.5], '8.5x8.5': [9.443, 10],
+    '8.5x11': [9.443, 12.5], '11x8.5': [11.938, 10.063],
+  },
+};
+// The hardcover each site offers here.
+const SITE_CASES = { kdp: CASE, lulu: LULU_CASE, ingramspark: INGRAM_CASE, bn: BN_CASE };
 
 const coverOf = (printer) => SITE_COVERS[printer] ?? SITE_COVERS.kdp;
 const caseOf = (printer) => (Object.hasOwn(SITE_CASES, printer) ? SITE_CASES[printer] : CASE);
@@ -90,6 +100,9 @@ function spineWidth(pages, paper, printer = 'kdp') {
 // space for spine text (null when the book is too short for it) and the barcode's box (null where the site puts its own).
 // `spine_in` is the width from the site's template, for a site that publishes no figure.
 function wrapFor({ trim, pages, paper, format = 'paperback', printer = 'kdp', spine_in = null }) {
+  // B&N Press publishes no spine width and takes the front and back as two files: a hardcover always, and a paperback unless
+  // the width from its template is given.
+  if (printer === 'bn' && (format === 'hardcover' || !(Number.isFinite(spine_in) && spine_in > 0))) return partsFor({ trim, pages, format });
   if (format === 'hardcover') return caseWrapFor({ trim, pages, paper, printer });
   const site = coverOf(printer);
   const spine = needsSpine(printer) ? (Number.isFinite(spine_in) && spine_in > 0 && Number.isFinite(pages) && pages > 0 ? round4(spine_in) : null) : spineWidth(pages, paper, printer);
@@ -122,6 +135,37 @@ function wrapFor({ trim, pages, paper, format = 'paperback', printer = 'kdp', sp
     spineText: pages >= site.spine_text_from_pages && room > 0 ? rect(b + w + edge, b + s, room, h - 2 * s) : null,
     // The lower right of the back cover, which is where KDP puts its own.
     barcode: code ? rect(b + w - code.from_spine_in - code.width_in, b + h - code.from_trim_in - code.height_in, code.width_in, code.height_in) : null,
+  };
+}
+
+// A front and a back as two files, for B&N Press. They are laid side by side, back then front, with no spine between, and
+// `parts` is the size of each file.
+function partsFor({ trim, pages, format }) {
+  const hard = format === 'hardcover';
+  const page = hard ? BN_CASE.pages[`${trim.width_in}x${trim.height_in}`] : [trim.width_in + COVER.bleed_in, trim.height_in + 2 * COVER.bleed_in];
+  if (!page || !Number.isFinite(pages) || pages <= 0 || (hard && (pages < BN_CASE.least_pages || pages > BN_CASE.most_pages))) return null;
+  const [W, H] = page.map(round4);
+  const b = hard ? BN_CASE.wrap_in : COVER.bleed_in;
+  const s = hard ? BN_CASE.margin_in : SITE_COVERS.bn.safe_in;
+  const w = round4(W - b);
+  const h = round4(H - 2 * b);
+  return {
+    printer: 'bn',
+    ...(hard ? { format } : {}),
+    parts: { width_in: W, height_in: H },
+    width_in: round4(2 * W),
+    height_in: H,
+    bleed_in: b,
+    spine_in: 0,
+    pages,
+    safe_in: s,
+    back: rect(b, b, w, h),
+    spine: rect(W, b, 0, h),
+    front: rect(W, b, w, h),
+    backSafe: rect(b + s, b + s, w - 2 * s, h - 2 * s),
+    frontSafe: rect(W + s, b + s, w - 2 * s, h - 2 * s),
+    spineText: null,
+    barcode: null,
   };
 }
 

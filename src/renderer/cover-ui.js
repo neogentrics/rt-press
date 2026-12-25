@@ -77,7 +77,7 @@ export function createCover({ getState, taken, say }) {
     $('cover-spine-in-row').hidden = !c.asksSpine;
     said($('cover-spine'), c.spine_in === null
       ? ['The spine follows the book’s page count. Build the book, or give the page count below.']
-      : [
+      : c.parts ? [`${c.siteName} takes the front and back as two files and makes the spine on its own site.`, c.asksSpine ? 'Or type its template’s spine width to make one wrap.' : ''] : [
         c.pagesFrom === 'book' ? `The spine is ${fixed(c.spine_in)} in wide for ${c.pages} pages, the book as last built.` : `The spine is ${fixed(c.spine_in)} in wide for ${c.pages} pages, the count you gave.`,
         `The whole wrap is ${fixed(c.size.width_in)} × ${fixed(c.size.height_in)} in.`,
         c.spineText === false ? `It is too narrow for type, or the book is too short for ${c.siteName}.` : '',

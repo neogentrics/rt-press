@@ -55,7 +55,8 @@ function coverChecks({ wrap, paper, design, art, fits = [], isbn = '', blurb = '
     const ok = fit.size <= fit.room + 1e-6;
     check(`fit-${fit.name}`, names[fit.name] ?? fit.name, ok, ok ? `${inch(fit.size)} of ${inch(fit.room)}` : `${inch(fit.size)} is more than the ${inch(fit.room)} there is inside the safe area`);
   }
-  check('spine-text', 'Spine text only on a book long enough', true, wrap.spineText ? (design.spine_text ? 'the spine has the title and the author' : 'the spine is left plain') : `${wrap.pages} pages is too few: ${site.name} wants spine text only from ${figures.spine_text_from_pages} pages, so the spine is left plain`, !wrap.spineText);
+  if (wrap.parts) check('spine-text', 'Spine text only on a book long enough', true, `${site.name} takes the front and back as two files and makes the spine on its own site`, true);
+  else check('spine-text', 'Spine text only on a book long enough', true, wrap.spineText ? (design.spine_text ? 'the spine has the title and the author' : 'the spine is left plain') : `${wrap.pages} pages is too few: ${site.name} wants spine text only from ${figures.spine_text_from_pages} pages, so the spine is left plain`, !wrap.spineText);
   check('safe-area', 'Type stays inside the safe area', fits.every((f) => f.size <= f.room + 1e-6), hard ? `${wrap.safe_in} in inside the cover’s edges and clear of the spine and its hinges` : `${wrap.safe_in} in inside the trim and clear of the spine`);
   if (String(blurb).trim() === '') check('blurb', 'The back cover has words', true, 'no back-cover words yet', true);
 
