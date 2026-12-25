@@ -9,7 +9,7 @@ const { runChecks } = require('../checks');
 const { finishPdf } = require('../pdf/finish');
 const { renderPages } = require('../typesetter');
 const { evenBottoms } = require('../steer/even');
-const { repairAll } = require('../steer/repair');
+const { repairAll, strandedMoves } = require('../steer/repair');
 const { keepWordsWhole } = require('../steer/words');
 const { quoteBalanceIssues, smartQuotes } = require('../../shared/quotes');
 const { checkFonts } = require('../typeset/check-fonts');
@@ -265,6 +265,7 @@ async function setBook({ book, settings: given, details = {}, keep = [], workDir
     // set without bleed (the pages fall the same) and gives back a list of steers; the book itself is never changed.
     let steers = [];
     let repair = null;
+    const maxPushLines = settings.page_turns === 'keep' ? 2 : 3;
     // A setting for measuring: where everything lands, without bleed.
     const set = (list) => typesetBook({ ...common, theme, workDir: path.join(workDir, 'repair'), output: path.join(workDir, 'repair.pdf'), steers: list, trace: true, bleed_in: 0, timestamp });
     if (settings.page_turns !== 'off') {
@@ -278,7 +279,7 @@ async function setBook({ book, settings: given, details = {}, keep = [], workDir
         maxRounds: 4,
         // Keeping the page count, a move may leave its page at most two lines short, which is the owner's script's limit. With
         // pages allowed, three.
-        maxPushLines: settings.page_turns === 'keep' ? 2 : 3,
+        maxPushLines,
         keepPages: settings.page_turns === 'keep',
         keep,
         onProgress: ({ round, midSentence }) => onStep(`Repairing page turns, round ${round + 1}: ${midSentence} split a sentence`),
@@ -294,7 +295,8 @@ async function setBook({ book, settings: given, details = {}, keep = [], workDir
     // No word is left split across a page turn. After the repair, since moving a sentence moves where the pages end.
     const t3 = Date.now();
     onStep('Keeping words whole across page turns');
-    const words = await keepWordsWhole({ set: (more) => set([...steers, ...more]), readPdfBytes: (r) => fs.readFileSync(r.output), book: toSet, theme, keepPages: settings.page_turns !== 'grow' || Boolean(settings.pin_pages) });
+    const holds = (result) => !strandedMoves({ result, steers, theme, maxPushLines }).length;
+    const words = await keepWordsWhole({ set: (more) => set([...steers, ...more]), readPdfBytes: (r) => fs.readFileSync(r.output), book: toSet, theme, keepPages: settings.page_turns !== 'grow' || Boolean(settings.pin_pages), holds });
     steers = [...steers, ...words.steers];
     timings.words = Date.now() - t3;
 
