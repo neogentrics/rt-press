@@ -110,14 +110,22 @@ const INGRAM = {
   file: NO_FILE_RULES,
   greyIsAdvice: false,
   lastPageBlank: true,
-  notChecked: ['PDF/X-1a and CMYK, which Press doesn’t make', 'the total ink limit', 'the hardcover case’s size: make that cover from their template'],
+  notChecked: ['PDF/X-1a and CMYK, which Press doesn’t make', 'the total ink limit', 'the hardcover cover against their template'],
 };
 
-// --- Barnes & Noble Press: sizes and pages only; its formatting guide couldn't be read ---
+// --- Barnes & Noble Press: its Print Formatting Guide and Trim Sizes page, read on 24 December 2026 ---
 const BN_TRIMS = [[4, 6], [4.25, 7], [4.37, 7], [5, 8], [5.06, 7.81], [5.25, 8], [5.5, 8.25], [5.5, 8.5], [5.83, 8.27], [6, 9], [6.14, 9.21], [7, 10], [7.5, 9.25], [8, 8], [8, 10], [8.25, 11], [8.268, 11.693], [8.5, 8.5], [8.5, 11]];
-const BN_PAPERS = kdp.PAPERS;
-const bnFormat = [...listed(BN_TRIMS, BN_PAPERS, [18, 800]), ...listed([[11, 8.5]], BN_PAPERS, [18, 400])];
-const BN_FORMATS = { paperback: bnFormat, hardcover: bnFormat };
+// Cream paper and premium colour come only in some sizes, there is no groundwood, 11 × 8.5 is premium colour only, and only
+// some sizes are made in hardcover.
+const BN_CREAM = ['4x6', '4.25x7', '5x8', '5.25x8', '5.5x8.25', '5.5x8.5', '5.83x8.27', '6x9', '6.14x9.21'];
+const BN_PREMIUM = ['4x6', '4.25x7', '5x8', '5.5x8.25', '5.5x8.5', '6x9', '6.14x9.21', '7x10', '7.5x9.25', '8x8', '8x10', '8.5x8.5', '8.5x11'];
+const BN_HARD = ['5x8', '5.5x8.5', '5.83x8.27', '6x9', '6.14x9.21', '7x10', '7.5x9.25', '8x8', '8x10', '8.5x8.5', '8.5x11', '11x8.5'];
+const bnPapers = (size) => ['black-white', ...(BN_CREAM.includes(size) ? ['black-cream'] : []), 'standard-colour', ...(BN_PREMIUM.includes(size) ? ['premium-colour'] : [])];
+const bnSizes = (keep = () => true) => [
+  ...BN_TRIMS.filter(([w, h]) => keep(`${w}x${h}`)).flatMap(([w, h]) => listed([[w, h]], bnPapers(`${w}x${h}`), [18, 800])),
+  ...(keep('11x8.5') ? listed([[11, 8.5]], ['premium-colour'], [18, 400]) : []),
+];
+const BN_FORMATS = { paperback: bnSizes(), hardcover: bnSizes((size) => BN_HARD.includes(size)) };
 const BN = {
   id: 'bn',
   name: 'B&N Press',
@@ -126,15 +134,17 @@ const BN = {
   isCustomTrim: () => false,
   pageLimits: limitsIn(BN_FORMATS),
   bleed: 'outside',
-  insideMargin: () => null,
-  recommendedInside: () => null,
+  // Its guide's standard setting is 0.75 in inside and 0.5 in elsewhere. Type set at 0.75 can hang a punctuation mark a little
+  // past it, so 0.75 is the recommendation and 0.5, its narrowest figure, the limit.
+  insideMargin: () => 0.5,
+  recommendedInside: () => 0.75,
   automaticInside: likeKdp,
-  outsideMargin: (bleed) => kdp.outsideMargin(bleed),
+  outsideMargin: () => 0.5,
   marginPages: [18, 800],
   file: NO_FILE_RULES,
   greyIsAdvice: false,
   lastPageBlank: false,
-  notChecked: ['the margins', 'the bleed', 'which sizes come in hardcover', 'the spine width: take it from their template'],
+  notChecked: ['the bleed', 'the spine width: take it from their template'],
 };
 
 const PRINTERS = { kdp: KDP, lulu: LULU, ingramspark: INGRAM, bn: BN };

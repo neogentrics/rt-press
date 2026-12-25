@@ -8,6 +8,21 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.18.0] - 2026-12-24
+
+### In short
+- **IngramSpark hardcover covers.** Press now makes the case laminate cover, spine width and all.
+- **B&N Press's margins, sizes and papers** are now known and checked.
+
+### Added
+- A hardcover cover for IngramSpark, to the figures in its File Creation Guide. Compare it with their template before you order: no file made by Press has been uploaded there.
+
+### Changed
+- For B&N Press: every margin must be at least 0.5 in, and an inside margin under its standard 0.75 in is pointed out. Cream paper and premium colour are offered only in the sizes it prints them in, groundwood is no longer offered, and only its hardcover sizes are listed under hardcover. A book already set otherwise needs another choice.
+
+### Not yet
+- A hardcover cover for B&N Press, and its spine width: it publishes none.
+
 ## [2.17.1] - 2026-12-24
 
 ### In short

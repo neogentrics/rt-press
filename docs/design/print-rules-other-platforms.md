@@ -62,11 +62,17 @@ All four platforms moved into version 2.0.0, with Lulu built first, so their pag
   premium colour 1.039); case laminate widths come in steps of 1/16 in, from 0.25. The trim size makes no difference.
 - **Papers by size:** 5.25 x 8 has no premium colour; 7 x 10, 8 x 10 and 8.5 x 11 have no cream or groundwood.
 - **Case laminate sizes:** 5 x 8, 5.5 x 8.5, 6 x 9, 6.14 x 9.21, 7 x 10, 8 x 10 and 8.5 x 11 of the sizes Press lists.
-- **Still not found:** the size of a case laminate cover's boards against the trim. The page gives the 0.625 in wrap and the
-  0.5 in hinge only, so Press does not make this cover. The File Creation Guide (a PDF) is the next place to look.
+- **Case laminate boards** ([File Creation Guide](https://www.ingramspark.com/hubfs/downloads/file-creation-guide.pdf), page
+  42): trim width less 0.185 in, trim height plus 0.25 in, a 0.5 in hinge each side of the spine and 0.625 in folding over
+  every outer edge. The guide states it for a custom case laminate; Press uses it for every size, and it has not been compared
+  with a template.
 
 **B&N Press.** The Create a PDF Cover page adds that the front template for 6 x 9 is 6.125 x 9.25 in. Its Formatting Guide
-refused an automated request, so margins, bleed, spine width and the hardcover case are still unconfirmed.
+was read in a browser on 24 December 2026
+([guide](https://www2.nookassets.com/npassets-spb/pod/resources/BN-Press-Formatting-Guide-v1.pdf)): margins 0.75 in inside and
+0.5 in elsewhere, mirrored; 18 to 800 pages; papers and hardcover by size (in `src/shared/printers.js`); and the page sizes of
+separate front and back cover files, which the site joins to a spine of its own. It gives no spine width and no interior bleed.
+Press does not yet make separate front and back cover files.
 
 ## Lulu (version 2)
 

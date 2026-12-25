@@ -26,7 +26,6 @@ the hardcover cover’s full size	el tamaño total de la cubierta de tapa dura	l
 the barcode box’s size	el tamaño del recuadro del código de barras	la taille du cadre du code-barres	die Größe des Barcode-Felds
 PDF/X-1a and CMYK, which Press doesn’t make	PDF/X-1a y CMYK, que Press no genera	PDF/X-1a et CMJN, que Press ne produit pas	PDF/X-1a und CMYK, die Press nicht erzeugt
 the total ink limit	el límite de tinta total	la limite d’encrage total	die Grenze für den Gesamtfarbauftrag
-the margins	los márgenes	les marges	die Ränder
 the bleed	el sangrado	le fond perdu	der Anschnitt
 the spine width: take it from their template	el ancho del lomo: tómalo de su plantilla	la largeur du dos : prenez-la dans leur gabarit	die Rückenbreite: aus ihrer Vorlage übernehmen
 {0} pages is too few: {1} wants spine text only from {2} pages, so the spine is left plain	{0} páginas son muy pocas: {1} solo admite texto en el lomo a partir de {2} páginas, así que el lomo queda liso	{0} pages, c’est trop peu : {1} ne veut de texte au dos qu’à partir de {2} pages, le dos reste donc nu	{0} Seiten sind zu wenig: {1} will Rückentext erst ab {2} Seiten, der Rücken bleibt also leer
@@ -58,4 +57,4 @@ Subtitle on the front	Subtítulo en la portada	Sous-titre sur la première de co
 Author on the front	Autor en la portada	Auteur sur la première de couverture	Autor auf der Vorderseite
 Turn these off where the front art already has the lettering.	Desactívelos cuando la imagen de portada ya lleve las letras.	Désactivez-les si l’image de couverture porte déjà le texte.	Schalten Sie sie aus, wenn das Titelbild die Schrift schon enthält.
 Lettering on the front is on or off.	Las letras de la portada están activadas o desactivadas.	Le texte de couverture est activé ou désactivé.	Die Schrift auf der Vorderseite ist ein- oder ausgeschaltet.
-the hardcover case’s size: make that cover from their template	el tamaño de la tapa dura: haz esa cubierta con su plantilla	la taille de la couverture reliée : faites-la avec leur gabarit	die Maße des Festeinbands: diesen Umschlag mit ihrer Vorlage anlegen
+the hardcover cover against their template	la cubierta de tapa dura contra su plantilla	la couverture reliée par rapport à leur gabarit	der Hardcover-Umschlag gegen ihre Vorlage
