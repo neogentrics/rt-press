@@ -82,6 +82,28 @@ test('IngramSpark’s larger sizes have no cream paper, and not every size comes
   assert.deepEqual(site.pageLimits('hardcover', 6, 9, 'black-cream'), { min: 18, max: 840 });
 });
 
+test('IngramSpark’s case laminate cover is built to its guide: boards, hinges and fold', () => {
+  const made = wrapFor({ printer: 'ingramspark', format: 'hardcover', trim: { width_in: 6, height_in: 9 }, pages: 400, paper: 'black-white' });
+  assert.equal(made.spine_in, 0.875);
+  // 0.625 fold, the board (6 - 0.185), a 0.5 hinge, the spine, and the same again.
+  assert.equal(made.width_in, 2 * (0.625 + 6 - 0.185 + 0.5) + 0.875);
+  assert.equal(made.height_in, 2 * 0.625 + 9 + 0.25);
+  assert.equal(wrapFor({ printer: 'ingramspark', format: 'hardcover', trim: { width_in: 6, height_in: 9 }, pages: 900, paper: 'black-white' }), null);
+});
+
+test('B&N Press holds each size to its own papers, and only some come in hardcover', () => {
+  const site = printerOf('bn');
+  assert.equal(site.pageLimits('paperback', 6, 9, 'black-groundwood'), null);
+  assert.equal(site.pageLimits('paperback', 7, 10, 'black-cream'), null);
+  assert.equal(site.pageLimits('paperback', 5.25, 8, 'premium-colour'), null);
+  assert.equal(site.pageLimits('paperback', 11, 8.5, 'black-white'), null);
+  assert.equal(site.pageLimits('hardcover', 5.25, 8, 'black-white'), null);
+  assert.deepEqual(site.pageLimits('hardcover', 6, 9, 'black-cream'), { min: 18, max: 800 });
+  assert.equal(site.insideMargin(200), 0.5);
+  assert.equal(site.recommendedInside(200), 0.75);
+  assert.equal(site.outsideMargin(false), 0.5);
+});
+
 test('a site with no spine formula waits for the width from its template', () => {
   const size = { trim: { width_in: 6, height_in: 9 }, pages: 200, paper: 'black-white' };
   for (const printer of ['bn']) {
@@ -109,7 +131,7 @@ test('a frame chosen for KDP moves in for Lulu and does not stop the change of s
   assert.equal(themeFromSettings(settings).frame.outside_in, 0.5);
 });
 
-for (const [printer, format, extra] of [['lulu', 'paperback', {}], ['lulu', 'hardcover', {}], ['ingramspark', 'paperback', {}], ['bn', 'paperback', { spine_in: 0.5 }]]) {
+for (const [printer, format, extra] of [['lulu', 'paperback', {}], ['lulu', 'hardcover', {}], ['ingramspark', 'paperback', {}], ['ingramspark', 'hardcover', {}], ['bn', 'paperback', { spine_in: 0.5 }]]) {
   test(`a ${format} cover is made and passes for ${printer}`, async () => {
     const fontFolder = prepare({ folder: path.join(scratch, 'fonts') });
     const workDir = path.join(scratch, `cover-${printer}-${format}`);

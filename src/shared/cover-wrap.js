@@ -2,7 +2,7 @@
 // The cover wrap, paperback and hardcover, as numbers: how wide the spine is, where the back, the spine and the front sit on the one page KDP takes,
 // where the type may go and where the barcode goes. KDP's figures are in docs/design/print-rules.md (read from its pages on
 // 11 December 2026) and are data here, in inches, measured from the top left of the file's page. Nothing here draws anything.
-const { paperbackSpine } = require('./ingram-spine');
+const { caseSpine, paperbackSpine } = require('./ingram-spine');
 const { BLEED_IN } = require('./print-rules');
 
 // The spine's width for each page, by paper. KDP's standard-colour paper has two figures (0.002252 on the cover page and 0.002347
@@ -63,8 +63,12 @@ const SITE_COVERS = {
 // Lulu's casewrap: the sheet runs 0.75 in past each cover, which is 0.125 in wider and 0.25 in taller than the pages, and bends
 // about 0.25 in from the spine. Lulu publishes no full-size formula; this is those figures put together.
 const LULU_CASE = { wrap_in: 0.75, wider_in: 0.125, taller_in: 0.25, hinge_in: 0.5, margin_in: 0.5, least_pages: 24, most_pages: 800, barcode: { from_hinge_in: 0.25, from_edge_in: 0.5 } };
-// The hardcover each site offers here. The others' case sizes aren't known, so Press doesn't make one.
-const SITE_CASES = { kdp: CASE, lulu: LULU_CASE, ingramspark: null, bn: null };
+// IngramSpark's case laminate, from its File Creation Guide (read on 24 December 2026): the boards are 0.185 in narrower than the
+// pages and 0.25 in taller, with a 0.5 in hinge between each board and the spine and 0.625 in folding over every outer edge. A
+// cover as it is seen here runs from the spine, so it has the hinge in it.
+const INGRAM_CASE = { wrap_in: 0.625, wider_in: 0.5 - 0.185, taller_in: 0.25, hinge_in: 0.5, margin_in: 0.25, least_pages: 18, most_pages: 840, barcode: { from_hinge_in: 0.25, from_edge_in: 0.375 } };
+// The hardcover each site offers here. B&N Press's spine width isn't published, so Press doesn't make its wrap.
+const SITE_CASES = { kdp: CASE, lulu: LULU_CASE, ingramspark: INGRAM_CASE, bn: null };
 
 const coverOf = (printer) => SITE_COVERS[printer] ?? SITE_COVERS.kdp;
 const caseOf = (printer) => (Object.hasOwn(SITE_CASES, printer) ? SITE_CASES[printer] : CASE);
@@ -127,6 +131,7 @@ function caseWrapFor({ trim, pages, paper, printer }) {
   if (!made || !Number.isFinite(pages) || pages <= 0) return null;
   let spine = null;
   if (printer === 'lulu') spine = pages >= made.least_pages ? LULU_CASE_SPINE.find(([upTo]) => pages <= upTo)?.[1] ?? null : null;
+  else if (printer === 'ingramspark') spine = pages >= made.least_pages && pages <= made.most_pages ? caseSpine(pages, paper) : null;
   else if (CASE.papers.includes(paper)) spine = round4(pages * SPINE_PER_PAGE_IN[paper] + CASE.spine_extra_in);
   if (spine === null) return null;
   const b = made.wrap_in;
