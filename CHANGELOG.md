@@ -8,6 +8,18 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.19.0] - 2026-12-25
+
+### In short
+- **B&N Press covers without typing a spine width:** a front file and a back file, for paperback and hardcover.
+
+### Added
+- For B&N Press, the cover goes as two files, front and back, at the page sizes in its Print Formatting Guide; its site makes the spine. This gives B&N Press its hardcover cover. Saving the cover writes both.
+- A paperback still becomes one wrap when you type the spine width from B&N's template.
+
+### Not yet
+- No file made by Press has been uploaded to any print site.
+
 ## [2.18.0] - 2026-12-24
 
 ### In short

@@ -77,6 +77,27 @@ test('a hardcover gets its case wrap, at KDP’s size, and only from 75 to 550 p
   assert.match((await one.buildCover()).messages, /from 75 to 550 pages, and this book has 60/);
 });
 
+test('a B&N Press cover is saved as a front and a back, each at the size in its guide', { skip }, async () => {
+  const one = session();
+  one.setDetails({ title: 'The Made-Up Fox', subtitle: 'A story', author: 'A. Writer' });
+  for (const [format, size] of [['paperback', [6.125, 9.25]], ['hardcover', [6.943, 10.5]]]) {
+    one.setSettings({ ...one.settings, printer: 'bn', format, trim: { width_in: 6, height_in: 9 }, paper: 'black-white' });
+    one.setCover({ pages: 200, blurb: 'A fox, a river and a hill.' });
+    assert.equal(one.state().cover.parts, true);
+    const made = await one.buildCover();
+    assert.equal(made.ok && made.ready, true, JSON.stringify(made.messages ?? made.checks.filter((c) => !c.ok)));
+    const saved = one.exportCoverTo(path.join(scratch, `bn-${format}.pdf`));
+    assert.deepEqual(saved.files.map((f) => path.basename(f)), [`bn-${format} - front.pdf`, `bn-${format} - back.pdf`]);
+    for (const file of saved.files) {
+      const doc = readPdf(fs.readFileSync(file));
+      assert.equal(doc.pages().length, 1);
+      const box = doc.rect(doc.pages()[0].inherited.MediaBox);
+      const [w, h] = Array.isArray(box) ? [box[2] - box[0], box[3] - box[1]] : [box.width ?? box.x1 - box.x0, box.height ?? box.y1 - box.y0];
+      assert.deepEqual([w / 72, h / 72].map((n) => Math.round(n * 100) / 100), size.map((n) => Math.round(n * 100) / 100));
+    }
+  }
+});
+
 test('the cover needs a page count, and says so', { skip }, async () => {
   const one = session();
   assert.equal(one.state().cover.spine_in, null);

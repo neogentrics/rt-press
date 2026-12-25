@@ -72,7 +72,7 @@ was read in a browser on 24 December 2026
 ([guide](https://www2.nookassets.com/npassets-spb/pod/resources/BN-Press-Formatting-Guide-v1.pdf)): margins 0.75 in inside and
 0.5 in elsewhere, mirrored; 18 to 800 pages; papers and hardcover by size (in `src/shared/printers.js`); and the page sizes of
 separate front and back cover files, which the site joins to a spine of its own. It gives no spine width and no interior bleed.
-Press does not yet make separate front and back cover files.
+Press makes those two files (2.19.0).
 
 ## Lulu (version 2)
 

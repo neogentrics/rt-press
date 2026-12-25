@@ -104,14 +104,17 @@ test('B&N Press holds each size to its own papers, and only some come in hardcov
   assert.equal(site.outsideMargin(false), 0.5);
 });
 
-test('a site with no spine formula waits for the width from its template', () => {
+test('B&N Press takes a front and a back as two files, unless a template’s spine width is given', () => {
   const size = { trim: { width_in: 6, height_in: 9 }, pages: 200, paper: 'black-white' };
-  for (const printer of ['bn']) {
-    assert.equal(wrapFor({ printer, ...size }), null);
-    assert.equal(wrapFor({ printer, ...size, spine_in: 0.5 }).spine_in, 0.5);
-    assert.equal(wrapFor({ printer, ...size, format: 'hardcover' }), null);
-  }
-  assert.equal(wrapFor({ printer: 'bn', ...size, spine_in: 0.5 }).barcode, null);
+  const soft = wrapFor({ printer: 'bn', ...size });
+  assert.deepEqual(soft.parts, { width_in: 6.125, height_in: 9.25 });
+  assert.equal(soft.spine_in, 0);
+  assert.deepEqual(wrapFor({ printer: 'bn', ...size, format: 'hardcover' }).parts, { width_in: 6.943, height_in: 10.5 });
+  assert.equal(wrapFor({ printer: 'bn', ...size, trim: { width_in: 5.25, height_in: 8 }, format: 'hardcover' }), null);
+  const whole = wrapFor({ printer: 'bn', ...size, spine_in: 0.5 });
+  assert.equal(whole.parts, undefined);
+  assert.equal(whole.spine_in, 0.5);
+  assert.equal(whole.barcode, null);
 });
 
 for (const printer of PRINTER_IDS) {
@@ -131,7 +134,7 @@ test('a frame chosen for KDP moves in for Lulu and does not stop the change of s
   assert.equal(themeFromSettings(settings).frame.outside_in, 0.5);
 });
 
-for (const [printer, format, extra] of [['lulu', 'paperback', {}], ['lulu', 'hardcover', {}], ['ingramspark', 'paperback', {}], ['ingramspark', 'hardcover', {}], ['bn', 'paperback', { spine_in: 0.5 }]]) {
+for (const [printer, format, extra] of [['lulu', 'paperback', {}], ['lulu', 'hardcover', {}], ['ingramspark', 'paperback', {}], ['ingramspark', 'hardcover', {}], ['bn', 'paperback', { spine_in: 0.5 }], ['bn', 'paperback', {}], ['bn', 'hardcover', {}]]) {
   test(`a ${format} cover is made and passes for ${printer}`, async () => {
     const fontFolder = prepare({ folder: path.join(scratch, 'fonts') });
     const workDir = path.join(scratch, `cover-${printer}-${format}`);
