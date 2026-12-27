@@ -137,8 +137,9 @@ export function createAppearance({ changed, customize }) {
     const own = h('div', { class: 'pop-own' },
       safe ? h('label', { class: 'check' }, safe, 'Colour-safe colours') : null,
       h('button', { type: 'button', class: 'link pop-more', id: 'btn-customize', onclick: () => { theme.close(); customize(); } }, 'Customize colours & fonts…'));
-    // Added after the button's own listener, which draws the picker the first time the pop-up opens.
-    theme.popup.addEventListener('beforetoggle', (event) => { if (event.newState === 'open' && !theme.popup.contains(own)) theme.popup.append(own); });
+    // Added after the button's own listener, which draws the picker the first time the pop-up opens, and under the picker in the
+    // part that scrolls: the pop-up has one size.
+    theme.popup.addEventListener('beforetoggle', (event) => { if (event.newState === 'open' && !theme.popup.contains(own)) (theme.popup.querySelector('.rt-themepop-body') ?? theme.popup).append(own); });
     return { update() { theme.update(nowChosen()); if (safe) safe.checked = info.settings.colorSafe; } };
   }
 
