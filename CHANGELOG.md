@@ -11,6 +11,9 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 ### In short
 - **Picture books and short children's books from RT Story Tracker:** pages with pictures, words under, over or on them, spreads, and short books without chapter headings.
 
+### Changed
+- The suite's themes are now colour families, each with a light and a dark theme, and Light, Dark or Auto is its own choice. A theme that was folded into another moves to it, and Press says so once. About and Help share the suite's window size.
+
 ### Added
 - Press opens `.rtbook` format 2: a picture book, page by page, and a short book. Older versions refuse these files and say to update.
 - Six page layouts: picture only, words only, words under the picture, words above it, words on it, and one picture across two pages.

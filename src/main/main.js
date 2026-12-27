@@ -76,7 +76,7 @@ function applySystemColours() {
 
 // The window's themes and looks: what the suite's shared file offers (if this build carries it), and what is chosen.
 function appearance() {
-  const { theme, surface, crystal, font, colorSafe, brand } = appSettings.values;
+  const { theme, mode, surface, crystal, font, colorSafe, brand } = appSettings.values;
   const ready = sharedTheme.state === 'ready';
   return {
     state: sharedTheme.state,
@@ -84,12 +84,13 @@ function appearance() {
     tag: sharedTheme.tag ?? null,
     themes: ready ? sharedTheme.themes : SYSTEM_THEMES,
     groups: ready ? sharedTheme.groups : [],
+    families: ready ? sharedTheme.families ?? [] : [],
     looks: ready ? sharedTheme.looks : [],
     colorSafe: ready ? sharedTheme.colorSafe : false,
     // What the shared picker is drawn from: the three lists as the theme gives them, and whether its typefaces came with this copy.
     lists: ready ? sharedTheme.lists : null,
     hasFonts: ready ? sharedTheme.hasFonts : false,
-    settings: { theme, surface, crystal, font, colorSafe, brand },
+    settings: { theme, mode, surface, crystal, font, colorSafe, brand },
   };
 }
 

@@ -5,7 +5,7 @@
 import { appCss } from '../theme/brand.js';
 import { cleanBrand, hasBrand, pressCss } from '../shared/custom-theme.js';
 import { effectiveLook, effectiveTheme, resolveTheme } from '../shared/themes.js';
-import { mountPicker } from '../theme/picker.js';
+import { mountPicker, replacedTheme } from '../theme/picker.js';
 import { createUserFonts } from '../theme/fonts-user.js';
 import { mountThemeButton } from '../theme/theme-button.js';
 import { $, h, toast } from './dom.js';
@@ -48,7 +48,7 @@ export function createAppearance({ changed, customize }) {
 
   function apply() {
     const root = document.documentElement;
-    const theme = info.state === 'ready' ? effectiveTheme(info.settings.theme, info.themes, media.dark.matches) : null;
+    const theme = info.state === 'ready' ? effectiveTheme(info.settings.theme, info.themes, media.dark.matches, { mode: info.settings.mode, families: info.families }) : null;
     const set = (name, value) => (value ? root.setAttribute(name, value) : root.removeAttribute(name));
     const found = info.themes.find((t) => t.id === theme) ?? null;
     const tone = found?.tone ?? null;
@@ -69,9 +69,23 @@ export function createAppearance({ changed, customize }) {
     info = next;
     apply();
     changed?.(info);
+    movedOn();
   }
 
   const refresh = async () => update(await window.rtPress.appearance());
+
+  // A saved theme that the suite has since folded into another is moved to it, and the person is told once.
+  let told = false;
+  function movedOn() {
+    const saved = info.settings.theme;
+    const gone = !told && info.lists?.themes ? replacedTheme(saved, info.lists.themes) : null;
+    if (!gone) return;
+    told = true;
+    const now = resolveTheme(saved, info.themes);
+    if (!now) return;
+    toast(`Your theme is now ${gone.family.label}. You can change it under Theme.`);
+    choose({ theme: now, mode: info.themes.find((t) => t.id === now).tone });
+  }
 
   async function choose(changes) {
     try {
@@ -97,13 +111,14 @@ export function createAppearance({ changed, customize }) {
 
   // The suite's one picker (colour, look, typeface), drawn once into `host` and told of changes after that, so that a choice made
   // keeps the place and the focus it was made in. Auto is Press's own first choice. Without the typefaces there are two sections.
-  const nowChosen = () => ({ theme: chosenTheme(), look: info.settings.surface, crystal: info.settings.crystal, font: info.settings.font });
+  const nowChosen = () => ({ theme: chosenTheme(), mode: info.settings.mode || undefined, look: info.settings.surface, crystal: info.settings.crystal, font: info.settings.font });
+  const save = (next) => choose({ theme: next.theme, mode: next.mode, surface: next.look, crystal: next.crystal, font: next.font });
   const pickerOptions = () => {
     const { themes, looks, fonts } = info.lists;
     const sections = info.hasFonts ? ['colours', 'looks', 'fonts'] : ['colours', 'looks'];
     return {
-      themes, looks, fonts, sections, choice: nowChosen(), auto: { id: 'system', label: 'Auto' }, userFonts: info.hasFonts ? fontsOf() : null,
-      onChange: (next) => choose({ theme: next.theme, surface: next.look, crystal: next.crystal, font: next.font }),
+      themes, looks, fonts, sections, choice: nowChosen(), userFonts: info.hasFonts ? fontsOf() : null,
+      onChange: save,
     };
   };
   function pickerInto(host) {
@@ -154,7 +169,7 @@ export function createAppearance({ changed, customize }) {
   // suite's lists (a copy with no themes) the picker has nothing to show, and Follow System with what the system has stands there.
   function forPreferences() {
     const full = shared();
-    const choice = () => (full ? { theme: chosenTheme(), look: info.settings.surface, crystal: info.settings.crystal, font: info.settings.font } : { theme: 'system' });
+    const choice = () => (full ? nowChosen() : { theme: 'system' });
     let host = null;
     const draw = () => {
       if (!host) return;
@@ -187,8 +202,8 @@ export function createAppearance({ changed, customize }) {
     const options = full
       ? {
         themes: info.lists.themes, looks: info.lists.looks, fonts: info.lists.fonts, userFonts: info.hasFonts ? fontsOf() : null,
-        sections: info.hasFonts ? ['colours', 'looks', 'fonts'] : ['colours', 'looks'], auto: { id: 'system', label: 'Auto' },
-        onChange: (next) => choose({ theme: next.theme, surface: next.look, crystal: next.crystal, font: next.font }),
+        sections: info.hasFonts ? ['colours', 'looks', 'fonts'] : ['colours', 'looks'],
+        onChange: save,
       }
       : { themes: { themes: [{ id: 'system', aliases: [] }] }, looks: { looks: [{ id: 'solid' }] }, sections: [] };
     return { options: { ...options, choice: choice(), more }, choice, draw };

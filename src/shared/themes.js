@@ -7,7 +7,9 @@
 
 const THEME_ID = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const HEX = /^#[0-9a-f]{6}$/i;
-const LIST_VERSION = 1;
+// 1 was a flat list; 2 (recon-theme v0.12.0) groups the themes in colour families, each with a light and a dark one.
+const LIST_VERSIONS = [1, 2];
+const MODES = ['light', 'dark', 'auto'];
 const isLabel = (value) => typeof value === 'string' && value.trim() !== '' && value.length <= 80 && !/[\u0000-\u001f]/.test(value);
 
 // The suite's list of themes, checked: { groups: [{ id, label }], themes: [{ id, label, tone, group, flat, aliases, swatch }] }.
@@ -19,7 +21,7 @@ function readThemeList(text) {
   } catch {
     return { problem: 'themes.json can’t be read' };
   }
-  if (list?.version !== LIST_VERSION) return { problem: 'themes.json is a version RT Press doesn’t read' };
+  if (!LIST_VERSIONS.includes(list?.version)) return { problem: 'themes.json is a version RT Press doesn’t read' };
   const bad = { problem: 'themes.json lists something that is not a theme' };
   if (!Array.isArray(list.groups) || !list.groups.length || !Array.isArray(list.themes) || !list.themes.length) return bad;
   if (!list.groups.every((g) => THEME_ID.test(g?.id ?? '') && isLabel(g.label))) return bad;
@@ -28,8 +30,12 @@ function readThemeList(text) {
   const fine = (t) => typeof t?.id === 'string' && THEME_ID.test(t.id) && isLabel(t.label) && (t.tone === 'light' || t.tone === 'dark') && known.has(t.group) && typeof t.flat === 'boolean'
     && Array.isArray(t.aliases) && t.aliases.every(isLabel) && ['desk', 'page', 'accent'].every((key) => HEX.test(t.swatch?.[key] ?? ''));
   if (!list.themes.every(fine) || new Set(list.themes.map((t) => t.id)).size !== list.themes.length) return bad;
-  const themes = list.themes.map(({ id, label, tone, group, flat, aliases, swatch }) => ({ id, label, tone, group, flat, aliases: [...aliases], swatch: { desk: swatch.desk, page: swatch.page, accent: swatch.accent } }));
-  return { groups, themes };
+  const themes = list.themes.map(({ id, label, tone, group, flat, aliases, swatch, family }) => ({ id, label, tone, group, flat, aliases: [...aliases], swatch: { desk: swatch.desk, page: swatch.page, accent: swatch.accent }, ...(THEME_ID.test(family ?? '') ? { family } : {}) }));
+  if (list.version === 1) return { groups, themes };
+  const ids = new Set(themes.map((t) => t.id));
+  const whole = (f) => THEME_ID.test(f?.id ?? '') && isLabel(f.label) && known.has(f.group) && ids.has(f.light) && ids.has(f.dark);
+  if (!Array.isArray(list.families) || !list.families.length || !list.families.every(whole)) return bad;
+  return { groups, themes, families: list.families.map(({ id, label, group, light, dark }) => ({ id, label, group, light, dark })) };
 }
 
 // Without the suite's themes there are still the system's own light and dark, under the suite's ids and names for them, so a
@@ -44,8 +50,11 @@ const resolveTheme = (saved, themes) => themes.find((t) => t.id === saved || t.a
 
 // The theme to put on the window: the one chosen if the list has it; for Follow System (Auto), or for a name the list hasn't,
 // Night or Paper by the system's light or dark. null means none can be applied, and the window keeps the system's own colours.
-function effectiveTheme(setting, available, prefersDark) {
-  const chosen = setting && setting !== 'system' ? resolveTheme(setting, available) : null;
+function effectiveTheme(setting, available, prefersDark, { mode = '', families = [] } = {}) {
+  let chosen = setting && setting !== 'system' ? resolveTheme(setting, available) : null;
+  // With a mode chosen, the theme shown is that one of the chosen theme's family; a choice saved without one stays as it is.
+  const family = chosen && MODES.includes(mode) ? families.find((f) => f.id === available.find((t) => t.id === chosen)?.family) : null;
+  if (family) chosen = family[mode === 'auto' ? (prefersDark ? 'dark' : 'light') : mode];
   return chosen ?? resolveTheme(prefersDark ? 'dark' : 'light', available);
 }
 
@@ -75,4 +84,4 @@ function effectiveLook(setting, theme, looks, media = {}) {
   return looks.some((l) => l.id === setting) ? setting : 'solid';
 }
 
-module.exports = { SYSTEM_THEMES, TOKENS, effectiveLook, effectiveTheme, orderLooks, readThemeList, resolveTheme };
+module.exports = { MODES, SYSTEM_THEMES, TOKENS, effectiveLook, effectiveTheme, orderLooks, readThemeList, resolveTheme };

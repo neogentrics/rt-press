@@ -61,6 +61,7 @@ function cleanBackPages(value) {
     .map((page) => ({ kind: page.kind, title: page.title.replace(/\s+/gu, ' ').trim().slice(0, 300), text: page.text }));
 }
 
+const MODES = ['light', 'dark', 'auto'];
 const DEFAULTS = Object.freeze({ seenVersion: '', backPages: Object.freeze([]), newBooks: NEW_BOOKS, importing: IMPORTING, exporting: EXPORTING, proofing: PROOFING, channel: 'stable', autoBackup: true, language: 'system', autoUpdate: true, theme: 'system', surface: 'solid', crystal: false, font: 'theme', colorSafe: false, brand: EMPTY, appLink: false, tutorial: Object.freeze({ state: 'new', step: 0 }) });
 
 function cleanTutorial(value) {
@@ -74,6 +75,8 @@ function cleanSettings(source = {}) {
     language: LANGUAGE_CHOICES.includes(source.language) ? source.language : DEFAULTS.language,
     autoUpdate: source.autoUpdate !== false, // on unless it was turned off
     theme: isThemeName(source.theme) ? source.theme : DEFAULTS.theme,
+    // Light, dark or auto within the theme's colour family; '' is a choice from before there was one, which keeps its theme.
+    mode: MODES.includes(source.mode) ? source.mode : '',
     surface: isThemeName(source.surface) ? source.surface : DEFAULTS.surface,
     crystal: source.crystal === true,
     font: isFontChoice(source.font) ? source.font : DEFAULTS.font,
@@ -117,6 +120,7 @@ class AppSettings {
       if (key === 'language' && LANGUAGE_CHOICES.includes(raw)) next.language = raw;
       if (key === 'autoUpdate' && typeof raw === 'boolean') next.autoUpdate = raw;
       if ((key === 'theme' || key === 'surface') && isThemeName(raw)) next[key] = raw;
+      if (key === 'mode' && MODES.includes(raw)) next.mode = raw;
       if (key === 'colorSafe' && typeof raw === 'boolean') next.colorSafe = raw;
       if (key === 'crystal' && typeof raw === 'boolean') next.crystal = raw;
       if (key === 'font' && isFontChoice(raw)) next.font = raw;

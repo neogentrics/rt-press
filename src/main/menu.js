@@ -17,12 +17,12 @@ function appearanceItems(appearance, change, customize) {
   // A tick and not a radio button for the themes: they are in several menus and parts of menus, and a menu that is about to
   // show ticks the first radio button of any part that has none ticked.
   const tick = (id, label, checked, changes) => ({ ...radio(id, label, checked, changes), type: 'checkbox' });
-  const theme = (t) => tick(`theme-${t.id}`, t.label, settings.theme === t.id, { theme: t.id });
+  const theme = (t) => tick(`theme-${t.id}`, t.label, settings.theme === t.id, { theme: t.id, mode: t.tone });
   const [first, ...others] = groups.length ? groups : [{ id: null }];
   const shared = themes.filter((t) => t.group === first.id);
   const [light, dark] = [shared.filter((t) => t.tone !== 'dark'), shared.filter((t) => t.tone === 'dark')];
   const rest = others.map((g) => ({ label: g.label, submenu: themes.filter((t) => t.group === g.id).map(theme) })).filter((g) => g.submenu.length);
-  const parts = [[tick('theme-system', 'Follow System', settings.theme === 'system', { theme: 'system' })], light.map(theme), dark.map(theme), rest].filter((part) => part.length);
+  const parts = [[tick('theme-system', 'Follow System', settings.theme === 'system', { theme: 'system', mode: 'auto' })], light.map(theme), dark.map(theme), rest].filter((part) => part.length);
   return [
     { label: 'Theme', submenu: parts.flatMap((part, i) => (i ? [{ type: 'separator' }, ...part] : part)) },
     ...(looks.length > 1 ? [{ label: 'Look', submenu: looks.map((l) => radio(`look-${l.id}`, l.label, settings.surface === l.id, { surface: l.id })) }] : []),
