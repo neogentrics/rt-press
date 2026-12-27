@@ -345,8 +345,9 @@ class Session {
     }
     const prefs = this.prefs?.() ?? {};
     ({ book, report } = this.asPreferred(book, report, prefs.importing));
-    // A book from RT Story Tracker keeps its words as they arrived, to send back what is corrected here.
-    const arrived = book.source?.type === 'story-tracker' ? sendBack.baseOf(book) : null;
+    // A book from RT Story Tracker keeps its words as they arrived, to send back what is corrected here. A picture book and a
+    // short book are corrected there instead: what comes back holds chapters, not pages, and a short book's headings are left out.
+    const arrived = book.source?.type === 'story-tracker' && !book.kind ? sendBack.baseOf(book) : null;
     if (arrived) book = { ...book, source: { ...book.source, returnable: true } };
     let settings = { ...this.settings, ...(language ? { language } : {}) };
     // What Preferences says a new book starts with. A layout the book arrives with comes after, and wins.

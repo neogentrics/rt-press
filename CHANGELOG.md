@@ -8,6 +8,19 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+### In short
+- **Picture books and short children's books from RT Story Tracker:** pages with pictures, words under, over or on them, spreads, and short books without chapter headings.
+
+### Added
+- Press opens `.rtbook` format 2: a picture book, page by page, and a short book. Older versions refuse these files and say to update.
+- Six page layouts: picture only, words only, words under the picture, words above it, words on it, and one picture across two pages.
+- The ebook and the other exports take each page's picture and words.
+- Body text can be up to 48 points.
+
+### Not yet
+- Words around a picture, and making picture pages inside Press.
+- No print site's previewer has seen these pages.
+
 ## [2.19.0] - 2026-12-25
 
 ### In short

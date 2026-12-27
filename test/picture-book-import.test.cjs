@@ -70,6 +70,8 @@ test('a picture book opens with its own layout, builds, and passes its checks', 
   assert.equal(one.settings.body_pt, 20);
   assert.equal(one.settings.bleed, true);
   assert.equal(one.settings.contents, false);
+  assert.equal(one.state().returnable, false);
+  assert.ok(one.state().pages.every((p) => p.type !== 'page' || !p.editable));
   assert.equal(one.settings.trim.width_in, 8.5);
   assert.equal(Object.keys(one.images()).length, 2);
   const built = await one.build();
