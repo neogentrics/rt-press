@@ -2,6 +2,8 @@
 // The checks for a book's art pages that a finished file alone can't answer: whether a picture reaches the edge without the bleed that
 // lets it. (How many pixels per inch a picture has is read from the finished file by the checks of the file itself.) Pure: it reads
 // the book's art sections and where each page landed. Same shape as the other checks (id, title, ok, summary, pages, findings).
+const { holdsPicture } = require('../../shared/book-model');
+
 // The inches a picture is fitted to, and how: to the edge it covers the page and its bleed; inside the margins it is shown whole.
 function printedSize({ section, trim, margins, bleed_in }) {
   if (section.fit === 'bleed') return { width_in: trim.width_in + 2 * bleed_in, height_in: trim.height_in + 2 * bleed_in, cover: true };
@@ -17,14 +19,14 @@ function pixelsPerInch(image, size) {
 }
 
 function artChecks({ book, bleed_in, units = [] }) {
-  const arts = book.sections.filter((s) => s.type === 'art');
+  const arts = book.sections.filter(holdsPicture);
   if (!arts.length) return [];
   const startOf = new Map(units.map((u) => [u.id, u.page]));
   const at = (section) => startOf.get(section.id) ?? null;
   const listed = (findings) => [...new Set(findings.map((f) => f.page).filter(Boolean))].sort((a, b) => a - b);
   const results = [];
 
-  const bare = arts.filter((s) => s.fit === 'bleed' && !(bleed_in > 0));
+  const bare = arts.filter((s) => (s.fit === 'bleed' || s.layout === 'spread') && !(bleed_in > 0));
   results.push({
     id: 'art-bleed',
     title: 'Pictures that reach the edge have bleed',

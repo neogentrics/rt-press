@@ -8,6 +8,10 @@
 //            { type: 'chapter', id, title, subtitle?, document }
 //            { type: 'matter',  id, kind, placement: 'front' | 'back', title, subtitle?, document, folio?, ornament? }
 //            { type: 'art',     id, title, image: { name, type, width, height }, fit: 'bleed' | 'margins', side: 'right' | 'left' | 'next', own: true }
+//            { type: 'page',    id, title, layout, document, image?, fit?, focus?: { x, y }, box?: { x, y, width, panel } }
+//   A page is one page of a picture book (two for a picture across facing pages), laid out as `layout` says; its title names
+//   it for the writer and isn't printed. `focus` is the point of the picture kept in view where it is cropped, and `box` is
+//   where words on a picture stand, both as fractions.
 //   An art page is a picture on a page of its own: to the edge of the page (with bleed) or whole inside the margins. The title
 //   names it for the author; it isn't printed. The picture's bytes are kept beside the book, never in it.
 //   matter's `folio: false` leaves the page number off its pages (a title page), and `ornament` is a mark set above its title.
@@ -26,7 +30,11 @@
 // A role is a name the theme can give a look to (a closing line, a dedication). It is optional and changes no text.
 
 const FORMAT = 1;
-const SECTION_TYPES = ['part', 'chapter', 'matter', 'art'];
+const SECTION_TYPES = ['part', 'chapter', 'matter', 'art', 'page'];
+const PAGE_LAYOUTS = ['picture-only', 'words-only', 'words-below', 'words-above', 'words-on-picture', 'spread'];
+const PANELS = ['none', 'light', 'dark'];
+// Whether a section is a page whose picture is kept beside the book under the section's id.
+const holdsPicture = (section) => section.type === 'art' || (section.type === 'page' && Boolean(section.image));
 const ART_FITS = ['bleed', 'margins'];
 const ART_SIDES = ['right', 'left', 'next'];
 const ART_TYPES = ['image/png', 'image/jpeg'];
@@ -126,6 +134,21 @@ function validateDocument(document, path, problems) {
   document.content.forEach((block, i) => validateBlock(block, `${path}.content[${i}]`, problems));
 }
 
+const fraction = (n) => Number.isFinite(n) && n >= 0 && n <= 1;
+const goodImage = (image) => ART_TYPES.includes(image?.type) && Number.isInteger(image.width) && Number.isInteger(image.height) && image.width > 0 && image.height > 0;
+
+function validatePage(section, path, problems) {
+  const say = (message) => problems.push({ path, message });
+  if (!PAGE_LAYOUTS.includes(section.layout)) say(`unknown page layout "${section.layout}"`);
+  if (section.layout !== 'words-only') {
+    if (!goodImage(section.image)) say('this page layout has a PNG or JPEG picture with its size');
+    if (!ART_FITS.includes(section.fit)) say('a picture goes to the edge of the page or inside the margins');
+  }
+  if (section.focus !== undefined && !(fraction(section.focus?.x) && fraction(section.focus?.y))) say('a focus point is x and y from 0 to 1');
+  const box = section.box;
+  if (box !== undefined && !(fraction(box?.x) && fraction(box?.y) && fraction(box?.width) && box.width > 0 && PANELS.includes(box.panel ?? 'none'))) say('a box is x, y and width from 0 to 1, with a panel of none, light or dark');
+}
+
 // Every way a book can be wrong, as a list of { path, message }; an empty list means it can be set. It doesn't judge the
 // writing: an empty chapter is allowed, because Press would rather show one than refuse the book.
 function validateBook(book) {
@@ -156,6 +179,7 @@ function validateBook(book) {
       if (section.folio !== undefined && typeof section.folio !== 'boolean') problems.push({ path, message: 'folio is true or false' });
       if (section.ornament !== undefined && typeof section.ornament !== 'string') problems.push({ path, message: 'an ornament is text' });
     }
+    if (section.type === 'page') validatePage(section, path, problems);
     if (section.type === 'art') {
       const image = section.image ?? {};
       if (!ART_TYPES.includes(image.type) || !(image.width > 0) || !(image.height > 0) || !Number.isInteger(image.width) || !Number.isInteger(image.height)) problems.push({ path, message: 'an art page has a PNG or JPEG picture with its size' });
@@ -167,4 +191,4 @@ function validateBook(book) {
   return problems;
 }
 
-module.exports = { ART_FITS, ART_SIDES, FORMAT, MARKS, MATTER_KINDS, PLACEMENTS, SECTION_TYPES, countWords, createBook, emptyDocument, paragraphsOf, pictureKeys, textOfNode, validateBook };
+module.exports = { ART_FITS, ART_SIDES, FORMAT, MARKS, MATTER_KINDS, PAGE_LAYOUTS, PLACEMENTS, SECTION_TYPES, countWords, createBook, emptyDocument, holdsPicture, paragraphsOf, pictureKeys, textOfNode, validateBook };
