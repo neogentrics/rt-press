@@ -219,7 +219,7 @@ async function setBook({ book, settings: given, details = {}, keep = [], workDir
   const heads = { title: toSet.title, author: details.author ?? '' };
   const found = prepareFonts({ book: toSet, theme: themeFromSettings(settings, { details: heads }), fontFolder, workDir, computerFontFolders });
   if (!found.ok) return found;
-  const common = { book: toSet, fontPaths: found.fontPaths, fontMap: found.fontMap, resourcesPath, targetPages: settings.pin_pages ?? null, images };
+  const common = { book: toSet, fontPaths: found.fontPaths, fontMap: found.fontMap, resourcesPath, targetPages: settings.pin_pages ?? null, images, edges: printerOf(settings.printer).bleed };
 
   const timestamp = Math.floor(now().getTime() / 1000);
 
