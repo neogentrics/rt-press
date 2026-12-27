@@ -107,3 +107,65 @@ That theme’s panel colour can’t be read under every look, so it isn’t used
 That theme file sets no colour and no font.	Ese archivo de tema no define ningún color ni fuente.	Ce fichier de thème ne définit ni couleur ni police.	Diese Designdatei legt weder eine Farbe noch eine Schrift fest.
 Choose a colour or a font first.	Elige primero un color o una fuente.	Choisissez d’abord une couleur ou une police.	Wähle zuerst eine Farbe oder eine Schrift.
 That theme is no longer there.	Ese tema ya no está.	Ce thème n’existe plus.	Dieses Design ist nicht mehr da.
+Light, dark or auto	Claro, oscuro o automático	Clair, sombre ou auto	Hell, dunkel oder automatisch
+Light	Claro	Clair	Hell
+Dark	Oscuro	Sombre	Dunkel
+Auto follows your device.	Automático sigue a tu equipo.	Auto suit votre appareil.	Automatisch folgt deinem Gerät.
+The colours of the whole app, each with a light and a dark version. Any look works over any of them.	Los colores de toda la aplicación, cada uno con una versión clara y otra oscura. Cualquier estilo sirve con cualquiera.	Les couleurs de toute l’application, chacune avec une version claire et une sombre. Tout style va avec chacune.	Die Farben der ganzen App, jede in einer hellen und einer dunklen Fassung. Jeder Stil passt zu jeder.
+Everyday	Para cada día	Au quotidien	Für jeden Tag
+Special editions	Ediciones especiales	Éditions spéciales	Sondereditionen
+Easier to see	Más fáciles de ver	Plus faciles à voir	Besser zu sehen
+Recon	Recon	Recon	Recon
+The house colours	Los colores de la casa	Les couleurs de la maison	Die Hausfarben
+Deep sea blue	Azul de alta mar	Bleu des profondeurs	Tiefseeblau
+Leaves by day, the same wood at night	Hojas de día, el mismo bosque de noche	Les feuilles le jour, le même bois la nuit	Laub am Tag, derselbe Wald bei Nacht
+Red leather, with gold after dark	Cuero rojo, con oro al anochecer	Cuir rouge, avec de l’or le soir	Rotes Leder, abends mit Gold
+Sun and sky: orange and blue	Sol y cielo: naranja y azul	Soleil et ciel : orange et bleu	Sonne und Himmel: Orange und Blau
+Ripe purple	Morado maduro	Violet mûr	Reifes Violett
+Parchment	Pergamino	Parchemin	Pergament
+Old paper, by day or by lamplight	Papel antiguo, de día o a la luz de la lámpara	Vieux papier, de jour ou sous la lampe	Altes Papier, bei Tag oder Lampenlicht
+Storm	Tormenta	Orage	Sturm
+Quiet storm grey	Gris de tormenta en calma	Gris d’orage tranquille	Stilles Sturmgrau
+Christmas	Navidad	Noël	Weihnachten
+Pine green, berry red and candle gold	Verde pino, rojo baya y oro de vela	Vert sapin, rouge baie et or de bougie	Tannengrün, Beerenrot und Kerzengold
+Violet and cyan on black	Violeta y cian sobre negro	Violet et cyan sur noir	Violett und Cyan auf Schwarz
+Aurora	Aurora	Aurore	Polarlicht
+Northern lights over ice	Aurora boreal sobre el hielo	Aurore boréale sur la glace	Nordlicht über Eis
+The strongest contrast	El contraste más fuerte	Le contraste le plus fort	Der stärkste Kontrast
+Blue and Orange	Azul y naranja	Bleu et orange	Blau und Orange
+Cyan and Magenta	Cian y magenta	Cyan et magenta	Cyan und Magenta
+Colour-blind friendly	Apto para daltonismo	Adapté au daltonisme	Für Farbenblinde geeignet
+Brushed steel: silver first and colour second, with bright bands, a thick edge and screws.	Acero cepillado: primero plata y después color, con franjas brillantes, borde grueso y tornillos.	Acier brossé : l’argent d’abord, la couleur ensuite, avec des bandes brillantes, un bord épais et des vis.	Gebürsteter Stahl: erst Silber, dann Farbe, mit hellen Streifen, dickem Rand und Schrauben.
+Glass tubes of light round things, and a light that runs along them.	Tubos de luz alrededor de las cosas, y una luz que los recorre.	Des tubes de lumière autour des choses, et une lueur qui les parcourt.	Leuchtröhren um die Dinge und ein Licht, das an ihnen entlangläuft.
+Felt: big soft shapes, no lines, no shine.	Fieltro: formas grandes y suaves, sin líneas ni brillo.	Feutre : de grandes formes douces, sans lignes ni brillance.	Filz: große weiche Formen, keine Linien, kein Glanz.
+An old monitor: a plastic case, dark glass, glowing letters in one colour, scan lines.	Un monitor antiguo: caja de plástico, cristal oscuro, letras luminosas de un color y líneas de barrido.	Un vieil écran : boîtier en plastique, verre sombre, lettres lumineuses d’une couleur et lignes de balayage.	Ein alter Monitor: Kunststoffgehäuse, dunkles Glas, leuchtende einfarbige Buchstaben und Bildzeilen.
+Crumpled tin foil with a rainbow in it, like a foil trading card.	Papel de aluminio arrugado con un arcoíris, como un cromo brillante.	Du papier d’aluminium froissé avec un arc-en-ciel, comme une carte brillante à collectionner.	Zerknitterte Alufolie mit Regenbogen, wie eine Glitzer-Sammelkarte.
+Fine black weave under a shiny clear coat.	Tejido negro fino bajo un barniz brillante.	Un fin tissage noir sous un vernis brillant.	Feines schwarzes Gewebe unter glänzendem Klarlack.
+Recon (light)	Recon (claro)	Recon (clair)	Recon (hell)
+Recon (dark)	Recon (oscuro)	Recon (sombre)	Recon (dunkel)
+Solar (light)	Solar (claro)	Solaire (clair)	Solar (hell)
+Solar (dark)	Solar (oscuro)	Solaire (sombre)	Solar (dunkel)
+Parchment (light)	Pergamino (claro)	Parchemin (clair)	Pergament (hell)
+Parchment (dark)	Pergamino (oscuro)	Parchemin (sombre)	Pergament (dunkel)
+Storm (light)	Tormenta (claro)	Orage (clair)	Sturm (hell)
+Storm (dark)	Tormenta (oscuro)	Orage (sombre)	Sturm (dunkel)
+Christmas (light)	Navidad (claro)	Noël (clair)	Weihnachten (hell)
+Christmas (dark)	Navidad (oscuro)	Noël (sombre)	Weihnachten (dunkel)
+Cyber (light)	Cíber (claro)	Cyber (clair)	Cyber (hell)
+Cyber (dark)	Cíber (oscuro)	Cyber (sombre)	Cyber (dunkel)
+Aurora (light)	Aurora (claro)	Aurore (clair)	Polarlicht (hell)
+Aurora (dark)	Aurora (oscuro)	Aurore (sombre)	Polarlicht (dunkel)
+Blue and Orange (light)	Azul y naranja (claro)	Bleu et orange (clair)	Blau und Orange (hell)
+Blue and Orange (dark)	Azul y naranja (oscuro)	Bleu et orange (sombre)	Blau und Orange (dunkel)
+Cyan and Magenta (light)	Cian y magenta (claro)	Cyan et magenta (clair)	Cyan und Magenta (hell)
+Cyan and Magenta (dark)	Cian y magenta (oscuro)	Cyan et magenta (sombre)	Cyan und Magenta (dunkel)
+Ocean (light)	Océano (claro)	Océan (clair)	Ozean (hell)
+Ocean (dark)	Océano (oscuro)	Océan (sombre)	Ozean (dunkel)
+Forest (light)	Bosque (claro)	Forêt (clair)	Wald (hell)
+Forest (dark)	Bosque (oscuro)	Forêt (sombre)	Wald (dunkel)
+Crimson (light)	Carmesí (claro)	Cramoisi (clair)	Karminrot (hell)
+Crimson (dark)	Carmesí (oscuro)	Cramoisi (sombre)	Karminrot (dunkel)
+Plum (light)	Ciruela (claro)	Prune (clair)	Pflaume (hell)
+Plum (dark)	Ciruela (oscuro)	Prune (sombre)	Pflaume (dunkel)
+High Contrast (light)	Alto contraste (claro)	Contraste élevé (clair)	Hoher Kontrast (hell)
+High Contrast (dark)	Alto contraste (oscuro)	Contraste élevé (sombre)	Hoher Kontrast (dunkel)

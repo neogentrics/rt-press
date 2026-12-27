@@ -1213,7 +1213,7 @@ async function appLink() {
     await visible(window, '#preferences');
     assert.deepEqual(await unnamed(window), []);
     await window.click('#prefs-tab-appearance');
-    if (themed) assert.equal(await window.getAttribute('#prefs-appearance [role="radio"][data-value="system"]', 'aria-checked'), 'true');
+    if (themed) assert.equal(await window.getAttribute('#prefs-appearance [role="radio"][data-value="auto"]', 'aria-checked'), 'true');
     else assert.equal(await window.inputValue('#pref-theme'), 'system');
     if (!themed) {
       assert.deepEqual(await window.locator('#pref-theme option').allTextContents(), ['Follow System', 'Paper', 'Night']);
