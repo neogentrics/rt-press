@@ -55,6 +55,9 @@ release's number is fixed when it ships, in the order the work is done, not by w
 
 **Next, each its own release as soon as it is ready, in this order (16 December 2026):**
 
+**Then, from 26 December 2026:** after the print sites and any open bug, [picture books and short children's
+books](#picture-books-and-short-childrens-books) (2.20, then 2.21).
+
 1. **Bugs, always first.** Whoever finds one, it goes ahead of everything else and into the next release. Before each release,
    [the test list](docs/testing/press-test-plan.md) is run as far as it can be, on a made-up full-length book.
 2. **The KDP work:** ~~the hardcover case wrap~~ (1.7.0), ~~saved back matter for new books~~ (1.8.0), ~~a Series box and the two title pages~~ (1.9.0; series name and number fill from an .rtbook once Story Tracker's export
@@ -509,6 +512,24 @@ are in [other platforms' print rules](docs/design/print-rules-other-platforms.md
 | Names that match | S | The PDF named for the print ISBN and the EPUB for the electronic ISBN, so the book isn't listed twice. |
 
 **Test:** a book uploads to Play Books' Partner Center as one listing with both files. Audiobooks aren't made here: Press supplies the audiobook cover and text from 1.6, and RT Audio Studio does the audio.
+
+## Picture books and short children's books
+
+🙋 Asked for on 26 December 2026 ([issue 76](https://github.com/neogentrics/rt-press/issues/76)), and by the owner for both
+RT Story Tracker and RT Press: a picture book laid out page by page, with the writer choosing for each page whether the words
+go under, over, around or on the picture, and a short book that is mostly words and has no chapters.
+
+Already in Press: picture pages (to the edge with bleed, or inside the margins), the 300 ppi check, page frames, the square
+sizes KDP (8.25 and 8.5 in), Lulu (7.5 and 8.5 in) and B&N (8 and 8.5 in) print, and the paperback and hardcover cover.
+
+| Version | What it adds |
+|---|---|
+| 2.20 | Opens picture books and short books from RT Story Tracker (`.rtbook` format 2, which older versions refuse to open). Pages with a picture, words, or both: picture only, words only, words below, words above, words on the picture, and one picture across two facing pages. The picture is cropped around the point the writer chose, never stretched. Text up to 36 pt. No chapter headings or contents page. Checks: 300 ppi at the printed size, words clear of the trim, and the printer's page limits. |
+| 2.21 | Words around a picture. Making and changing picture-book pages in Press itself, for a book that does not come from Story Tracker. |
+
+Printer limits that matter here: KDP has no square hardcover, and its standard colour starts at 72 pages; Lulu's paperback
+starts at 32 pages and its hardcover at 24. No printer sets a highest page count for a children's book, so Press does not
+either. No printer's previewer has seen a Press picture page.
 
 ## Later — only if needed
 
