@@ -27,10 +27,10 @@ function placeImages(dir, images) {
 
 // Options: book, theme, bleed_in, images, trace, steers, workDir (made if it is missing), output (the PDF), fontPaths, fontMap, targetPages, timestamp, timeLimitMs.
 // Returns { ok, output, pages, contentPages, units: [{ id, type, kind, title, page }], compileMs, evalMs, fonts, notes, messages }.
-async function typesetBook({ book, theme, workDir, output, fontPaths = [], fontMap = {}, targetPages = null, bleed_in = 0, trace = false, steers = [], timestamp = null, timeLimitMs, images = {}, ...where }) {
+async function typesetBook({ book, theme, workDir, output, fontPaths = [], fontMap = {}, targetPages = null, bleed_in = 0, edges = 'outside', trace = false, steers = [], timestamp = null, timeLimitMs, images = {}, ...where }) {
   fs.mkdirSync(workDir, { recursive: true });
   const art = placeImages(workDir, images);
-  const { source, notes, fontFamilies } = generateTypst({ book, theme, fontMap, targetPages, bleed_in, trace, steers, art });
+  const { source, notes, fontFamilies } = generateTypst({ book, theme, fontMap, targetPages, bleed_in, edges, trace, steers, art });
   const input = path.join(workDir, 'book.typ');
   fs.writeFileSync(input, source);
   // A book is set with the fonts in these folders and no others, not even the typesetter's own.

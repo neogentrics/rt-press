@@ -97,6 +97,27 @@ test('a picture to the edge fills the page and its bleed, and one inside the mar
   assert.equal(finishPdf(fs.readFileSync(set1.output), { bleed_in: 0.125 }).data.subarray(0, 5).toString(), '%PDF-');
 });
 
+test('a picture of the printer’s own size with bleed reads 300 dpi, on either hand', { skip }, async () => {
+  const one = session();
+  const file = path.join(tempDir('rtpress-art-size-'), 'full.png');
+  // 8.5 × 8.5 in with bleed where only the outside bleeds: 8.625 × 8.75 in at 300 pixels to the inch.
+  fs.writeFileSync(file, grey(2588, 2625));
+  const dir = chapters(2);
+  one.importFolder(dir);
+  one.settings = { ...one.settings, trim: { width_in: 8.5, height_in: 8.5 }, paper: 'premium-colour', bleed: true };
+  for (const side of ['right', 'left']) {
+    const added = one.addArtPage(file);
+    assert.equal(added.error, undefined);
+    const page = one.book.sections.findLast((s) => s.type === 'art');
+    page.side = side;
+  }
+  const built = await one.build();
+  assert.equal(built.ok, true, JSON.stringify(built.messages));
+  const found = built.checks.find((c) => c.id === 'picture-resolution');
+  assert.equal(found.ok, true, found.summary);
+  one.close();
+});
+
 test('a picture that is missing is said, not skipped', { skip }, async () => {
   await assert.rejects(() => set(withArt([art('a1')]), { images: {} }), /picture for “Picture a1” is missing/);
 });
