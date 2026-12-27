@@ -64,6 +64,7 @@ function openBookFile(file, { year = new Date().getFullYear(), bytes = null, cha
       details: { title: read.title, subtitle: read.details.subtitle ?? '', author: '', ...titlePageFields(read.details) },
       fileAuthor: String(read.details.author ?? '').slice(0, 200),
       language: read.language,
+      kind: read.kind,
       cover: read.cover,
       pictures: read.pictures,
       layout: read.layout,
@@ -94,6 +95,7 @@ function openBookFile(file, { year = new Date().getFullYear(), bytes = null, cha
   if (found.language && !language) found.warnings.push(`The book’s language, ${String(found.language).slice(0, 20)}, is not one RT Press sets yet. Choose the nearest under Book language.`);
   const book = createBook({ id: found.id, title: found.details.title, language: language ?? 'en', sections: found.sections });
   book.source = found.source;
+  if (found.kind) book.kind = found.kind;
   const problems = validateBook(book);
   if (problems.length) throw new Error(`The book is not valid: ${problems.map((p) => `${p.path} ${p.message}`).join('; ')}`);
   return { book, details: found.details, language, cover: found.cover, pictures: found.pictures ?? {}, layout: found.layout ?? null, sealed: Boolean(bytes), levels: found.levels ?? null, fileAuthor: found.fileAuthor ?? '', listed: Boolean(found.listed), warnings: found.warnings, quoteIssues: quoteIssues(book.sections), kind };

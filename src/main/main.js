@@ -1,4 +1,5 @@
 'use strict';
+const { isText } = require('../shared/book-model');
 const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, safeStorage, shell, nativeImage } = require('electron');
 const { spawn } = require('node:child_process');
 const os = require('node:os');
@@ -391,7 +392,7 @@ function listRecents(everyBook = false) {
   const ids = new Set([...library.ids(), current]);
   const all = [...ids].sort((a, b) => (times[b] ?? 0) - (times[a] ?? 0)).flatMap((id) => {
     const held = id === current ? { book: session.book, details: session.details } : library.read(id);
-    if (!held?.book?.sections?.some((s) => s.type === 'chapter')) return [];
+    if (!held?.book?.sections?.some(isText)) return [];
     return [{ id, title: String(held.details?.title || held.book.title || ''), author: String(held.details?.author ?? ''), listed: library.isRecent(id, times, hidden) }];
   });
   const shown = all.filter((book) => book.listed).map(({ listed, ...book }) => book);
@@ -440,7 +441,7 @@ async function switchTo(id) {
 async function goToProjectFor(book) {
   const same = [current, ...library.ids().filter((id) => id !== current)].find((id) => {
     const held = id === current ? session.book : library.read(id)?.book;
-    return held?.sections?.some((s) => s.type === 'chapter') && sameBook(held, book);
+    return held?.sections?.some(isText) && sameBook(held, book);
   });
   if (same) return switchTo(same);
   if ((atStart || keepOthers) && session.book) return switchTo(library.fresh());

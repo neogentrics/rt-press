@@ -52,7 +52,7 @@ Pin the page count	Fijar el número de páginas	Figer le nombre de pages	Seitenz
 Not pinned	Sin fijar	Non figé	Nicht festgelegt
 the edition is paperback or hardcover	la edición es de tapa blanda o de tapa dura	l’édition est brochée ou reliée	die Ausgabe ist Taschenbuch oder Hardcover
 bleed is on or off	el sangrado está activado o desactivado	le fond perdu est activé ou non	Anschnitt ist an oder aus
-body text is 8 to 18 points	el texto principal mide de 8 a 18 puntos	le corps du texte va de 8 à 18 points	die Grundschrift hat 8 bis 18 Punkt
+body text is 8 to 48 points	el texto principal mide de 8 a 48 puntos	le corps du texte va de 8 à 48 points	die Grundschrift hat 8 bis 48 Punkt
 line spacing is 1 to 2.2 times the size	el interlineado es de 1 a 2,2 veces el tamaño	l’interligne va de 1 à 2,2 fois le corps	der Zeilenabstand ist das 1- bis 2,2-Fache der Schriftgröße
 the drop cap is on or off	la letra capital está activada o desactivada	la lettrine est activée ou non	die Initiale ist an oder aus
 page numbers go outside or centre	los números de página van al borde exterior o centrados	les numéros de page sont à l’extérieur ou centrés	Seitenzahlen stehen außen oder mittig
@@ -130,3 +130,10 @@ Sections	Secciones	Sections	Abschnitte
 Backups	Copias de seguridad	Sauvegardes	Sicherungen
 Linked Apps	Aplicaciones vinculadas	Applications liées	Verknüpfte Apps
 Help	Ayuda	Aide	Hilfe
+{0} pages, {1} words (from “{2}”).	{0} páginas, {1} palabras (de «{2}»).	{0} pages, {1} mots (depuis « {2} »).	{0} Seiten, {1} Wörter (aus „{2}“).
+{0} pages, {1} words.	{0} páginas, {1} palabras.	{0} pages, {1} mots.	{0} Seiten, {1} Wörter.
+That book has no pages.	Ese libro no tiene páginas.	Ce livre n’a aucune page.	Dieses Buch hat keine Seiten.
+The picture for page {0} could not be read.	No se pudo leer la imagen de la página {0}.	L’image de la page {0} n’a pas pu être lue.	Das Bild für Seite {0} konnte nicht gelesen werden.
+That book has words around a picture (page {0}), which this version of RT Press can’t set. Update RT Press, or choose another layout for those pages in RT Story Tracker.	Ese libro tiene texto alrededor de una imagen (página {0}), y esta versión de RT Press no puede componerlo. Actualiza RT Press o elige otra disposición para esas páginas en RT Story Tracker.	Ce livre a du texte autour d’une image (page {0}), ce que cette version de RT Press ne sait pas mettre en page. Mettez RT Press à jour ou choisissez une autre disposition pour ces pages dans RT Story Tracker.	Dieses Buch hat Text, der um ein Bild fließt (Seite {0}); diese Version von RT Press kann das nicht setzen. Aktualisieren Sie RT Press oder wählen Sie für diese Seiten in RT Story Tracker eine andere Anordnung.
+The words on “{0}” don’t fit on the page. Use fewer words or smaller text.	El texto de «{0}» no cabe en la página. Usa menos palabras o una letra más pequeña.	Le texte de « {0} » ne tient pas sur la page. Mettez moins de mots ou un texte plus petit.	Der Text auf „{0}“ passt nicht auf die Seite. Verwenden Sie weniger Wörter oder eine kleinere Schrift.
+The words on “{0}” were moved in from the edge or the fold.	El texto de «{0}» se ha apartado del borde o del pliegue.	Le texte de « {0} » a été éloigné du bord ou du pli.	Der Text auf „{0}“ wurde vom Rand oder vom Falz nach innen gerückt.

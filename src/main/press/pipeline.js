@@ -1,6 +1,6 @@
 'use strict';
 const { matterKind } = require('../import/outline');
-const { textOfNode } = require('../../shared/book-model');
+const { textOfNode, isText } = require('../../shared/book-model');
 // From a book and the author's choices to a file a printer takes: set the pages, finish the PDF, check it, and make the page
 // pictures for the preview. Each step says what it is doing, so the window can show it.
 const fs = require('node:fs');
@@ -203,7 +203,7 @@ async function setBook({ book, settings: given, details = {}, keep = [], workDir
   const settings = withDefaultSettings(given);
   const problems = validateSettings(settings);
   if (problems.length) return { ok: false, reason: 'settings', problems, messages: problems.map((p) => p.message).join('. ') };
-  if (!book?.sections?.some((s) => s.type === 'chapter')) return { ok: false, reason: 'no-book', messages: 'There is no book to set yet. Import some chapters first.' };
+  if (!book?.sections?.some(isText)) return { ok: false, reason: 'no-book', messages: 'There is no book to set yet. Import some chapters first.' };
 
   // A picture page whose picture isn't there (a book moved from another project) is said, not left out.
   const missing = book.sections.find((s) => s.type === 'art' && !images[s.id]);
@@ -219,7 +219,7 @@ async function setBook({ book, settings: given, details = {}, keep = [], workDir
   const heads = { title: toSet.title, author: details.author ?? '' };
   const found = prepareFonts({ book: toSet, theme: themeFromSettings(settings, { details: heads }), fontFolder, workDir, computerFontFolders });
   if (!found.ok) return found;
-  const common = { book: toSet, fontPaths: found.fontPaths, fontMap: found.fontMap, resourcesPath, targetPages: settings.pin_pages ?? null, images };
+  const common = { book: toSet, fontPaths: found.fontPaths, fontMap: found.fontMap, resourcesPath, targetPages: settings.pin_pages ?? null, images, edges: printerOf(settings.printer).bleed };
 
   const timestamp = Math.floor(now().getTime() / 1000);
 

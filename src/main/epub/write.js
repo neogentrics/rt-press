@@ -2,6 +2,7 @@
 // The book as an ebook: an EPUB 3 file, which is what KDP takes for Kindle. It is made from the same book the interior is set
 // from (title page filled in, quotes curled), but none of the print design goes with it: a reading device chooses the font, the
 // size and where the pages end, so the file says only what each piece of text is.
+const { flowed } = require('../../shared/book-model');
 const crypto = require('node:crypto');
 const { zipSync, strToU8 } = require('fflate');
 
@@ -165,7 +166,7 @@ function buildEpub({ book, details = {}, images = {}, cover = null, sceneBreak =
     spine.push('<itemref idref="nav"/>');
     navPlaced = true;
   };
-  book.sections.forEach((section, i) => {
+  book.sections.map(flowed).forEach((section, i) => {
     // The book's own contents page is the ebook's linked list of contents, in the same place.
     if (section.kind === 'contents') {
       if (!navPlaced) placeNav();
@@ -195,6 +196,9 @@ function buildEpub({ book, details = {}, images = {}, cover = null, sceneBreak =
     add(name, page(language, section.title || title, body), xhtml, { id: `s${i + 1}`, inSpine: true });
     if (label) toc.push({ part: section.type === 'part', chapter: section.type === 'chapter', label, href: name });
   });
+
+  // A picture book or a short book has no headings to list; an ebook still needs one entry to open at.
+  if (!toc.length && book.sections.length) toc.push({ part: false, chapter: false, label: title, href: 's001.xhtml' });
 
   // Chapters stand under the part before them.
   const entries = [];

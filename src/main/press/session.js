@@ -7,7 +7,7 @@ const path = require('node:path');
 const { assembleBook, importChapters } = require('../import/book');
 const { openBookFile } = require('../import/open');
 const { compareLayouts, layoutOf } = require('./layout');
-const { countWords, textOfNode, pictureKeys } = require('../../shared/book-model');
+const { countWords, textOfNode, pictureKeys, isText } = require('../../shared/book-model');
 const { changeKeepList } = require('../../shared/keep-list');
 const { DRAWINGS, designOf, sameDesign } = require('../../shared/book-themes');
 const { DrawingError, MAX_BYTES, readDrawing } = require('../artwork/svg');
@@ -58,7 +58,7 @@ function chapterFiles(folder) {
 // How much of two books' text is the same: the part of the smaller one's paragraphs that the other has too. Quotes are left
 // out of the comparison, since one reading of a file may have curled them and another not.
 function sharedText(a, b) {
-  const paragraphs = (book) => new Set(book.sections.filter((s) => s.type === 'chapter').flatMap((s) => textOfNode(s.document).split('\n'))
+  const paragraphs = (book) => new Set(book.sections.filter(isText).flatMap((s) => textOfNode(s.document).split('\n'))
     .map((line) => line.replace(/["'\u2018-\u201F\u00AB\u00BB\u202F]/gu, '').trim()).filter((line) => line.length >= 20));
   const [one, two] = [paragraphs(a), paragraphs(b)];
   const [fewer, more] = one.size <= two.size ? [one, two] : [two, one];
@@ -75,6 +75,13 @@ function sameBook(before, after) {
   if (!was?.key) return sharedText(before, after) >= SAME_BOOK;
   if (was.key !== is.key) return false;
   return is.type === 'story-tracker' || (Boolean(was.path) && was.path === is.path) || sharedText(before, after) >= SAME_BOOK;
+}
+
+// What a new picture book or short book starts with, over Press's usual settings; null for a chapter book.
+function bookKindSettings(book) {
+  if (!book.kind) return null;
+  const bleed = book.sections.some((s) => s.type === 'page' && (s.fit === 'bleed' || s.layout === 'spread'));
+  return { contents: false, titles_on_right: false, end_blank_even: false, drop_cap: false, body_pt: book.kind === 'picture' ? 18 : 14, bleed };
 }
 
 // What readFile read, as takeBook takes it.
@@ -140,7 +147,7 @@ class Session {
 
   // What the menus ask, without working out the whole state.
   get hasBook() {
-    return Boolean(this.book?.sections?.some((s) => s.type === 'chapter'));
+    return Boolean(this.book?.sections?.some(isText));
   }
 
   get outForEditing() {
@@ -156,20 +163,20 @@ class Session {
     const theme = this.themes.get(this.settings.book_theme);
     return {
       pages: bookPages.outline(this.book),
-      addable: chapters.length ? bookPages.ADDABLE.filter((kind) => !(bookPages.GENERATED.has(kind) && this.book.sections.some((s) => s.kind === kind)) && !(kind === 'chapter' && bookPages.readOnlySource(this.book))) : [],
+      addable: this.hasBook ? bookPages.ADDABLE.filter((kind) => !(this.book.kind === 'picture' && (kind === 'chapter' || kind === 'part'))).filter((kind) => !(bookPages.GENERATED.has(kind) && this.book.sections.some((s) => s.kind === kind)) && !(kind === 'chapter' && bookPages.readOnlySource(this.book))) : [],
       source: this.book?.source?.type ?? null,
       returnable: Boolean(this.book?.source?.returnable),
       sentBack: this.book?.source?.returnable ? this.store.get('sent_back') ?? null : null,
       bookThemes: this.themes.list().map(({ id, name, about = '', own }) => ({ id, name, about, own })),
       themeChanged: theme ? !sameDesign(theme.design, designOf(this.settings)) : true,
       bookLanguages: BOOK_LANGUAGES.map(({ code, name }) => ({ code, name })),
-      hasBook: chapters.length > 0,
+      hasBook: this.hasBook,
       details: this.details,
       chapters,
       // The book as the Book tab lists it: its parts, the chapters under them, and a prologue and an epilogue.
-      contents: (this.book?.sections ?? []).filter((s) => s.type === 'part' || s.type === 'chapter' || (s.type === 'matter' && ['prologue', 'epilogue'].includes(s.kind))).map((s) => ({ id: s.id, type: s.type === 'matter' ? s.kind : s.type, title: [s.title, s.subtitle].filter(Boolean).join(': '), words: s.document ? countWords(textOfNode(s.document)) : 0 })),
+      contents: (this.book?.sections ?? []).filter((s) => s.type === 'part' || s.type === 'chapter' || s.type === 'page' || (s.type === 'matter' && ['prologue', 'epilogue'].includes(s.kind))).map((s) => ({ id: s.id, type: s.type === 'matter' ? s.kind : s.type, title: [s.title, s.subtitle].filter(Boolean).join(': '), words: s.document ? countWords(textOfNode(s.document)) : 0 })),
       emptyChapters: bookPages.emptyChapters(this.book).map((s) => s.title),
-      words: chapters.reduce((n, c) => n + c.words, 0),
+      words: (this.book?.sections ?? []).filter(isText).reduce((n, s) => n + countWords(textOfNode(s.document)), 0),
       report: this.report,
       settings: this.settings,
       keepList: this.keep,
@@ -358,11 +365,14 @@ class Session {
     }
     // A new book that had a contents list of its own gets the contents page, in place of the list that was left out.
     if (listed && !same) settings = this.withChoices(settings, { contents: true }) ?? settings;
+    // A picture book or a short book starts without what a chapter book has: contents, right-hand openings, a blank end.
+    const plain = bookKindSettings(book);
+    if (plain && !same) settings = this.withChoices(settings, plain) ?? settings;
     // The layout a book arrives with is for a book that is new here. The same book again keeps what was chosen in Press.
     if (layout && !same) {
       const theme = layout.book_theme ? this.themes.get(layout.book_theme) : null;
       const { book_theme: asked, ...choices } = layout;
-      const wanted = withDefaultSettings({ ...settings, ...(theme ? { ...theme.design, book_theme: asked } : {}), ...choices });
+      const wanted = withDefaultSettings({ ...settings, ...(theme ? { ...theme.design, book_theme: asked, ...plain } : {}), ...choices });
       if ((asked && !theme) || validateSettings(wanted).length) report = { ...report, warnings: [...(report?.warnings ?? []), 'Some of the layout choices in the file aren’t ones RT Press can use, so the choices that were here are kept. Set them on the Interior tab.'], warningCount: (report?.warningCount ?? 0) + 1 };
       else settings = wanted;
     }
@@ -627,7 +637,7 @@ class Session {
   removePage(id) {
     return this.changePages((book) => {
       const next = bookPages.removePage(book, id);
-      if (!next.sections.some((s) => s.type === 'chapter')) throw new Error('A book needs at least one chapter.');
+      if (!next.sections.some(isText)) throw new Error('A book needs at least one chapter.');
       return this.corrected(book, id, next);
     });
   }

@@ -333,7 +333,7 @@ function splitContent(content, cuts) {
 //                   { type: 'whole-word', section, block, word }       never breaks that word where it stands in that block
 //   art           { section id or 'pic-<name>': file name }: where each picture is, beside the document
 //   targetPages   pin the page count (a printed spine is sized for it); the book is padded with blank pages to reach it
-function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, bleed_in = 0, trace = false, steers = [], art = {} }) {
+function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, bleed_in = 0, edges = 'outside', trace = false, steers = [], art = {} }) {
   const bookProblems = validateBook(book);
   if (bookProblems.length) throw new Error(`The book is not valid: ${bookProblems.map((p) => `${p.path} ${p.message}`).join('; ')}`);
   const theme = withDefaults(given);
@@ -780,23 +780,24 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     } else if (section.type === 'page') {
       // A picture book's page stands where the writer put it: no heading, number or running head, and never moved to a
       // right-hand page. A picture across two pages starts on a left-hand one.
-      const file = section.image ? art[section.id] : null;
+      const file = section.image ? art[`pic-${section.image.file}`] ?? art[section.id] : null;
       if (section.image && !file) throw new Error(`The picture for “${section.title || section.id}” is missing.`);
       const spread = section.layout === 'spread';
       const opening = spread && !started ? ['#pagebreak(to: "even")'] : [];
       const lines = [...opening, ...begin(section, section.title, 3, spread ? 'left' : 'next')];
       lines.push(...picturePages({
-        section, theme, bleed_in, file, str, words: section.layout === 'picture-only' ? '' : body(section, { dropCap: false }),
+        section, theme, bleed_in, edges, file, str, words: section.layout === 'picture-only' ? '' : body(section, { dropCap: false }),
         mark: `#mark(${str(section.id)}, "page", ${str(section.title)}, false)`, markEnd: markEnd(section), note: (message) => notes.push(message),
       }));
       out.push(lines.join('\n'));
     } else if (section.type === 'chapter' || AS_CHAPTERS.has(section.kind)) {
       listedTitle(section.title);
-      const number = section.type === 'chapter' ? (chapterNumber += 1) : 0;
+      // A short book's chapters have no heading, number or drop cap.
+      const number = section.type === 'chapter' && book.kind !== 'short' ? (chapterNumber += 1) : 0;
       const lines = begin(section, section.title, section.type === 'chapter' ? 2 : 3);
       lines.push(marker(section, section.title));
       if (section.title) lines.push(heading(section.type === 'chapter' ? 2 : 1, section.title, true, number ? chapterLabel(theme.chapterLabel.format, number, book.language) || chapterLabel('chapter-number', number, book.language) : ''));
-      lines.push(chapterHeading(section, number), body(section, { dropCap: true }), markEnd(section));
+      lines.push(chapterHeading(section, number), body(section, { dropCap: book.kind !== 'short' }), markEnd(section));
       out.push(lines.join('\n'));
     } else {
       listedTitle(section.title);

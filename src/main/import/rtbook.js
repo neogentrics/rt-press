@@ -8,8 +8,14 @@ const { openZip } = require('./zip');
 const { flattenPng } = require('../artwork/flatten-png');
 const { imageInfo } = require('../artwork/image-size');
 const { parseDetails } = require('./rtbook-details');
+const { PAGE_LAYOUTS, PANELS } = require('../../shared/book-model');
+const { PRINTER_IDS } = require('../../shared/printers');
 
 const VERSION = 1;
+// Picture books and short books are format 2, so that a Press that can't read them refuses them (docs/design/story-bundle.md).
+const BOOK_FORMAT = 2;
+const BOOK_KINDS = ['picture', 'short'];
+const NEWER = 'That .rtbook file is from a newer version. Update RT Press to open it.';
 const MAX_SECTIONS = 2000;
 const MAX_DEPTH = 8;
 const COVER_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png' };
@@ -70,7 +76,7 @@ function pictureReader(zip, warn) {
   const made = new Map();
   const read = (name) => {
     if (!PICTURE_NAME.test(name) || made.size >= MAX_PICTURES) return null;
-    let data = zip([name]).get(name);
+    let data = zip([name]).get(name) ?? zip([`pictures/${name}`]).get(`pictures/${name}`);
     if (!data || data.length > MAX_PICTURE) return null;
     let info = imageInfo(data);
     if (!info) return null;
@@ -260,12 +266,58 @@ function layoutOf(given) {
   if (typeof given.paper === 'string') out.paper = line(given.paper);
   if (typeof given.bookTheme === 'string') out.book_theme = line(given.bookTheme);
   if (typeof given.sceneBreak === 'string' && given.sceneBreak.trim() && given.sceneBreak.length <= 20) out.scene_break = line(given.sceneBreak);
+  if (PRINTER_IDS.includes(given.printer)) out.printer = given.printer;
+  if (Number.isFinite(given.fontSize)) out.body_pt = given.fontSize;
   if (['right', 'next'].includes(given.chaptersStart)) out.titles_on_right = given.chaptersStart === 'right';
   for (const [from, to] of [['bleed', 'bleed'], ['titlePage', 'title_page'], ['contents', 'contents']]) if (typeof given[from] === 'boolean') out[to] = given[from];
   return Object.keys(out).length ? out : null;
 }
 
-// Returns { id, title, details, language, sections, cover: { type, width, height, data } | null, layout, warnings }.
+const share = (n) => Math.min(1, Math.max(0, n));
+const FILLS = ['picture-only', 'words-on-picture', 'spread']; // the layouts whose picture fills the page unless told otherwise
+
+// One page of a picture book. A page whose picture can't be read stops the book: without it every page after would move.
+function pageOf(section, number, id, reader, warn) {
+  const { layout } = section;
+  const content = [];
+  if (section.document !== undefined) {
+    if (section.document?.type !== 'doc') damaged();
+    blocks(section.document.content, warn, (block) => content.push(block), 0, false, reader.take);
+  }
+  const made = { type: 'page', id, title: `Page ${number}`, layout, document: { type: 'doc', content } };
+  if (layout === 'words-only') return made;
+  const given = isObject(section.image) ? section.image : isObject(section.picture) ? section.picture : {};
+  const name = String(given.file ?? given.name ?? '').replace(/^pictures\//, '');
+  const picture = name ? reader.take({ attrs: { file: name, alt: given.alt } }) : null;
+  if (!picture) throw new Error(`The picture for page ${number} could not be read.`);
+  const { file, type, width, height, alt } = picture.attrs;
+  made.image = { file, name, type, width, height, ...(alt ? { alt } : {}) };
+  made.fit = ['bleed', 'margins'].includes(section.fit) ? section.fit : FILLS.includes(layout) ? 'bleed' : 'margins';
+  const focus = section.focus ?? given.focus;
+  if (Number.isFinite(focus?.x) && Number.isFinite(focus?.y)) made.focus = { x: share(focus.x), y: share(focus.y) };
+  const box = section.box;
+  if (Number.isFinite(box?.x) && Number.isFinite(box?.y) && Number.isFinite(box?.width)) {
+    made.box = { x: share(box.x), y: share(box.y), width: Math.max(0.05, share(box.width)), panel: PANELS.includes(box.panel) ? box.panel : 'none' };
+  }
+  return made;
+}
+
+// The pages of a picture book. A layout this version can't set refuses the book and says which pages.
+function pagesOf(given, seen, reader, warn) {
+  const around = given.flatMap((section, i) => (section?.layout === 'words-around' ? [i + 1] : []));
+  if (around.length) throw new Error(`That book has words around a picture (page ${around.join(', ')}), which this version of RT Press can’t set. Update RT Press, or choose another layout for those pages in RT Story Tracker.`);
+  if (!given.length) throw new Error('That book has no pages.');
+  return given.map((section, i) => {
+    if (!isObject(section) || section.type !== 'page') damaged();
+    if (!PAGE_LAYOUTS.includes(section.layout)) throw new Error(NEWER);
+    const id = `st-${clean(section.id, 100)}`;
+    if (id === 'st-' || seen.has(id)) damaged();
+    seen.add(id);
+    return pageOf(section, i + 1, id, reader, warn);
+  });
+}
+
+// Returns { id, title, details, language, kind, sections, cover: { type, width, height, data } | null, layout, warnings }.
 function readRtBook(file, { year = new Date().getFullYear() } = {}) {
   const zip = openZip(file, '.rtbook file');
   const json = zip(['book.json']).get('book.json');
@@ -277,7 +329,7 @@ function readRtBook(file, { year = new Date().getFullYear() } = {}) {
     damaged();
   }
   if (!isObject(given)) damaged();
-  if (given.format !== undefined && given.format !== VERSION) throw new Error('That .rtbook file is from a newer version. Update RT Press to open it.');
+  if (given.format !== undefined && given.format !== VERSION && given.format !== BOOK_FORMAT) throw new Error(NEWER);
   if (typeof given.id !== 'string' && typeof given.id !== 'number') damaged();
   if (!Array.isArray(given.sections) || given.sections.length > MAX_SECTIONS) damaged();
   const warnings = [];
@@ -292,7 +344,11 @@ function readRtBook(file, { year = new Date().getFullYear() } = {}) {
     warn('The file’s layout choices are from a newer version of RT Story Tracker, so they were not used. The book itself is all here.');
     bundle = null;
   }
-  let sections = given.sections.map((section) => {
+  const kind = given.format === BOOK_FORMAT ? bundle?.kind : null;
+  if (given.format === BOOK_FORMAT && !BOOK_KINDS.includes(kind)) throw new Error(NEWER);
+  // A short book has no chapter headings and no Part pages.
+  const chapters = kind === 'short' ? given.sections.filter((s) => s?.type !== 'part').map((s) => ({ ...s, title: '', subtitle: '', role: undefined })) : given.sections;
+  let sections = kind === 'picture' ? pagesOf(given.sections, seen, reader, warn) : chapters.map((section) => {
     if (!isObject(section) || !['part', 'chapter'].includes(section.type)) damaged();
     const id = `st-${clean(section.id, 100)}`;
     if (id === 'st-' || seen.has(id)) damaged();
@@ -307,7 +363,7 @@ function readRtBook(file, { year = new Date().getFullYear() } = {}) {
     return { type: 'chapter', ...made };
   });
   if (bundle?.partPages === false) sections = sections.filter((s) => s.type !== 'part');
-  if (!sections.some((s) => s.type === 'chapter')) throw new Error('That book has no chapters.');
+  if (kind !== 'picture' && !sections.some((s) => s.type === 'chapter')) throw new Error('That book has no chapters.');
   const matter = bundle ? orderMatter(matterFrom(details, year), bundle, warn) : matterFrom(details, year);
 
   let cover = null;
@@ -323,6 +379,7 @@ function readRtBook(file, { year = new Date().getFullYear() } = {}) {
     title: line(given.title) || 'Untitled',
     details,
     language: line(given.language) || details.language || 'en',
+    kind: kind ?? null,
     sections: [...matter.front, ...sections, ...matter.back],
     cover,
     pictures: reader.pictures,

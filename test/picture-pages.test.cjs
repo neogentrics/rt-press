@@ -34,6 +34,7 @@ async function set(sections, options = {}) {
   fonts ??= prepare({ folder: path.join(scratch, 'fonts') });
   const dir = path.join(scratch, `run-${(runs += 1)}`);
   const images = Object.fromEntries(sections.filter((s) => s.image).map((s) => [s.id, { type: 'image/png', data: png.toString('base64') }]));
+  // A page is found by its own id here; a book from Story Tracker finds it by its picture's name.
   return typesetBook({ book: book(sections), theme, workDir: dir, output: path.join(dir, 'book.pdf'), fontPaths: [fonts], fontMap: TEST_FONTS, timestamp: 1794960000, images, bleed_in: 0.125, ...options });
 }
 

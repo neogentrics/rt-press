@@ -33,8 +33,21 @@ const FORMAT = 1;
 const SECTION_TYPES = ['part', 'chapter', 'matter', 'art', 'page'];
 const PAGE_LAYOUTS = ['picture-only', 'words-only', 'words-below', 'words-above', 'words-on-picture', 'spread'];
 const PANELS = ['none', 'light', 'dark'];
-// Whether a section is a page whose picture is kept beside the book under the section's id.
+// Whether a section is a page of its own with a picture on it.
 const holdsPicture = (section) => section.type === 'art' || (section.type === 'page' && Boolean(section.image));
+// A picture book (pages) or a short book (no chapter headings); a chapter book says neither.
+const BOOK_KINDS = ['picture', 'short'];
+
+// What makes a book a book: a chapter, or a picture book's page.
+const isText = (section) => section.type === 'chapter' || section.type === 'page';
+
+// A picture book's page as running text, for the ebook and the other exports: its picture, then its words.
+function flowed(section) {
+  if (section.type !== 'page') return section;
+  const { file, type, width, height, alt } = section.image ?? {};
+  const picture = file ? [{ type: 'picture', attrs: { file, type, width, height, ...(alt ? { alt } : {}) } }] : [];
+  return { type: 'chapter', id: section.id, title: '', label: section.title, document: { type: 'doc', content: [...picture, ...(section.document?.content ?? [])] } };
+}
 const ART_FITS = ['bleed', 'margins'];
 const ART_SIDES = ['right', 'left', 'next'];
 const ART_TYPES = ['image/png', 'image/jpeg'];
@@ -96,9 +109,12 @@ function paragraphsOf(block) {
   return [];
 }
 
-// The names of the pictures among a book's words, once each.
+// The names of the pictures among a book's words and on its picture-book pages, once each.
 function pictureKeys(book) {
-  return [...new Set((book?.sections ?? []).flatMap((section) => (section.document?.content ?? []).filter((b) => b.type === 'picture').map((b) => b.attrs.file)))];
+  return [...new Set((book?.sections ?? []).flatMap((section) => [
+    ...(section.type === 'page' && section.image?.file ? [section.image.file] : []),
+    ...(section.document?.content ?? []).filter((b) => b.type === 'picture').map((b) => b.attrs.file),
+  ]))];
 }
 
 function validateBlock(node, path, problems) {
@@ -157,6 +173,7 @@ function validateBook(book) {
   if (book.format !== FORMAT) problems.push({ path: 'format', message: `format ${book.format} isn't one this version reads (${FORMAT})` });
   if (typeof book.id !== 'string' || !book.id) problems.push({ path: 'id', message: 'a book needs an id' });
   if (typeof book.title !== 'string') problems.push({ path: 'title', message: 'a book needs a title' });
+  if (book.kind !== undefined && !BOOK_KINDS.includes(book.kind)) problems.push({ path: 'kind', message: 'a book is a picture book, a short book or neither' });
   if (!Array.isArray(book.sections)) {
     problems.push({ path: 'sections', message: 'sections is a list' });
     return problems;
@@ -191,4 +208,4 @@ function validateBook(book) {
   return problems;
 }
 
-module.exports = { ART_FITS, ART_SIDES, FORMAT, MARKS, MATTER_KINDS, PAGE_LAYOUTS, PLACEMENTS, SECTION_TYPES, countWords, createBook, emptyDocument, holdsPicture, paragraphsOf, pictureKeys, textOfNode, validateBook };
+module.exports = { ART_FITS, ART_SIDES, BOOK_KINDS, FORMAT, MARKS, MATTER_KINDS, PAGE_LAYOUTS, PANELS, PLACEMENTS, SECTION_TYPES, countWords, createBook, emptyDocument, flowed, holdsPicture, isText, paragraphsOf, pictureKeys, textOfNode, validateBook };

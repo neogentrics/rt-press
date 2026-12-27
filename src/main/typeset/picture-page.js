@@ -19,7 +19,7 @@ const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 // Returns the pages, each a `#page(...)[...]`. `words` is the page's text already set; `mark` and `markEnd` go on the first and
 // last page. `note` is told what had to be moved.
-function picturePages({ section, theme, bleed_in, file, words, mark, markEnd, str, note }) {
+function picturePages({ section, theme, bleed_in, edges, file, words, mark, markEnd, str, note }) {
   const { width_in: W, height_in: H } = theme.trim;
   const m = theme.margins;
   const b = bleed_in;
@@ -29,7 +29,10 @@ function picturePages({ section, theme, bleed_in, file, words, mark, markEnd, st
   const covering = () => `pb-cover(${str(file)}, ${section.image.width}, ${section.image.height}, ${focus.x}, ${focus.y})`;
   const whole = () => `image(${str(file)}, width: 100%, height: 100%, fit: "contain")`;
   const bled = section.fit === 'bleed';
-  const sheet = `background: place(top + left, box(width: ${inch(W + 2 * b)}, height: ${inch(H + 2 * b)}, ${file && bled ? covering() : '[]'}))`;
+  // Where only the outside bleeds, the bleed on the spine side is cut off afterwards: it is on the left of a right-hand page.
+  const outside = edges !== 'all';
+  const bledWidth = inch(W + (outside ? b : 2 * b));
+  const sheet = `background: context place(top + left, dx: ${outside ? `if calc.odd(here().page()) { ${inch(b)} } else { 0in }` : '0in'}, box(width: ${bledWidth}, height: ${inch(H + 2 * b)}, ${file && bled ? covering() : '[]'}))`;
   const page = (args, inside) => `#page(header: none, footer: none${args ? `, ${args}` : ''})[\n${inside}\n]`;
   const block = (width, extra = '') => `block(width: ${width}${extra}, {\n  set par(first-line-indent: 0pt, justify: false, spacing: 0.6em)\n  set text(hyphenate: false)\n  [${words}]\n})`;
   const tooMany = str(`The words on “${name}” don’t fit on the page. Use fewer words or smaller text.`);
@@ -49,7 +52,7 @@ function picturePages({ section, theme, bleed_in, file, words, mark, markEnd, st
       const below = section.layout === 'words-below';
       // To the edge, the picture runs off the three outer edges on its side; otherwise it is whole above or under the words.
       const picture = bled
-        ? `place(top + left, dx: -(near + ${inch(b)}), dy: ${below ? `-${inch(m.top_in + b)}` : `tall + ${GAP_PT}pt`}, box(width: ${inch(W + 2 * b)}, height: room.height - tall - ${GAP_PT}pt + ${inch((below ? m.top_in : m.bottom_in) + b)}, ${covering()}))`
+        ? `place(top + left, dx: -(near + ${outside ? `if calc.odd(here().page()) { 0in } else { ${inch(b)} }` : inch(b)}), dy: ${below ? `-${inch(m.top_in + b)}` : `tall + ${GAP_PT}pt`}, box(width: ${bledWidth}, height: room.height - tall - ${GAP_PT}pt + ${inch((below ? m.top_in : m.bottom_in) + b)}, ${covering()}))`
         : `place(top + left, dy: ${below ? '0pt' : `tall + ${GAP_PT}pt`}, box(width: room.width, height: room.height - tall - ${GAP_PT}pt, ${whole()}))`;
       return [page('', `${mark}\n${markEnd}\n#context layout(room => {
   let words = ${block('room.width')}

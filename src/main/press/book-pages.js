@@ -39,8 +39,8 @@ const fill = (text, { author, year }) => text.replace('{author}', author).replac
 const readOnlySource = (book) => book?.source?.type === 'story-tracker';
 // Whether a section's words can be changed here. A book from RT Story Tracker can be corrected if it can be sent back, except
 // the pages made from its details there.
-const editable = (book, section) => Boolean(section.own) || !readOnlySource(book) || Boolean(book.source.returnable && section.type !== 'art' && !String(section.id).startsWith('source-'));
-const isStory = (section) => section.type === 'chapter' || section.type === 'part';
+const editable = (book, section) => Boolean(section.own) || !readOnlySource(book) || Boolean(book.source.returnable && section.type !== 'art' && section.type !== 'page' && !String(section.id).startsWith('source-'));
+const isStory = (section) => section.type === 'chapter' || section.type === 'part' || section.type === 'page';
 
 // Matter is "front" while it stands before the story and "back" once it stands after the first chapter or part.
 function placed(sections) {
@@ -60,7 +60,7 @@ const rankOf = (section) => (section.type === 'matter' ? [...FRONT, ...BACK].ind
 // Where a new page of a kind goes.
 function insertIndex(sections, kind) {
   const first = sections.findIndex(isStory);
-  const storyEnd = sections.reduce((end, s, i) => (s.type === 'chapter' ? i + 1 : end), first < 0 ? sections.length : first);
+  const storyEnd = sections.reduce((end, s, i) => (s.type === 'chapter' || s.type === 'page' ? i + 1 : end), first < 0 ? sections.length : first);
   if (kind === 'chapter' || kind === 'art') return storyEnd;
   // A new part goes after the story as it stands; the author moves it up to where it begins.
   if (kind === 'part') return storyEnd;
