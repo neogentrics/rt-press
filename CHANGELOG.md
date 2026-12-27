@@ -8,6 +8,8 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.20.0] - 2026-12-26
+
 ### In short
 - **Picture books and short children's books from RT Story Tracker:** pages with pictures, words under, over or on them, spreads, and short books without chapter headings.
 
@@ -23,6 +25,14 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 ### Not yet
 - Words around a picture, and making picture pages inside Press.
 - No print site's previewer has seen these pages.
+
+## [2.19.1] - 2026-12-26
+
+### In short
+- **Full-page pictures made at the printer's size no longer fail the 300 dpi check** (KDP, IngramSpark and B&N Press, with bleed).
+
+### Fixed
+- A picture that fills a page was enlarged to cover the bleed on the spine side, which is then cut off. A picture of exactly the right size read 295 dpi and was refused, and a little more of it was lost on the spine side than on the outside.
 
 ## [2.19.0] - 2026-12-25
 

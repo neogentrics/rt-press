@@ -765,14 +765,18 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
       out.push(lines.join('\n'));
     } else if (section.type === 'art') {
       // A picture on a page of its own, with no heading, number or running head. To the edge of the page it fills the page and its
-      // bleed (the typesetter draws a background from the corner of the whole page); inside the margins it is shown whole.
+      // bleed (the typesetter draws a background from the corner of the whole page); inside the margins it is shown whole. Where
+      // only the outside bleeds, the bleed on the spine side (the left of a right-hand page) is cut off afterwards, so the picture
+      // covers what is left: at the full width a picture of the printer's own size would be enlarged, and read under 300 dpi.
       const file = art[section.id];
       if (!file) throw new Error(`The picture for “${section.title || section.id}” is missing.`);
       const lines = begin(section, section.title, 3, section.side);
       const whole = `#mark(${str(section.id)}, "art", ${str(section.title)}, false)\n#mark-end(${str(section.id)})`;
       if (section.fit === 'bleed') {
-        const [w, h] = [theme.trim.width_in + 2 * bleed_in, theme.trim.height_in + 2 * bleed_in];
-        lines.push(`#page(margin: 0pt, header: none, footer: none, background: place(top + left, image(${str(file)}, width: ${inch(w)}, height: ${inch(h)}, fit: "cover")))[\n${whole}\n]`);
+        const outside = edges !== 'all';
+        const [w, h] = [theme.trim.width_in + (outside ? 1 : 2) * bleed_in, theme.trim.height_in + 2 * bleed_in];
+        const dx = outside ? `if calc.odd(here().page()) { ${inch(bleed_in)} } else { 0in }` : '0in';
+        lines.push(`#page(margin: 0pt, header: none, footer: none, background: context place(top + left, dx: ${dx}, image(${str(file)}, width: ${inch(w)}, height: ${inch(h)}, fit: "cover")))[\n${whole}\n]`);
       } else {
         lines.push(`#page(header: none, footer: none)[\n${whole}\n#align(center + horizon, image(${str(file)}, width: 100%, height: 100%, fit: "contain"))\n]`);
       }
