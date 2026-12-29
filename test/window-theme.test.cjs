@@ -75,7 +75,7 @@ const WRONG = [
   ['a theme with a name that is not one', (f) => relist(f, (list) => { list.themes[0].id = 'Pa"per'; }), 'themes.json lists something that is not a theme'],
   ['a colour that is not one', (f) => relist(f, (list) => { list.themes[0].swatch.page = 'url(x)'; }), 'themes.json lists something that is not a theme'],
   ['a theme in no group of the list', (f) => relist(f, (list) => { list.themes[0].group = 'nowhere'; }), 'themes.json lists something that is not a theme'],
-  ['a listed theme with no colours', (f) => relist(f, (list) => { list.themes[3].id = 'unwritten'; }), 'unwritten is listed in themes.json and has no colours'],
+  ['a listed theme with no colours', (f) => relist(f, (list) => { list.themes[3].id = 'unwritten'; for (const f of list.families) for (const k of ['light', 'dark']) if (f[k] === 'unreadable') f[k] = 'unwritten'; }), 'unwritten is listed in themes.json and has no colours'],
 ];
 
 for (const [what, damage, reason] of WRONG) {

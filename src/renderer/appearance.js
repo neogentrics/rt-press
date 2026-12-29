@@ -206,7 +206,8 @@ export function createAppearance({ changed, customize }) {
         sections: info.hasFonts ? ['colours', 'looks', 'fonts'] : ['colours', 'looks'],
         onChange: save,
       }
-      : { themes: { themes: [{ id: 'system', aliases: [] }] }, looks: { looks: [{ id: 'solid' }] }, sections: [] };
+      // The picker draws nothing then, but still reads a list with a family in it.
+      : { themes: { themes: [{ id: 'system', aliases: [], family: 'system' }], families: [{ id: 'system', light: 'system', dark: 'system' }], groups: [] }, looks: { looks: [{ id: 'solid' }] }, sections: [] };
     return { options: { ...options, choice: choice(), more }, choice, draw };
   }
 

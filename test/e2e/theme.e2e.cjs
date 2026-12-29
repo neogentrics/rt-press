@@ -75,6 +75,8 @@ async function matrix(app, window, offered, { except = [], windows = [], hinted 
     if (except.includes(theme)) continue;
     // The themes added since the shared ten are asked for a margin, as the suite asks: 4.7 to 1 where 4.5 would pass.
     const margin = entry.group && entry.group !== offered.groups?.[0]?.id ? 0.2 : 0;
+    // Said as it goes: with every theme and look this takes a long while, and a run that stops should say how far it got.
+    console.log(`themes: measuring ${theme}; ${combinations} combinations done, ${short.length} short so far`);
     await command(window, `theme-${theme}`);
     for (const { id: look } of offered.looks) {
       if (offered.looks.length > 1) await command(window, `look-${look}`);
@@ -353,12 +355,13 @@ async function fixtureThemes(chapters) {
     await visible(window, '#theme-menu');
     // The suite's one picker (recon-theme v0.7.0): colours, look and, where the theme carries them, typefaces, each its own section.
     const row = (section) => window.locator(`#theme-menu [data-sec="${section}"] [role="radio"] .rt-name`);
-    assert.deepEqual(await row('colours').allTextContents(), ['Auto', 'Paper', 'Night', 'High Contrast', 'Unreadable']);
+    assert.deepEqual(await row('mode').allTextContents(), ['Light', 'Dark', 'Auto']);
+    assert.deepEqual(await row('colours').allTextContents(), ['Paper', 'High Contrast', 'Unreadable']);
     assert.deepEqual(await window.locator('#theme-menu [data-sec="colours"] .rt-group').allTextContents(), ['The shared ten', 'More light themes'], 'each group of themes has its heading');
-    assert.equal(await window.locator('#theme-menu [data-sec="colours"] .rt-chip').count(), 4, 'every theme shows its colours');
+    assert.equal(await window.locator('#theme-menu [data-sec="colours"] .rt-chip').count(), 3, 'every family shows its colours');
     assert.deepEqual(await row('looks').allTextContents(), ['Solid', 'Metallic', 'Glass']);
     assert.equal(await window.locator('#theme-menu [data-sec="fonts"]').count(), 0, 'the made-up themes carry no typefaces, so there is no section for them');
-    assert.equal(await window.getAttribute('#theme-menu [role="radio"][data-value="system"]', 'aria-checked'), 'true');
+    assert.equal(await window.getAttribute('#theme-menu [role="radio"][data-value="auto"]', 'aria-checked'), 'true');
     assert.deepEqual(await unnamed(window), []);
     await window.click('#theme-menu [role="radio"][data-value="dark"]');
     await rootIs(window, 'dark', 'solid');
@@ -379,7 +382,7 @@ async function fixtureThemes(chapters) {
     await window.click('#prefs-tab-appearance');
     const on = (value) => window.getAttribute(`#prefs-appearance [role="radio"][data-value="${value}"]`, 'aria-checked');
     assert.deepEqual([await on('dark'), await on('metallic'), await window.isChecked('#pref-colorsafe')], ['true', 'true', true]);
-    assert.deepEqual(await window.locator('#prefs-appearance [data-sec="colours"] [role="radio"] .rt-name').allTextContents(), ['Auto', 'Paper', 'Night', 'High Contrast', 'Unreadable']);
+    assert.deepEqual(await window.locator('#prefs-appearance [data-sec="colours"] [role="radio"] .rt-name').allTextContents(), ['Paper', 'High Contrast', 'Unreadable']);
     assert.deepEqual(await window.locator('#prefs-appearance [data-sec="colours"] .rt-group').allTextContents(), ['The shared ten', 'More light themes']);
     await window.click('#prefs-appearance [role="radio"][data-value="light"]');
     await window.click('#prefs-appearance [role="radio"][data-value="glass"]');
@@ -431,7 +434,8 @@ async function fixtureThemes(chapters) {
     await window.selectOption('#pref-language', 'es');
     await textIs(window, '#prefs-title', /^Preferencias$/);
     await window.click('#prefs-tab-appearance');
-    assert.deepEqual(await window.locator('#prefs-appearance [data-sec="colours"] [role="radio"] .rt-name').allTextContents(), ['Automático', 'Papel', 'Noche', 'Alto contraste', 'Unreadable']);
+    assert.deepEqual(await window.locator('#prefs-appearance [data-sec="colours"] [role="radio"] .rt-name').allTextContents(), ['Papel', 'Alto contraste', 'Unreadable']);
+    assert.deepEqual(await window.locator('#prefs-appearance [data-sec="mode"] [role="radio"] .rt-name').allTextContents(), ['Claro', 'Oscuro', 'Automático']);
     assert.deepEqual(await window.locator('#prefs-appearance [data-sec="colours"] .rt-group').allTextContents(), ['Los diez comunes', 'Más temas claros']);
     await window.click('#prefs-done');
     await window.click('#btn-theme');
@@ -439,7 +443,7 @@ async function fixtureThemes(chapters) {
     assert.deepEqual(await row('looks').allTextContents(), ['Sólido', 'Metálico', 'Cristal']);
     assert.deepEqual((await window.evaluate(() => window.rtPressUntranslated())).filter((t) => t !== 'Unreadable'), [], 'nothing was left in English');
     await window.keyboard.press('Escape');
-    await set(window, { language: 'en', theme: 'dark', surface: 'metallic', colorSafe: true });
+    await set(window, { language: 'en', theme: 'dark', mode: 'dark', surface: 'metallic', colorSafe: true });
     assert.deepEqual(errors, [], 'the window reported no errors');
   } finally {
     await app.close();
@@ -554,21 +558,24 @@ async function suiteThemes(chapters) {
     // The picker holds the whole list under its headings, and a theme chosen far down it stays in sight there.
     await window.click('#btn-theme');
     await visible(window, '#theme-menu');
-    assert.equal(await window.locator('#theme-menu [data-sec="colours"] [role="radio"]').count(), offered.themes.length + 1);
-    assert.deepEqual(await window.locator('#theme-menu [data-sec="colours"] .rt-group').allTextContents(), offered.groups.map((g) => g.label));
+    assert.equal(await window.locator('#theme-menu [data-sec="mode"] [role="radio"]').count(), 3);
+    assert.equal(await window.locator('#theme-menu [data-sec="colours"] [role="radio"]').count(), offered.families.length);
+    assert.deepEqual(await window.locator('#theme-menu [data-sec="colours"] .rt-group').allTextContents(), offered.groups.filter((g) => offered.families.some((f) => f.group === g.id)).map((g) => g.label));
     assert.deepEqual(await window.locator('#theme-menu [data-sec="looks"] [role="radio"]').count(), offered.lists.looks.looks.length);
     assert.equal(await window.locator('#theme-menu [data-sec="fonts"] [role="radio"]').count(), offered.lists.fonts.defaults.length + 1 + offered.lists.fonts.families.length, 'the app\'s three, the theme\'s own and the six that come with the theme');
-    const last = offered.themes.at(-1).id;
-    await window.click(`#theme-menu [role="radio"][data-value="${last}"]`);
+    // A family far down the list; the system is light here, so its light theme is what shows.
+    const family = offered.families.at(-1);
+    const last = family.light;
+    await window.click(`#theme-menu [data-sec="colours"] [role="radio"][data-value="${family.id}"]`);
     await rootIs(window, last, 'solid');
-    // One plain list: the pop-up is the only box that scrolls, with no scroll box inside it, and a choice made far down leaves the
+    // The pop-up's heading stays and its body is the one box that scrolls, and a choice made far down leaves the
     // pop-up where it was.
-    assert.deepEqual(await window.evaluate(() => [...document.querySelectorAll('#theme-menu *')].filter((e) => ['auto', 'scroll'].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => e.className || e.tagName)), [], 'no scroll box inside the pop-up');
+    assert.deepEqual(await window.evaluate(() => [...document.querySelectorAll('#theme-menu *')].filter((e) => ['auto', 'scroll'].includes(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 1).map((e) => e.className || e.tagName)), ['rt-themepop-body'], 'only the pop-up\'s body scrolls');
     assert.equal(await window.evaluate((id) => {
       const menu = document.querySelector('#theme-menu').getBoundingClientRect();
-      const button = document.querySelector(`#theme-menu [role="radio"][data-value="${id}"]`).getBoundingClientRect();
+      const button = document.querySelector(`#theme-menu [data-sec="colours"] [role="radio"][data-value="${id}"]`).getBoundingClientRect();
       return button.top >= menu.top - 1 && button.bottom <= menu.bottom + 1;
-    }, last), true, 'the chosen theme is in sight in the pop-up');
+    }, family.id), true, 'the chosen theme is in sight in the pop-up');
     await window.keyboard.press('Escape');
     await window.waitForSelector('#theme-menu', { state: 'hidden' });
     assert.deepEqual(await ticked(app), [`theme-${last}`]);
