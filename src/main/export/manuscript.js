@@ -1,6 +1,7 @@
 'use strict';
 // The book's words as other programs take them: a Word manuscript, Markdown, one web page, plain text, and a script for
 // whoever narrates the audiobook. None carries the print design: each says only what a piece of text is.
+const { flowed } = require('../../shared/book-model');
 const { zipSync, strToU8 } = require('fflate');
 const { toText } = require('../../shared/page-text');
 const { blocks, escape, CSS } = require('../epub/write');
@@ -33,7 +34,7 @@ const wordless = (block) => block.type === 'paragraph' && ['TitleRule', 'TitleFo
 const contentsOf = (section) => (section.document?.content ?? []).filter((b) => !wordless(b));
 const kindOf = (section) => (section.type === 'matter' ? section.kind : section.type);
 // The contents page is a list the other program makes for itself.
-const sectionsOf = (book) => book.sections.filter((s) => s.kind !== 'contents');
+const sectionsOf = (book) => book.sections.filter((s) => s.kind !== 'contents').map(flowed);
 
 const plainBlock = (block) => (block.content ?? []).map((n) => (n.type === 'hardBreak' ? '\n' : n.text)).join('');
 const PICTURE_WORD = { en: 'Picture', es: 'Imagen', fr: 'Image', de: 'Bild' };
@@ -112,7 +113,7 @@ function narrationFiles({ book, details = {}, sceneBreak = '* * *' }) {
   const say = (line) => line.replace('{t}', title).replace('{a}', details.author || '[author]');
   const pages = plain({ book, sceneBreak }, words).map(({ section, text }) => {
     const mark = section.type === 'matter' ? (section.placement === 'back' ? `${words.back} - ` : `${words.front} - `) : '';
-    return { name: `${mark}${section.title || section.kind || words.list}`, text };
+    return { name: `${mark}${section.title || section.label || section.kind || words.list}`, text };
   });
   const parts = [{ name: words.opening, text: say(words.open) }, ...pages, { name: words.closing, text: say(words.close) }];
   const width = Math.max(2, String(parts.length).length);

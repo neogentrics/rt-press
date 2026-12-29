@@ -81,6 +81,12 @@ function offered(css) {
   return { coloured: new Set(values('theme')), looks: orderLooks(values('surface')), colorSafe: values('colors').includes('safe') };
 }
 
+// A look may draw with a picture of the theme's own (foil.svg, from recon-theme v0.12.0). The sheets are put into the window as
+// text, where a file's name would be looked for beside the page, so the picture goes in with them: only an SVG that is in the
+// lock, and so checked against its hash. An SVG drawn as a CSS picture can run nothing and fetch nothing.
+const withPictures = (css, contents) => css.replace(/url\(\s*(["']?)([A-Za-z0-9_][A-Za-z0-9_.-]*\.svg)\1\s*\)/g,
+  (whole, quote, name) => (contents.has(name) ? `url("data:image/svg+xml;base64,${contents.get(name).toString('base64')}")` : whole));
+
 // Returns { state: 'absent' } when Press carries no themes yet, { state: 'refused', reason } when what it carries can't be
 // trusted, or { state: 'ready', source, tag, css, themes, groups, looks, colorSafe }. The themes on offer are those the list
 // (themes.json) names, in its order; each has to have its colours.
@@ -116,7 +122,7 @@ function readSharedTheme(folder = FOLDER) {
     // theme.css (the tokens and the themes) first, then fonts.css (from recon-theme v0.7.0), then the looks in name order so each can
     // build on the themes, then backdrop.css and picker.css (v0.7.0) that build on the looks, and buttons.css last of all (v0.5.0):
     // it is what gives buttons their colour, and has to come after the looks.
-    const ORDER = { 'theme.css': 0, 'backdrop.css': 3, 'picker.css': 3, 'settings.css': 3, 'shell.css': 3, 'buttons.css': 4 };
+    const ORDER = { 'theme.css': 0, 'backdrop.css': 3, 'shape.css': 3, 'picker.css': 3, 'settings.css': 3, 'shell.css': 3, 'buttons.css': 4 };
     const place = (n) => ORDER[path.basename(n)] ?? 2;
     const names = [...contents.keys()].filter((n) => n.endsWith('.css'));
     for (const name of names.filter(isFontSheet)) checkFontSheet(name, contents.get(name).toString('utf8'), files);
@@ -124,7 +130,7 @@ function readSharedTheme(folder = FOLDER) {
     if (index) checkIndexSheet(INDEX, contents.get(INDEX).toString('utf8'), files);
     const sheets = names.filter((n) => !isFontSheet(n) && !(index && n === INDEX)).sort((a, b) => place(a) - place(b) || a.localeCompare(b));
     if (!sheets.length) refuse('it holds no stylesheet');
-    const css = sheets.map((name) => { const text = contents.get(name).toString('utf8'); checkStylesheet(name, text); return `/* ${name} */\n${text}`; }).join('\n');
+    const css = sheets.map((name) => { const text = withPictures(contents.get(name).toString('utf8'), contents); checkStylesheet(name, text); return `/* ${name} */\n${text}`; }).join('\n');
     const { coloured, ...found } = offered(css);
     if (!contents.has(LIST)) refuse('it holds no list of themes');
     const list = readThemeList(contents.get(LIST).toString('utf8'));
@@ -134,7 +140,7 @@ function readSharedTheme(folder = FOLDER) {
     // What the shared picker is built from: the three lists as they are in the files, and whether the typefaces came with this copy.
     const asJson = (name) => (contents.has(name) ? JSON.parse(contents.get(name).toString('utf8')) : null);
     const lists = { themes: asJson(LIST), looks: asJson('looks.json'), fonts: asJson('fonts.json') };
-    return { state: 'ready', source: lock.source, tag: lock.tag, css, themes: list.themes, groups: list.groups, ...found, lists, hasFonts: contents.has('fonts.css') && Boolean(lists.fonts) };
+    return { state: 'ready', source: lock.source, tag: lock.tag, css, themes: list.themes, groups: list.groups, ...(list.families ? { families: list.families } : {}), ...found, lists, hasFonts: contents.has('fonts.css') && Boolean(lists.fonts) };
   } catch (error) {
     return { state: 'refused', reason: error instanceof Refused ? error.message : `it can’t be read (${error.code ?? error.message})` };
   }

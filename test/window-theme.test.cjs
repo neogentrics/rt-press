@@ -71,11 +71,11 @@ const WRONG = [
   ['a call to the internet', (f) => { fs.appendFileSync(path.join(f, 'looks.css'), 'a { background: url("https://example.invalid/x.png"); }'); writeLock(f, { source: 'x', tag: 't' }); }, 'looks.css reaches for something outside itself'],
   ['no list of themes', (f) => { fs.rmSync(path.join(f, 'themes.json')); writeLock(f, { source: 'x', tag: 't' }); }, 'it holds no list of themes'],
   ['a list that is not JSON', (f) => { fs.writeFileSync(path.join(f, 'themes.json'), '{'); writeLock(f, { source: 'x', tag: 't' }); }, 'themes.json can’t be read'],
-  ['a list of a later shape', (f) => relist(f, (list) => { list.version = 2; }), 'themes.json is a version RT Press doesn’t read'],
+  ['a list of a later shape', (f) => relist(f, (list) => { list.version = 3; }), 'themes.json is a version RT Press doesn’t read'],
   ['a theme with a name that is not one', (f) => relist(f, (list) => { list.themes[0].id = 'Pa"per'; }), 'themes.json lists something that is not a theme'],
   ['a colour that is not one', (f) => relist(f, (list) => { list.themes[0].swatch.page = 'url(x)'; }), 'themes.json lists something that is not a theme'],
   ['a theme in no group of the list', (f) => relist(f, (list) => { list.themes[0].group = 'nowhere'; }), 'themes.json lists something that is not a theme'],
-  ['a listed theme with no colours', (f) => relist(f, (list) => { list.themes[3].id = 'unwritten'; }), 'unwritten is listed in themes.json and has no colours'],
+  ['a listed theme with no colours', (f) => relist(f, (list) => { list.themes[3].id = 'unwritten'; for (const f of list.families) for (const k of ['light', 'dark']) if (f[k] === 'unreadable') f[k] = 'unwritten'; }), 'unwritten is listed in themes.json and has no colours'],
 ];
 
 for (const [what, damage, reason] of WRONG) {
@@ -176,9 +176,18 @@ test('Press carries every theme the suite\'s list names, all nine looks and the 
   assert.ok(read.themes.length >= 26);
   assert.deepEqual(read.looks.map((l) => l.id), ['solid', 'metallic', 'glass', 'crystal', 'neon', 'matte', 'retro', 'holographic', 'carbon']);
   assert.equal(read.colorSafe, true);
-  // Every theme name RT Press 1.0 could have saved still means the same theme, so no saved settings need moving.
-  for (const saved of ['light', 'sepia', 'mist', 'dark', 'forest', 'dusk', 'blue', 'red', 'yellow', 'contrast']) assert.equal(resolveTheme(saved, read.themes), saved);
-  assert.deepEqual(read.themes.filter((t) => t.flat).map((t) => t.id), ['contrast']);
+  // Every theme name RT Press 1.0 could have saved still means a theme: its own, or the one the suite folded it into.
+  for (const saved of ['light', 'sepia', 'mist', 'dark', 'forest', 'dusk', 'blue', 'red', 'yellow', 'contrast']) assert.ok(resolveTheme(saved, read.themes), saved);
+  assert.equal(resolveTheme('dusk', read.themes), 'plum');
+  // Each colour family has a light and a dark theme, and Light, Dark or Auto picks between them.
+  const { families, themes } = read;
+  assert.equal(families.length, 14);
+  for (const family of families) {
+    assert.equal(effectiveTheme(family.light, themes, true, { mode: 'auto', families }), family.dark, family.id);
+    assert.equal(effectiveTheme(family.dark, themes, true, { mode: 'light', families }), family.light, family.id);
+    assert.equal(effectiveTheme(family.dark, themes, false, { families }), family.dark, 'a choice saved without a mode keeps its theme');
+  }
+  assert.deepEqual(read.themes.filter((t) => t.flat).map((t) => t.id), ['contrast-light', 'contrast']);
 });
 
 test('the made-up themes define every one of the suite\'s tokens', () => {
@@ -247,7 +256,7 @@ test('the View menu offers themes only when there are some: the suite’s first 
   view.find((i) => i.label === 'Colour-Safe Colours').click();
   view.find((i) => i.label === 'Look').submenu[1].click();
   choices.at(-1).click();
-  assert.deepEqual(chosen, [{ colorSafe: true }, { surface: 'metallic' }, { theme: 'unreadable' }]);
+  assert.deepEqual([chosen.slice(0, 2), Object.keys(chosen[2]), chosen[2].theme], [[{ colorSafe: true }, { surface: 'metallic' }], ['theme', 'mode'], 'unreadable']);
 });
 
 test('the window\'s stylesheet takes every colour from the suite\'s tokens', () => {

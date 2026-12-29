@@ -14,6 +14,7 @@
 //  - a frame, if the theme has one (lines, or the author's drawing), is drawn behind every page, mirrored on left and right
 //  - a running head stands only on a page that carries on: never on a section's first page or on a blank one
 const { validateBook } = require('../../shared/book-model');
+const { PICTURE_HELPERS, picturePages } = require('./picture-page');
 const { chapterLabel } = require('../../shared/languages');
 const { validateTheme, withDefaults } = require('../../shared/theme');
 const { frameShapes, framed, partFrameOf, sameFrame } = require('../../shared/page-frame');
@@ -332,7 +333,7 @@ function splitContent(content, cuts) {
 //                   { type: 'whole-word', section, block, word }       never breaks that word where it stands in that block
 //   art           { section id or 'pic-<name>': file name }: where each picture is, beside the document
 //   targetPages   pin the page count (a printed spine is sized for it); the book is padded with blank pages to reach it
-function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, bleed_in = 0, trace = false, steers = [], art = {} }) {
+function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, bleed_in = 0, edges = 'outside', trace = false, steers = [], art = {} }) {
   const bookProblems = validateBook(book);
   if (bookProblems.length) throw new Error(`The book is not valid: ${bookProblems.map((p) => `${p.path} ${p.message}`).join('; ')}`);
   const theme = withDefaults(given);
@@ -408,6 +409,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     .replace(/\bPITCH\b/g, pt(bodyPitch));
   out.push(`#set document(title: ${str(book.title)})`);
   out.push(preamble);
+  if (book.sections.some((section) => section.type === 'page')) out.push(PICTURE_HELPERS);
   out.push(`#set page(width: ${inch(theme.trim.width_in)}, height: ${inch(theme.trim.height_in)}, margin: (inside: ${inch(theme.margins.inside_in)}, outside: ${inch(theme.margins.outside_in)}, top: ${inch(theme.margins.top_in)}, bottom: ${inch(theme.margins.bottom_in)}), binding: left,${bleed_in > 0 ? ` bleed: ${inch(bleed_in)},` : ''}${header ? ` header-ascent: ${pt(HEAD_GAP_PT)},` : ''}${header}${frameBackground(theme, bleed_in)}
   footer: ${footer})`);
   out.push(`#set text(font: ${fonts.body}, size: ${pt(theme.body.size_pt)}, lang: ${str(book.language || 'en')}, hyphenate: ${theme.body.hyphenate}, top-edge: ${pt(LINE_TOP_EM * theme.body.size_pt)}, bottom-edge: ${pt(-(bodyPitch - LINE_TOP_EM * theme.body.size_pt))})`);
@@ -526,6 +528,7 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
     let didDrop = false;
     section.document.content.forEach((block, index) => blockIds.set(block, index));
     for (const block of section.document.content) {
+      if (section.type === 'page') first = true;
       if (block.type === 'picture') {
         const made = picture(block);
         if (made) lines.push(made);
@@ -762,25 +765,43 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
       out.push(lines.join('\n'));
     } else if (section.type === 'art') {
       // A picture on a page of its own, with no heading, number or running head. To the edge of the page it fills the page and its
-      // bleed (the typesetter draws a background from the corner of the whole page); inside the margins it is shown whole.
+      // bleed (the typesetter draws a background from the corner of the whole page); inside the margins it is shown whole. Where
+      // only the outside bleeds, the bleed on the spine side (the left of a right-hand page) is cut off afterwards, so the picture
+      // covers what is left: at the full width a picture of the printer's own size would be enlarged, and read under 300 dpi.
       const file = art[section.id];
       if (!file) throw new Error(`The picture for “${section.title || section.id}” is missing.`);
       const lines = begin(section, section.title, 3, section.side);
       const whole = `#mark(${str(section.id)}, "art", ${str(section.title)}, false)\n#mark-end(${str(section.id)})`;
       if (section.fit === 'bleed') {
-        const [w, h] = [theme.trim.width_in + 2 * bleed_in, theme.trim.height_in + 2 * bleed_in];
-        lines.push(`#page(margin: 0pt, header: none, footer: none, background: place(top + left, image(${str(file)}, width: ${inch(w)}, height: ${inch(h)}, fit: "cover")))[\n${whole}\n]`);
+        const outside = edges !== 'all';
+        const [w, h] = [theme.trim.width_in + (outside ? 1 : 2) * bleed_in, theme.trim.height_in + 2 * bleed_in];
+        const dx = outside ? `if calc.odd(here().page()) { ${inch(bleed_in)} } else { 0in }` : '0in';
+        lines.push(`#page(margin: 0pt, header: none, footer: none, background: context place(top + left, dx: ${dx}, image(${str(file)}, width: ${inch(w)}, height: ${inch(h)}, fit: "cover")))[\n${whole}\n]`);
       } else {
         lines.push(`#page(header: none, footer: none)[\n${whole}\n#align(center + horizon, image(${str(file)}, width: 100%, height: 100%, fit: "contain"))\n]`);
       }
       out.push(lines.join('\n'));
+    } else if (section.type === 'page') {
+      // A picture book's page stands where the writer put it: no heading, number or running head, and never moved to a
+      // right-hand page. A picture across two pages starts on a left-hand one.
+      const file = section.image ? art[`pic-${section.image.file}`] ?? art[section.id] : null;
+      if (section.image && !file) throw new Error(`The picture for “${section.title || section.id}” is missing.`);
+      const spread = section.layout === 'spread';
+      const opening = spread && !started ? ['#pagebreak(to: "even")'] : [];
+      const lines = [...opening, ...begin(section, section.title, 3, spread ? 'left' : 'next')];
+      lines.push(...picturePages({
+        section, theme, bleed_in, edges, file, str, words: section.layout === 'picture-only' ? '' : body(section, { dropCap: false }),
+        mark: `#mark(${str(section.id)}, "page", ${str(section.title)}, false)`, markEnd: markEnd(section), note: (message) => notes.push(message),
+      }));
+      out.push(lines.join('\n'));
     } else if (section.type === 'chapter' || AS_CHAPTERS.has(section.kind)) {
       listedTitle(section.title);
-      const number = section.type === 'chapter' ? (chapterNumber += 1) : 0;
+      // A short book's chapters have no heading, number or drop cap.
+      const number = section.type === 'chapter' && book.kind !== 'short' ? (chapterNumber += 1) : 0;
       const lines = begin(section, section.title, section.type === 'chapter' ? 2 : 3);
       lines.push(marker(section, section.title));
       if (section.title) lines.push(heading(section.type === 'chapter' ? 2 : 1, section.title, true, number ? chapterLabel(theme.chapterLabel.format, number, book.language) || chapterLabel('chapter-number', number, book.language) : ''));
-      lines.push(chapterHeading(section, number), body(section, { dropCap: true }), markEnd(section));
+      lines.push(chapterHeading(section, number), body(section, { dropCap: book.kind !== 'short' }), markEnd(section));
       out.push(lines.join('\n'));
     } else {
       listedTitle(section.title);
@@ -802,8 +823,9 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   // marks go inside it: anything after such a page opens another one, which would be counted as the book's last page of words.
   const counts = ['#context [#metadata(here().page()) <content-end>]', '#context [#metadata(counter(page).final().first()) <total-pages>]'];
   const last = book.sections.at(-1);
-  const pageAt = out.at(-1)?.indexOf('#page(') ?? -1;
-  const ownPage = Boolean(last) && pageAt >= 0 && (last.type === 'art' || last.type === 'part' || (last.type === 'matter' && last.folio === false && !AS_CHAPTERS.has(last.kind)));
+  // A picture across two pages is two: the marks go on the second.
+  const pageAt = (last?.type === 'page' ? out.at(-1)?.lastIndexOf('#page(') : out.at(-1)?.indexOf('#page(')) ?? -1;
+  const ownPage = Boolean(last) && pageAt >= 0 && (last.type === 'art' || last.type === 'page' || last.type === 'part' || (last.type === 'matter' && last.folio === false && !AS_CHAPTERS.has(last.kind)));
   if (ownPage) {
     const text = out.pop();
     // At the head of a page that is filled to the bottom, so the marks can't be what runs over; at the end of one that is words.

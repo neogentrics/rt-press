@@ -1,4 +1,5 @@
 'use strict';
+const { isText } = require('../shared/book-model');
 const { app, BrowserWindow, clipboard, dialog, ipcMain, nativeTheme, safeStorage, shell, nativeImage } = require('electron');
 const { spawn } = require('node:child_process');
 const os = require('node:os');
@@ -75,7 +76,7 @@ function applySystemColours() {
 
 // The window's themes and looks: what the suite's shared file offers (if this build carries it), and what is chosen.
 function appearance() {
-  const { theme, surface, crystal, font, colorSafe, brand } = appSettings.values;
+  const { theme, mode, surface, crystal, font, colorSafe, brand } = appSettings.values;
   const ready = sharedTheme.state === 'ready';
   return {
     state: sharedTheme.state,
@@ -83,12 +84,13 @@ function appearance() {
     tag: sharedTheme.tag ?? null,
     themes: ready ? sharedTheme.themes : SYSTEM_THEMES,
     groups: ready ? sharedTheme.groups : [],
+    families: ready ? sharedTheme.families ?? [] : [],
     looks: ready ? sharedTheme.looks : [],
     colorSafe: ready ? sharedTheme.colorSafe : false,
     // What the shared picker is drawn from: the three lists as the theme gives them, and whether its typefaces came with this copy.
     lists: ready ? sharedTheme.lists : null,
     hasFonts: ready ? sharedTheme.hasFonts : false,
-    settings: { theme, surface, crystal, font, colorSafe, brand },
+    settings: { theme, mode, surface, crystal, font, colorSafe, brand },
   };
 }
 
@@ -391,7 +393,7 @@ function listRecents(everyBook = false) {
   const ids = new Set([...library.ids(), current]);
   const all = [...ids].sort((a, b) => (times[b] ?? 0) - (times[a] ?? 0)).flatMap((id) => {
     const held = id === current ? { book: session.book, details: session.details } : library.read(id);
-    if (!held?.book?.sections?.some((s) => s.type === 'chapter')) return [];
+    if (!held?.book?.sections?.some(isText)) return [];
     return [{ id, title: String(held.details?.title || held.book.title || ''), author: String(held.details?.author ?? ''), listed: library.isRecent(id, times, hidden) }];
   });
   const shown = all.filter((book) => book.listed).map(({ listed, ...book }) => book);
@@ -440,7 +442,7 @@ async function switchTo(id) {
 async function goToProjectFor(book) {
   const same = [current, ...library.ids().filter((id) => id !== current)].find((id) => {
     const held = id === current ? session.book : library.read(id)?.book;
-    return held?.sections?.some((s) => s.type === 'chapter') && sameBook(held, book);
+    return held?.sections?.some(isText) && sameBook(held, book);
   });
   if (same) return switchTo(same);
   if ((atStart || keepOthers) && session.book) return switchTo(library.fresh());

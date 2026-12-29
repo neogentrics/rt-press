@@ -511,8 +511,10 @@ function showBook() {
     return li;
   }));
   const r = state.report;
+  const pageCount = state.chapters.length ? 0 : state.contents.filter((c) => c.type === 'page').length;
   set('import-summary', state.hasBook
-    ? (r ? `${state.chapters.length} chapters, ${numbers(state.words)} words (from “${r.folder}”).` : `${state.chapters.length} chapters, ${numbers(state.words)} words.`)
+    ? pageCount ? (r ? `${pageCount} pages, ${numbers(state.words)} words (from “${r.folder}”).` : `${pageCount} pages, ${numbers(state.words)} words.`)
+    : (r ? `${state.chapters.length} chapters, ${numbers(state.words)} words (from “${r.folder}”).` : `${state.chapters.length} chapters, ${numbers(state.words)} words.`)
     : 'Choose a folder of Word (.docx) chapters, one file for each chapter, or open a whole book: an .rtbook, Word, Markdown or EPUB file.');
   const notes = [];
   if (r?.warningCount) notes.push(...r.warnings);

@@ -20,7 +20,7 @@ const DESIGN = {
   body_font: ['EB Garamond', fontName, 'the body font is the name of a font'],
   title_font: ['EB Garamond', fontName, 'the title font is the name of a font'],
   subtitle_font: ['EB Garamond', fontName, 'the subtitle font is the name of a font'],
-  body_pt: [12, number(8, 18), 'body text is 8 to 18 points'],
+  body_pt: [12, number(8, 48), 'body text is 8 to 48 points'],
   line_height: [1.4, number(1, 2.2), 'line spacing is 1 to 2.2 times the size'],
   title_scale: [1.7, number(1, 3), 'a title is 1 to 3 times the body size'],
   title_caps: [true, onOff, 'titles in capitals is on or off'],

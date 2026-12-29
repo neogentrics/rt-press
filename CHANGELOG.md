@@ -8,6 +8,32 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.20.0] - 2026-12-26
+
+### In short
+- **Picture books and short children's books from RT Story Tracker:** pages with pictures, words under, over or on them, spreads, and short books without chapter headings.
+
+### Changed
+- The suite's themes are now colour families, each with a light and a dark theme, and Light, Dark or Auto is its own choice. A theme that was folded into another moves to it, and Press says so once. About and Help share the suite's window size.
+
+### Added
+- Press opens `.rtbook` format 2: a picture book, page by page, and a short book. Older versions refuse these files and say to update.
+- Six page layouts: picture only, words only, words under the picture, words above it, words on it, and one picture across two pages.
+- The ebook and the other exports take each page's picture and words.
+- Body text can be up to 48 points.
+
+### Not yet
+- Words around a picture, and making picture pages inside Press.
+- No print site's previewer has seen these pages.
+
+## [2.19.1] - 2026-12-26
+
+### In short
+- **Full-page pictures made at the printer's size no longer fail the 300 dpi check** (KDP, IngramSpark and B&N Press, with bleed).
+
+### Fixed
+- A picture that fills a page was enlarged to cover the bleed on the spine side, which is then cut off. A picture of exactly the right size read 295 dpi and was refused, and a little more of it was lost on the spine side than on the outside.
+
 ## [2.19.0] - 2026-12-25
 
 ### In short
