@@ -4,7 +4,7 @@
 // from RT Story Tracker is read-only here, apart from where the author's own pages go. Nothing here touches the disk, and each
 // change gives a new book.
 const crypto = require('node:crypto');
-const { ART_FITS, ART_SIDES, MATTER_KINDS, countWords, textOfNode, validateBook } = require('../../shared/book-model');
+const { ART_FITS, ART_SIDES, MATTER_KINDS, PAGE_LAYOUTS, PANELS, countWords, textOfNode, validateBook } = require('../../shared/book-model');
 const { bookLanguage } = require('../../shared/languages');
 const { fromText, toText, restored } = require('../../shared/page-text');
 
@@ -14,7 +14,7 @@ const FRONT = ['title-page', 'copyright', 'dedication', 'acknowledgements', 'con
 const BACK = ['epilogue', 'appendix', 'preview', 'also-by', 'stay-connected', 'other'];
 // What can be added, in that order. A part divides the story; a chapter can be added to a book that is corrected here.
 // A picture page can go anywhere; it is added after the story and moved. It is made with a picture, so `addPage` doesn't make it.
-const ADDABLE = [...FRONT, 'part', 'chapter', 'art', ...BACK];
+const ADDABLE = [...FRONT, 'part', 'chapter', 'art', 'page', ...BACK];
 // Pages Press fills in itself, of which there is one each.
 const GENERATED = new Set(['title-page', 'contents']);
 // Pages that usually carry no page number.
@@ -33,6 +33,9 @@ const COPYRIGHT = {
   fr: ['Copyright © {year} {author}', 'Tous droits réservés. Aucune partie de ce livre ne peut être reproduite sous quelque forme que ce soit sans l’autorisation écrite de l’auteur, hormis de courtes citations dans une critique.', 'Ceci est une œuvre de fiction. Les noms, les personnages, les lieux et les événements sont imaginés ou utilisés de façon fictive.'],
   de: ['Copyright © {year} {author}', 'Alle Rechte vorbehalten. Ohne schriftliche Genehmigung darf kein Teil dieses Buches in irgendeiner Form vervielfältigt werden, ausgenommen kurze Zitate in einer Besprechung.', 'Dies ist ein Werk der Fiktion. Namen, Figuren, Orte und Ereignisse sind erfunden oder fiktiv verwendet.'],
 };
+
+// What a picture book's page made here is called in the list, until the writer names it. It isn't printed.
+const PAGE_WORD = { en: 'Page', es: 'Página', fr: 'Page', de: 'Seite' };
 
 const fill = (text, { author, year }) => text.replace('{author}', author).replace('{year}', String(year)).replace(/\s+$/u, '');
 
@@ -61,7 +64,7 @@ const rankOf = (section) => (section.type === 'matter' ? [...FRONT, ...BACK].ind
 function insertIndex(sections, kind) {
   const first = sections.findIndex(isStory);
   const storyEnd = sections.reduce((end, s, i) => (s.type === 'chapter' || s.type === 'page' ? i + 1 : end), first < 0 ? sections.length : first);
-  if (kind === 'chapter' || kind === 'art') return storyEnd;
+  if (kind === 'chapter' || kind === 'art' || kind === 'page') return storyEnd;
   // A new part goes after the story as it stands; the author moves it up to where it begins.
   if (kind === 'part') return storyEnd;
   const rank = [...FRONT, ...BACK].indexOf(kind);
@@ -95,7 +98,10 @@ function addPage(book, kind, { details = {}, year = new Date().getFullYear(), la
   const words = { author: String(details.author ?? '').trim(), year };
   const made = id ?? (GENERATED.has(kind) ? kind : `page-${crypto.randomUUID()}`);
   let section;
-  if (kind === 'part') {
+  if (kind === 'page') {
+    // It starts as words only; the writer then chooses the layout and, for most, a picture.
+    section = { type: 'page', id: made, title: `${PAGE_WORD[code]} ${book.sections.filter((s) => s.type === 'page').length + 1}`, own: true, layout: 'words-only', document: { type: 'doc', content: [] } };
+  } else if (kind === 'part') {
     section = { type: 'part', id: made, title: `${HEADINGS[code].part} ${book.sections.filter((s) => s.type === 'part').length + 1}`, own: true };
   } else if (kind === 'chapter') {
     section = { type: 'chapter', id: made, title: '', own: true, document: { type: 'doc', content: [] } };
@@ -141,11 +147,12 @@ function readPage(book, id) {
     editable: editable(book, section),
     generated: Boolean(section.generated),
     ...(section.type === 'art' ? { picture: { name: section.image.name, width: section.image.width, height: section.image.height }, fit: section.fit, side: section.side } : {}),
+    ...(section.type === 'page' ? { layout: section.layout, fit: section.fit ?? 'margins', box: section.box ?? null, picture: section.image ? { name: section.image.name ?? '', width: section.image.width, height: section.image.height } : null } : {}),
   };
 }
 
 // Saves what the editor holds. A part of the page that wasn't changed is left exactly as it was.
-function editPage(book, id, { title, subtitle, text, folio, fit, side, image }) {
+function editPage(book, id, { title, subtitle, text, folio, fit, side, image, layout, box }) {
   const index = find(book, id);
   const section = { ...book.sections[index] };
   if (!editable(book, section)) throw new Error('This book came from RT Story Tracker, so its words are changed there.');
@@ -170,6 +177,22 @@ function editPage(book, id, { title, subtitle, text, folio, fit, side, image }) 
       section.side = side;
     }
     if (image !== undefined) section.image = image;
+  }
+  if (section.type === 'page') {
+    if (image !== undefined) section.image = image;
+    if (layout !== undefined) {
+      if (!PAGE_LAYOUTS.includes(layout)) throw new Error('That is not a way a page can be laid out.');
+      section.layout = layout;
+    }
+    if (section.layout !== 'words-only') {
+      if (!section.image) throw new Error('Choose a picture for this layout first.');
+      section.fit = fit ?? section.fit ?? 'margins';
+      if (!ART_FITS.includes(section.fit)) throw new Error('A picture goes to the edge of the page or inside the margins.');
+    }
+    if (box !== undefined) {
+      const share = (n) => Math.min(1, Math.max(0, Number(n) || 0));
+      section.box = { x: share(box.x), y: share(box.y), width: Math.max(0.05, share(box.width)), panel: PANELS.includes(box.panel) ? box.panel : 'none' };
+    }
   }
   const sections = [...book.sections];
   sections[index] = section;

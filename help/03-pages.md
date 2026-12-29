@@ -57,5 +57,7 @@ RT Story Tracker can send a **picture book** or a **short book** to Press. Open 
 
 With **words around**, the picture stands at the top on the side you chose, the words run beside it, then across the page under it.
 
-Picture pages with words can't be made inside Press. No print site's previewer has seen these pages yet: look at the previewer, and order a proof.
+### Making one in Press
+
+**File, Start a New Picture Book** (also on the first screen) makes a square book with large text and bleed, with one page to start from. Under **Pages and their order**, add a **Picture book page** for each page. Edit a page to choose its layout, its picture and its words; the choices a layout asks for appear under it. No print site's previewer has seen these pages yet: look at the previewer, and order a proof.
 

@@ -41,7 +41,7 @@ contextBridge.exposeInMainWorld('rtPress', {
   closeBook: () => call('press:close-book'),
   openRecent: (id) => call('press:open-recent', id),
   clearRecent: (id) => call('press:clear-recent', id),
-  newBook: () => call('press:new-book'),
+  newBook: (kind) => call('press:new-book', kind),
   storyTrackerHere: () => call('press:story-tracker-here'),
   filesInfo: () => call('press:files-info'),
   backupNow: () => call('press:backup-now'),

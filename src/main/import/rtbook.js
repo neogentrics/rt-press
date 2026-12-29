@@ -302,10 +302,8 @@ function pageOf(section, number, id, reader, warn) {
   return made;
 }
 
-// The pages of a picture book. A layout this version can't set refuses the book and says which pages.
+// The pages of a picture book. A layout this version can't set refuses the book.
 function pagesOf(given, seen, reader, warn) {
-  const around = given.flatMap((section, i) => (section?.layout === 'words-around' ? [i + 1] : []));
-  if (around.length) throw new Error(`That book has words around a picture (page ${around.join(', ')}), which this version of RT Press can’t set. Update RT Press, or choose another layout for those pages in RT Story Tracker.`);
   if (!given.length) throw new Error('That book has no pages.');
   return given.map((section, i) => {
     if (!isObject(section) || section.type !== 'page') damaged();

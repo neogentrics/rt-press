@@ -513,7 +513,8 @@ function showBook() {
   const r = state.report;
   const pageCount = state.chapters.length ? 0 : state.contents.filter((c) => c.type === 'page').length;
   set('import-summary', state.hasBook
-    ? pageCount ? (r ? `${pageCount} pages, ${numbers(state.words)} words (from “${r.folder}”).` : `${pageCount} pages, ${numbers(state.words)} words.`)
+    ? pageCount === 1 ? `1 page, ${numbers(state.words)} words.`
+    : pageCount ? (r ? `${pageCount} pages, ${numbers(state.words)} words (from “${r.folder}”).` : `${pageCount} pages, ${numbers(state.words)} words.`)
     : (r ? `${state.chapters.length} chapters, ${numbers(state.words)} words (from “${r.folder}”).` : `${state.chapters.length} chapters, ${numbers(state.words)} words.`)
     : 'Choose a folder of Word (.docx) chapters, one file for each chapter, or open a whole book: an .rtbook, Word, Markdown or EPUB file.');
   const notes = [];
@@ -1108,6 +1109,7 @@ const COMMANDS = {
   'import-chapters': importChapters,
   'open-book': openBook,
   'new-book': () => switchBook(() => window.rtPress.newBook()),
+  'new-picture-book': () => switchBook(() => window.rtPress.newBook('picture')),
   'close-book': closeBook,
   'clear-recent': () => clearRecent(),
   'import-story-tracker': () => openStoryTracker(run),
@@ -1192,6 +1194,7 @@ function wire() {
   $('open-empty').addEventListener('click', () => run('open-book'));
   $('start-open').addEventListener('click', () => run('open-book'));
   $('start-new').addEventListener('click', () => run('new-book'));
+  $('start-picture').addEventListener('click', () => run('new-picture-book'));
   $('start-import').addEventListener('click', () => run('import-chapters'));
   $('start-tracker').addEventListener('click', () => run('import-story-tracker'));
   $('send-back').addEventListener('click', () => run('send-back'));
