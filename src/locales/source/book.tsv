@@ -134,6 +134,33 @@ Help	Ayuda	Aide	Hilfe
 {0} pages, {1} words.	{0} páginas, {1} palabras.	{0} pages, {1} mots.	{0} Seiten, {1} Wörter.
 That book has no pages.	Ese libro no tiene páginas.	Ce livre n’a aucune page.	Dieses Buch hat keine Seiten.
 The picture for page {0} could not be read.	No se pudo leer la imagen de la página {0}.	L’image de la page {0} n’a pas pu être lue.	Das Bild für Seite {0} konnte nicht gelesen werden.
-That book has words around a picture (page {0}), which this version of RT Press can’t set. Update RT Press, or choose another layout for those pages in RT Story Tracker.	Ese libro tiene texto alrededor de una imagen (página {0}), y esta versión de RT Press no puede componerlo. Actualiza RT Press o elige otra disposición para esas páginas en RT Story Tracker.	Ce livre a du texte autour d’une image (page {0}), ce que cette version de RT Press ne sait pas mettre en page. Mettez RT Press à jour ou choisissez une autre disposition pour ces pages dans RT Story Tracker.	Dieses Buch hat Text, der um ein Bild fließt (Seite {0}); diese Version von RT Press kann das nicht setzen. Aktualisieren Sie RT Press oder wählen Sie für diese Seiten in RT Story Tracker eine andere Anordnung.
 The words on “{0}” don’t fit on the page. Use fewer words or smaller text.	El texto de «{0}» no cabe en la página. Usa menos palabras o una letra más pequeña.	Le texte de « {0} » ne tient pas sur la page. Mettez moins de mots ou un texte plus petit.	Der Text auf „{0}“ passt nicht auf die Seite. Verwenden Sie weniger Wörter oder eine kleinere Schrift.
 The words on “{0}” were moved in from the edge or the fold.	El texto de «{0}» se ha apartado del borde o del pliegue.	Le texte de « {0} » a été éloigné du bord ou du pli.	Der Text auf „{0}“ wurde vom Rand oder vom Falz nach innen gerückt.
+Start a New Picture Book	Empezar un álbum ilustrado	Commencer un nouvel album	Neues Bilderbuch beginnen
+Start a new picture book	Empezar un álbum ilustrado nuevo	Commencer un album illustré	Ein neues Bilderbuch beginnen
+Picture book page	Página de álbum ilustrado	Page d’album illustré	Bilderbuchseite
+Picture only	Solo la imagen	Image seule	Nur das Bild
+Words only	Solo el texto	Texte seul	Nur der Text
+Words under the picture	Texto debajo de la imagen	Texte sous l’image	Text unter dem Bild
+Words above the picture	Texto encima de la imagen	Texte au-dessus de l’image	Text über dem Bild
+Words around the picture	Texto alrededor de la imagen	Texte autour de l’image	Text um das Bild herum
+Words on the picture	Texto sobre la imagen	Texte sur l’image	Text auf dem Bild
+One picture across two pages	Una imagen en dos páginas	Une image sur deux pages	Ein Bild über zwei Seiten
+At the foot	Abajo	En bas	Unten
+On the right	A la derecha	À droite	Rechts
+On the left page	En la página izquierda	Sur la page de gauche	Auf der linken Seite
+On the right page	En la página derecha	Sur la page de droite	Auf der rechten Seite
+A light panel	Un recuadro claro	Un cartouche clair	Ein helles Feld
+A dark panel	Un recuadro oscuro	Un cartouche sombre	Ein dunkles Feld
+Layout	Disposición	Disposition	Anordnung
+The picture stands	La imagen va	L’image se place	Das Bild steht
+The words stand	El texto va	Le texte se place	Der Text steht
+Which page the words are on	En qué página va el texto	Sur quelle page est le texte	Auf welcher Seite der Text steht
+Behind the words	Detrás del texto	Derrière le texte	Hinter dem Text
+Choose a picture…	Elegir una imagen…	Choisir une image…	Bild wählen…
+A blank line ends a paragraph. *Italic* and **bold** go between stars.	Una línea en blanco termina un párrafo. La *cursiva* y la **negrita** van entre asteriscos.	Une ligne vide termine un paragraphe. L’*italique* et le **gras** vont entre astérisques.	Eine Leerzeile beendet einen Absatz. *Kursiv* und **fett** stehen zwischen Sternchen.
+That is not a way a page can be laid out.	Una página no se puede disponer así.	Une page ne peut pas être disposée ainsi.	So lässt sich eine Seite nicht anordnen.
+Choose a picture for this layout first.	Elige antes una imagen para esta disposición.	Choisissez d’abord une image pour cette disposition.	Wähle zuerst ein Bild für diese Anordnung.
+Start a new book first.	Empieza antes un libro nuevo.	Commencez d’abord un nouveau livre.	Beginne zuerst ein neues Buch.
+A book needs at least one page.	Un libro necesita al menos una página.	Un livre a besoin d’au moins une page.	Ein Buch braucht mindestens eine Seite.
+1 page, {0} words.	1 página, {0} palabras.	1 page, {0} mots.	1 Seite, {0} Wörter.

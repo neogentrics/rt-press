@@ -47,7 +47,7 @@ When a book is brought in again, the pages you added go back after the pages the
 
 RT Story Tracker can send a **picture book** or a **short book** to Press. Open the `.rtbook` file as you would any book.
 
-- In a **picture book** each page is set as it was made there: the picture alone, the words alone, the words under or over the picture, the words on the picture, or one picture across two facing pages. A spread always starts on a left-hand page.
+- In a **picture book** each page is set as it was made there: the picture alone, the words alone, the words under or over the picture, the words around it, the words on the picture, or one picture across two facing pages. A spread always starts on a left-hand page.
 - A **short book** is set as running text with no chapter headings, contents or drop capitals.
 - Press starts such a book with the size, paper, bleed and text size it arrived with. Text can be up to 48 points. If the file asks for a size or paper the print site doesn't print, your settings are kept and **Notes from the import** says so.
 - The words and pages are changed in Story Tracker; bring the book in again afterwards. You can add your own title page, dedication and other pages around them.
@@ -55,5 +55,9 @@ RT Story Tracker can send a **picture book** or a **short book** to Press. Open 
 - A picture that fills the page needs 300 pixels to the inch over the page and its bleed: for an 8.5 by 8.5 inch KDP page, 2588 by 2625 pixels; a spread, 5175 by 2625.
 - The print site's page limits still hold. A KDP paperback needs at least 24 pages, and 72 in standard colour.
 
-Words around a picture can't be set yet, and picture pages with words can't be made inside Press. No print site's previewer has seen these pages yet: look at the previewer, and order a proof.
+With **words around**, the picture stands at the top on the side you chose, the words run beside it, then across the page under it.
+
+### Making one in Press
+
+**File, Start a New Picture Book** (also on the first screen) makes a square book with large text and bleed, with one page to start from. Under **Pages and their order**, add a **Picture book page** for each page. Edit a page to choose its layout, its picture and its words; the choices a layout asks for appear under it. No print site's previewer has seen these pages yet: look at the previewer, and order a proof.
 

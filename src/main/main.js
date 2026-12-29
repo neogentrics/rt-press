@@ -898,10 +898,11 @@ function registerBook() {
     listRecents();
     return { state: session.state() };
   });
-  handleBook('press:new-book', async () => {
+  handleBook('press:new-book', async (kind) => {
     if (session.building) return { error: 'Wait for the build to finish.' };
     if (ownBook) return { error: 'Finish the tutorial first.' };
     await switchTo(session.book ? library.fresh() : current);
+    if (kind === 'picture') session.startPictureBook();
     atStart = false;
     listRecents();
     return { state: session.state() };

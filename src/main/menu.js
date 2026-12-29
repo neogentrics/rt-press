@@ -57,6 +57,7 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
       label: '&File',
       submenu: [
         tell('new-book', 'Start a New Book', 'CmdOrCtrl+N'),
+        tell('new-picture-book', 'Start a New Picture Book'),
         {
           label: 'Open Recent',
           submenu: state.recents?.length
@@ -91,7 +92,6 @@ function menuTemplate({ send, actions = {}, state = {}, version = '', platform =
           ],
         },
         tell('backup-now', 'Save a Backup Copy', null, { enabled: Boolean(state.hasBook) && !state.atStart && !state.building }),
-        separator,
         tell('close-book', 'Close Book', 'CmdOrCtrl+W', { enabled: !state.atStart && !state.building }),
         ...(isMac ? [] : [separator, preferences('Ctrl+,'), role('quit', 'Quit')]),
       ],

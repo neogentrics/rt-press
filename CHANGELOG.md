@@ -8,6 +8,17 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.21.0] - not released
+
+### In short
+- **Make picture books in Press:** a new command, and pages with a picture, words or both, laid out as you choose.
+- **Words around a picture.**
+
+### Added
+- **Start a New Picture Book**, and **Picture book page** under Pages and their order: layout, picture, words and where they stand.
+- A picture book's page can have its words around the picture: the picture at the top on one side, the words beside it and then under it.
+- Claude (Connect Claude) can add a picture book's page and change its words. It can't start a picture book, choose a picture or choose a layout.
+
 ## [2.20.0] - 2026-12-26
 
 ### In short

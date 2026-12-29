@@ -56,7 +56,8 @@ test('a picture book is read page by page, with what each page says', () => {
 
 test('what this version can’t set is refused, and says why', () => {
   const around = pages.map((p, i) => (i === 2 || i === 6 ? { ...p, layout: 'words-around' } : p));
-  assert.throws(() => readRtBook(file('around', { sections: around })), /words around a picture \(page 3, 7\)/);
+  const read = readRtBook(file('around', { sections: around })).sections.filter((s) => s.type === 'page');
+  assert.deepEqual([read[2].layout, read[2].fit, read[6].layout], ['words-around', 'margins', 'words-around']);
   assert.throws(() => readRtBook(file('later', { format: 3 })), /newer version/);
   assert.throws(() => readRtBook(file('kind', {}, { kind: 'comic' })), /newer version/);
   assert.throws(() => readRtBook(file('layout', { sections: [{ ...pages[0], layout: 'pop-up' }] })), /newer version/);
@@ -124,4 +125,54 @@ test('the ebook and the other exports take each page’s picture and words', { s
     assert.equal(made.error, undefined, `${name}: ${made.error}`);
     assert.ok(fs.statSync(to).size > 200, name);
   }
+});
+
+test('a picture book made in Press: a page is added, given a picture and a layout, built and exported', { skip }, async () => {
+  const one = session();
+  const state = one.startPictureBook();
+  assert.equal(state.error, undefined);
+  assert.equal(one.book.kind, 'picture');
+  assert.equal(one.settings.bleed, true);
+  assert.deepEqual(one.settings.trim, { width_in: 8.5, height_in: 8.5 });
+  assert.equal(one.book.sections.length, 1);
+  assert.ok(state.addable.includes('page') && state.addable.includes('title-page') && !state.addable.includes('art') && !state.addable.includes('chapter'), state.addable.join(', '));
+  const [first] = one.book.sections;
+  assert.equal(one.editPage(first.id, { text: 'The made-up fox wakes.' }).error, undefined);
+  assert.match(one.editPage(first.id, { layout: 'words-around' }).error, /Choose a picture for this layout first/);
+  const source = path.join(scratch, 'drawn-fox.png');
+  fs.writeFileSync(source, png);
+  // The first picture turns a page of words only into words under a picture.
+  assert.equal(one.replaceArtPicture(first.id, source).error, undefined);
+  assert.equal(one.book.sections[0].layout, 'words-below');
+  assert.equal(one.editPage(first.id, { layout: 'words-around', fit: 'bleed', box: { x: 0.45, y: 0, width: 0.55 } }).error, undefined);
+  const shown = one.readPage(first.id);
+  assert.deepEqual([shown.layout, shown.fit, shown.box.x, shown.picture.width], ['words-around', 'bleed', 0.45, 2588]);
+  // Enough pages for the print site, each laid out another way.
+  const ways = ['picture-only', 'words-above', 'words-on-picture', 'spread', 'words-below'];
+  for (let i = 0; i < 24; i += 1) {
+    const id = one.addPage('page').page;
+    assert.ok(id, `page ${i}`);
+    one.editPage(id, { text: `Made-up page ${i + 2}.` });
+    one.replaceArtPicture(id, source);
+    assert.equal(one.editPage(id, { layout: ways[i % ways.length], fit: 'bleed' }).error, undefined);
+  }
+  const built = await one.build();
+  assert.equal(built.ok, true, JSON.stringify(built.messages ?? built));
+  for (const name of ['made.epub', 'made.html']) {
+    const to = path.join(scratch, name);
+    const made = name.endsWith('.epub') ? one.exportEbookTo(to) : one.exportTextTo(to, 'html');
+    assert.equal(made.error, undefined, `${name}: ${made.error}`);
+  }
+  // Claude can add a picture book's page and its words; the picture and the layout are chosen in the window.
+  const { TOOLS } = require('../src/main/claude/tools');
+  const added = TOOLS.add_page.run({ session: one }, { kind: 'page', text: 'The made-up fox sleeps.' });
+  assert.equal(one.readPage(added.id).text, 'The made-up fox sleeps.');
+  assert.equal(one.removePage(added.id).error, undefined);
+  // A picture no page uses any more is let go.
+  const kept = one.pictureKeys.length;
+  assert.equal(kept, 1);
+  for (const s of one.book.sections.slice(1)) assert.equal(one.removePage(s.id).error, undefined);
+  assert.equal(one.pictureKeys.length, 1);
+  assert.match(one.removePage(first.id).error, /at least one page/);
+  one.editPage(first.id, { layout: 'words-only' });
 });

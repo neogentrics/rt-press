@@ -7,7 +7,7 @@ const path = require('node:path');
 const { assembleBook, importChapters } = require('../import/book');
 const { openBookFile } = require('../import/open');
 const { compareLayouts, layoutOf } = require('./layout');
-const { countWords, textOfNode, pictureKeys, isText } = require('../../shared/book-model');
+const { countWords, createBook, textOfNode, pictureKeys, isText } = require('../../shared/book-model');
 const { changeKeepList } = require('../../shared/keep-list');
 const { DRAWINGS, designOf, sameDesign } = require('../../shared/book-themes');
 const { DrawingError, MAX_BYTES, readDrawing } = require('../artwork/svg');
@@ -163,7 +163,7 @@ class Session {
     const theme = this.themes.get(this.settings.book_theme);
     return {
       pages: bookPages.outline(this.book),
-      addable: this.hasBook ? bookPages.ADDABLE.filter((kind) => !(this.book.kind === 'picture' && (kind === 'chapter' || kind === 'part'))).filter((kind) => !(bookPages.GENERATED.has(kind) && this.book.sections.some((s) => s.kind === kind)) && !(kind === 'chapter' && bookPages.readOnlySource(this.book))) : [],
+      addable: this.hasBook ? bookPages.ADDABLE.filter((kind) => !(this.book.kind === 'picture' ? ['chapter', 'part', 'art'] : ['page']).includes(kind)).filter((kind) => !(bookPages.GENERATED.has(kind) && this.book.sections.some((s) => s.kind === kind)) && !(kind === 'chapter' && bookPages.readOnlySource(this.book))) : [],
       source: this.book?.source?.type ?? null,
       returnable: Boolean(this.book?.source?.returnable),
       sentBack: this.book?.source?.returnable ? this.store.get('sent_back') ?? null : null,
@@ -562,14 +562,36 @@ class Session {
     return result;
   }
 
-  // Puts another picture on an art page.
+  // Puts another picture on an art page, or a picture on a picture book's page.
   replaceArtPicture(id, file) {
     const got = this.readPicture(file);
     if (got.error) return { error: got.error };
-    const held = this.book?.sections.find((s) => s.id === id && s.type === 'art');
+    const held = this.book?.sections.find((s) => s.id === id && (s.type === 'art' || (s.type === 'page' && s.own)));
     if (!held) return { error: 'That page is not in the book.' };
+    if (held.type === 'page') return this.pagePicture(held, got);
     this.store.set(`image:${id}`, got.picture);
     return this.changePages((book) => bookPages.editPage(book, id, { image: got.image }));
+  }
+
+  // A picture book's page keeps its picture as a picture among the words is kept: by what is in it, so the typesetter and the
+  // exports find it the same way. A page of words only gets its picture above the words.
+  pagePicture(held, got) {
+    const file = crypto.createHash('sha256').update(got.picture.data).digest('hex').slice(0, 32);
+    this.store.set(`picture:${file}`, got.picture);
+    const changes = { image: { file, ...got.image }, ...(held.layout === 'words-only' ? { layout: 'words-below' } : {}) };
+    const result = this.changePages((book) => bookPages.editPage(book, held.id, changes));
+    if (result.error && !this.pictureKeys.includes(file)) this.store.set(`picture:${file}`, null);
+    return result;
+  }
+
+  // A new picture book, made here: square pages, large text, bleed on, and one page to start from.
+  startPictureBook() {
+    if (this.hasBook) return { error: 'Start a new book first.' };
+    const empty = createBook({ id: `book-${crypto.randomUUID()}`, title: '', language: this.settings.language });
+    const book = bookPages.addPage({ ...empty, kind: 'picture' }, 'page', { language: this.settings.language }).book;
+    this.settings = this.withChoices(this.settings, { ...bookKindSettings(book), bleed: true, title_page: false, trim: { width_in: 8.5, height_in: 8.5 } }) ?? this.settings;
+    this.store.set('settings', this.settings);
+    return this.loadBook(book, {});
   }
 
   // ---- the book's pages ----
@@ -638,7 +660,7 @@ class Session {
   removePage(id) {
     return this.changePages((book) => {
       const next = bookPages.removePage(book, id);
-      if (!next.sections.some(isText)) throw new Error('A book needs at least one chapter.');
+      if (!next.sections.some(isText)) throw new Error(this.book.kind === 'picture' ? 'A book needs at least one page.' : 'A book needs at least one chapter.');
       return this.corrected(book, id, next);
     });
   }
