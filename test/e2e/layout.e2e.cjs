@@ -143,7 +143,7 @@ async function preferences(window, size, { alone = false } = {}) {
     const box = dialog.getBoundingClientRect();
     const foot = dialog.querySelector('.rt-prefs-foot').getBoundingClientRect();
     const head = dialog.querySelector('.rt-prefs-head').getBoundingClientRect();
-    return { width: box.width, wanted: Math.min(1010, innerWidth - 32), inside: box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth, headTop: head.top, footBottom: foot.bottom, h: innerHeight };
+    return { width: box.width, wanted: Math.min(innerWidth - 32, Math.max(0.88 * innerWidth, 720)), inside: box.top >= 0 && box.left >= 0 && box.bottom <= innerHeight && box.right <= innerWidth, headTop: head.top, footBottom: foot.bottom, h: innerHeight };
   });
   assert.ok(Math.abs(found.width - found.wanted) <= 2, `${where}: as wide as the window allows: ${JSON.stringify(found)}`);
   assert.ok(found.inside && found.footBottom <= found.h && found.headTop >= 0, `${where}: inside the window, with Done in sight: ${JSON.stringify(found)}`);

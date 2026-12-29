@@ -33,10 +33,12 @@ function collect() {
         // What shows through a scrolling box stops inside its border (and short of its scroll bar), so a half-hidden line is
         // never measured against the border.
         const outer = node.getBoundingClientRect();
-        // Two pixels further in: the looks draw a bright line a pixel or two wide just inside a panel's edge, which text only
+        // Three pixels further in: the looks draw a bright edge up to three pixels wide just inside a panel, which text only
         // crosses while it is being scrolled out of sight.
-        const [x, y] = [outer.left + node.clientLeft + 2, outer.top + node.clientTop + 2];
-        [left, top, right, bottom] = [Math.max(left, x), Math.max(top, y), Math.min(right, x + node.clientWidth - 4), Math.min(bottom, y + node.clientHeight - 4)];
+        const [x, y] = [outer.left + node.clientLeft + 3, outer.top + node.clientTop + 3];
+        [left, top, right, bottom] = [Math.max(left, x), Math.max(top, y), Math.min(right, x + node.clientWidth - 6), Math.min(bottom, y + node.clientHeight - 6)];
+        // Retro CRT draws a monitor's frame four pixels wide over the window's edges. Text that scrolls can be moved clear of it.
+        [top, bottom] = [Math.max(top, 4), Math.min(bottom, innerHeight - 4)];
       }
       if (node.matches('dialog, [popover]')) break;
     }
