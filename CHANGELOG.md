@@ -8,6 +8,14 @@ an alpha (`0.1.0-alpha.0`) and two betas (`1.0.0-beta.1` and `1.0.0-beta.2`).
 
 ## [Unreleased]
 
+## [2.21.0] - not released
+
+### In short
+- **Words around a picture** in picture books.
+
+### Added
+- A picture book's page can have its words around the picture: the picture at the top on one side, the words beside it and then under it.
+
 ## [2.20.0] - 2026-12-26
 
 ### In short

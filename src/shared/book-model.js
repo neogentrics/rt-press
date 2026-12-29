@@ -31,7 +31,7 @@
 
 const FORMAT = 1;
 const SECTION_TYPES = ['part', 'chapter', 'matter', 'art', 'page'];
-const PAGE_LAYOUTS = ['picture-only', 'words-only', 'words-below', 'words-above', 'words-on-picture', 'spread'];
+const PAGE_LAYOUTS = ['picture-only', 'words-only', 'words-below', 'words-above', 'words-around', 'words-on-picture', 'spread'];
 const PANELS = ['none', 'light', 'dark'];
 // Whether a section is a page of its own with a picture on it.
 const holdsPicture = (section) => section.type === 'art' || (section.type === 'page' && Boolean(section.image));

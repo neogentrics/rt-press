@@ -50,11 +50,11 @@ test('every layout takes one page, and a picture across two starts on a left-han
   for (const fit of ['bleed', 'margins']) {
     const made = await set(sections.map((s) => ({ ...s, fit })));
     assert.equal(made.ok, true, JSON.stringify(made.messages));
-    // Five single pages (1 to 5), the spread on 6 and 7, and one more on 8.
-    assert.deepEqual(made.units.map((u) => u.page), [1, 2, 3, 4, 5, 6, 8]);
-    assert.equal(made.contentPages, 8);
+    // Six single pages (1 to 6), one left blank, the spread on 8 and 9, and one more on 10.
+    assert.deepEqual(made.units.map((u) => u.page), [1, 2, 3, 4, 5, 6, 8, 10]);
+    assert.equal(made.contentPages, 10);
     // This theme ends on a blank even page, as a chapter book does.
-    assert.equal(made.pages, 10);
+    assert.equal(made.pages, 12);
   }
 });
 
@@ -114,4 +114,43 @@ test('a picture to the edge needs the bleed, on a page or across two', () => {
   const made = artChecks({ book: book([page('a', 'spread', { fit: 'margins' }), page('b', 'words-below', { fit: 'margins' }), page('c', 'words-only')]), bleed_in: 0, units: [] });
   assert.equal(made[0].ok, false);
   assert.equal(made[0].findings.length, 1);
+});
+
+test('words wrap round a picture: narrow beside it, then across the page under it', { skip }, async () => {
+  const long = { type: 'doc', content: ['A made-up fox runs over the hill and down to the river. ', 'Then it sits and looks at the water for a long time. '].map((t) => ({ type: 'paragraph', content: [{ type: 'text', text: t.repeat(9) }] })) };
+  for (const fit of ['margins', 'bleed']) {
+    for (const x of [0, 0.45]) {
+      // Two of each, so that the picture is met on a right-hand page and on a left-hand one.
+      const box = { x, y: 0, width: 0.55 };
+      const made = await set([page('a', 'words-around', { document: long, fit, box }), page('b', 'words-around', { document: long, fit, box })], { theme: { ...theme, endOnBlankEven: false } });
+      assert.equal(made.ok, true, `${fit} ${x} ${JSON.stringify(made.messages)}`);
+      assert.equal(made.pages, 2);
+      const doc = readPdf(finishPdf(fs.readFileSync(made.output), { bleed_in: 0.125 }).data);
+      for (const p of doc.pages()) {
+        const [bx0, by0, bx1, by1] = doc.rect(doc.get(p.dict, 'MediaBox') ?? p.inherited.MediaBox);
+        const marks = pageMarks(doc, p);
+        const { x0, y0, x1, y1 } = marks.textBox;
+        const least = 0.375 * 72 - 1;
+        assert.ok(x0 - bx0 >= least && bx1 - x1 >= least && y0 - by0 >= least && by1 - y1 >= least, `${fit} ${x}: words at ${JSON.stringify(marks.textBox)}`);
+        // Under the picture the words cross most of the page, whichever side the picture is on.
+        assert.ok(x1 - x0 > 0.6 * (bx1 - bx0), `${fit} ${x}: the words are only ${x1 - x0} across`);
+        assert.equal(marks.pictures.length, 1);
+      }
+    }
+  }
+});
+
+test('a few words stay in the column beside the picture, and too many are said', { skip }, async () => {
+  const short = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'A made-up ' }, { type: 'text', text: 'fox', marks: [{ type: 'italic' }] }, { type: 'hardBreak' }, { type: 'text', text: 'runs.' }] }] };
+  const made = await set([page('a', 'words-around', { document: short, fit: 'margins', box: { x: 0, y: 0, width: 0.55 } })], { theme: { ...theme, endOnBlankEven: false } });
+  assert.equal(made.ok, true, JSON.stringify(made.messages));
+  const doc = readPdf(finishPdf(fs.readFileSync(made.output), { bleed_in: 0.125 }).data);
+  const [p] = doc.pages();
+  const [bx0, , bx1] = doc.rect(doc.get(p.dict, 'MediaBox') ?? p.inherited.MediaBox);
+  // The picture is on the left, so the words stand in the right-hand half.
+  assert.ok(pageMarks(doc, p).textBox.x0 > (bx0 + bx1) / 2, JSON.stringify(pageMarks(doc, p).textBox));
+  const long = words('A made-up fox runs over the hill and down to the river. '.repeat(200));
+  const over = await set([page('a', 'words-around', { document: long })]);
+  assert.equal(over.ok, false);
+  assert.match(JSON.stringify(over.messages), /don’t fit on the page/);
 });

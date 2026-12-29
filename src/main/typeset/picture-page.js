@@ -4,6 +4,8 @@
 const GAP_PT = 12; // between a picture and the words under or over it
 const PANEL_PT = 9; // inside a panel behind words on a picture
 const LEAST_PICTURE_PT = 72; // words that leave a picture less than this are said, not squeezed
+const LEAST_COLUMN_PT = 90; // beside a picture, words get at least this much across
+const TALLEST_WRAPPED = 0.65; // a picture with words around it takes no more of the page's height than this
 
 // Covers a shape with a picture without stretching it, keeping the writer's chosen point as near the middle as the edges allow.
 const PICTURE_HELPERS = `#let pb-cover(path, iw, ih, fx, fy) = layout(room => {
@@ -12,6 +14,26 @@ const PICTURE_HELPERS = `#let pb-cover(path, iw, ih, fx, fy) = layout(room => {
   let dx = calc.min(calc.max(w * fx - room.width / 2, 0pt), w - room.width)
   let dy = calc.min(calc.max(h * fy - room.height / 2, 0pt), h - room.height)
   box(width: room.width, height: room.height, clip: true, place(top + left, dx: -dx, dy: -dy, image(path, width: w, height: h)))
+})
+
+// Words around a picture: Typst wraps no text of its own, so the words are given one by one. As many as stand beside the picture
+// are set in the narrow column and the rest across the page under it. \`items\` are paragraphs, \`(true, (word, …))\`, and whole
+// blocks, \`(false, (block,))\`. Lines are filled first to last, so the first words of a paragraph break as the whole of it does.
+#let pb-take(items, n, rest) = {
+  let out = ()
+  let left = n
+  for (flows, words) in items {
+    let here = calc.min(left, words.len())
+    let part = if rest { words.slice(here) } else { words.slice(0, here) }
+    left -= here
+    if part.len() > 0 { out.push((flows, part)) }
+  }
+  out
+}
+#let pb-set(items, width) = block(width: width, {
+  set par(first-line-indent: 0pt, justify: false, spacing: 0.6em)
+  set text(hyphenate: false)
+  for (flows, words) in items { if flows { par(words.join()) } else { words.join() } }
 })`;
 
 const DEFAULT_BOX = { x: 0.1, y: 0.7, width: 0.8, panel: 'none' };
@@ -19,7 +41,7 @@ const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
 // Returns the pages, each a `#page(...)[...]`. `words` is the page's text already set; `mark` and `markEnd` go on the first and
 // last page. `note` is told what had to be moved.
-function picturePages({ section, theme, bleed_in, edges, file, words, mark, markEnd, str, note }) {
+function picturePages({ section, theme, bleed_in, edges, file, words, flow = [], mark, markEnd, str, note }) {
   const { width_in: W, height_in: H } = theme.trim;
   const m = theme.margins;
   const b = bleed_in;
@@ -62,6 +84,58 @@ function picturePages({ section, theme, bleed_in, edges, file, words, mark, mark
   block(width: room.width, height: room.height, {
     ${picture}
     place(${below ? 'bottom' : 'top'} + left, words)
+  })
+})`)];
+    }
+    case 'words-around': {
+      // The picture stands at one side at the top, its inner edge where the box says, measured from that edge of the page. To the
+      // edge, it runs off the top and that side; otherwise it is whole inside the margins.
+      const box = section.box ?? { x: 0, width: 0.55 };
+      const onRight = box.x + box.width / 2 > 0.5;
+      const reach = inch(clamp(box.width, 0.25, 0.8) * W);
+      const margin = `if calc.odd(here().page()) == ${onRight} { ${inch(m.outside_in)} } else { ${inch(m.inside_in)} }`;
+      // Where only the outside bleeds, there is none on the spine side.
+      const sideBleed = outside ? `if calc.odd(here().page()) == ${onRight} { ${inch(b)} } else { 0in }` : inch(b);
+      const ratio = `${section.image.height} / ${section.image.width}`;
+      const shape = bled
+        ? `let across = calc.min(${reach} - side, room.width - ${LEAST_COLUMN_PT + GAP_PT}pt)
+  let bleedx = ${sideBleed}
+  let full = across + side + bleedx
+  let high = calc.max(calc.min(full * ${ratio}, ${inch(TALLEST_WRAPPED * H + b)}), ${inch(m.top_in + b)} + ${LEAST_PICTURE_PT}pt)
+  let tall = high - ${inch(m.top_in + b)}
+  let picture = place(top + left, dx: ${onRight ? 'room.width - across' : '-(side + bleedx)'}, dy: -${inch(m.top_in + b)}, box(width: full, height: high, ${covering()}))`
+        : `let across = calc.min(${reach}, room.width - ${LEAST_COLUMN_PT + GAP_PT}pt)
+  let tall = calc.min(across * ${ratio}, ${TALLEST_WRAPPED} * room.height)
+  across = tall / (${ratio})
+  let picture = place(top + left, dx: ${onRight ? 'room.width - across' : '0pt'}, box(width: across, height: tall, ${whole()}))`;
+      return [page('', `${mark}\n${markEnd}\n#context layout(room => {
+  let items = (${flow.join(',\n    ')}${flow.length ? ',' : ''})
+  let side = ${margin}
+  ${shape}
+  let narrow = room.width - across - ${GAP_PT}pt
+  let lead = par.leading.to-absolute()
+  let line = measure(pb-set(((true, ([x],)),), narrow)).height + lead
+  // The most words whose lines start beside the picture.
+  let total = items.fold(0, (sum, item) => sum + item.at(1).len())
+  let (lo, hi) = (0, total)
+  while lo < hi {
+    let mid = calc.quo(lo + hi + 1, 2)
+    if measure(pb-set(pb-take(items, mid, false), narrow)).height < tall + line { lo = mid } else { hi = mid - 1 }
+  }
+  let beside = pb-set(pb-take(items, lo, false), narrow)
+  let under = pb-take(items, lo, true)
+  let first = if lo > 0 { measure(beside).height } else { 0pt }
+  // A paragraph cut in two keeps the space between its lines; a new paragraph keeps the space between paragraphs.
+  let count = 0
+  let between = lead
+  for (flows, words) in items { count += words.len(); if count == lo { between = 0.6em.to-absolute() } }
+  let next = calc.max(first + between, tall + ${GAP_PT}pt)
+  let end = if under.len() > 0 { next + measure(pb-set(under, room.width)).height } else { first }
+  if end > room.height { panic(${tooMany}) }
+  block(width: room.width, height: room.height, {
+    picture
+    if lo > 0 { place(top + left, dx: ${onRight ? '0pt' : `across + ${GAP_PT}pt`}, beside) }
+    if under.len() > 0 { place(top + left, dy: next, pb-set(under, room.width)) }
   })
 })`)];
     }

@@ -578,6 +578,28 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
   }
   const inlineParagraph = (p) => `[${inlineMarkup(p.content, dashStays)}]`;
 
+  // A page's words one by one, for setting around a picture: a paragraph word by word, and anything else as one piece.
+  function flowOf(section) {
+    return section.document.content.map((block) => {
+      const plain = block.type === 'paragraph' && !roleOf(roleName(block, section));
+      if (!plain) {
+        const made = body({ ...section, document: { ...section.document, content: [block] } }, { dropCap: false });
+        return made ? `(false, ([\n${made}\n],))` : null;
+      }
+      usesRuns('body', block.content, section.title || section.id);
+      usesHyphens(block.content, section.title || section.id);
+      // A break the writer made stands between two words as a piece of its own.
+      const words = [];
+      let run_ = [];
+      const flush = () => { if (run_.length) words.push(...wordTokens(run_)); run_ = []; };
+      for (const node of dashStays ? tied(block.content ?? []) : block.content ?? []) {
+        if (node.type === 'hardBreak') { flush(); words.push('[#linebreak()]'); } else run_.push(node);
+      }
+      flush();
+      return words.length ? `(true, (${words.join(', ')},))` : null;
+    }).filter(Boolean);
+  }
+
   // A picture among the words: as wide as the text where it has the pixels to stay sharp there, smaller where it has not, and
   // never taller than the page. It takes whole lines, so what follows sits where a full page's lines sit.
   function picture(block) {
@@ -790,7 +812,8 @@ function generateTypst({ book, theme: given, fontMap = {}, targetPages = null, b
       const opening = spread && !started ? ['#pagebreak(to: "even")'] : [];
       const lines = [...opening, ...begin(section, section.title, 3, spread ? 'left' : 'next')];
       lines.push(...picturePages({
-        section, theme, bleed_in, edges, file, str, words: section.layout === 'picture-only' ? '' : body(section, { dropCap: false }),
+        section, theme, bleed_in, edges, file, str, words: ['picture-only', 'words-around'].includes(section.layout) ? '' : body(section, { dropCap: false }),
+        flow: section.layout === 'words-around' ? flowOf(section) : [],
         mark: `#mark(${str(section.id)}, "page", ${str(section.title)}, false)`, markEnd: markEnd(section), note: (message) => notes.push(message),
       }));
       out.push(lines.join('\n'));
